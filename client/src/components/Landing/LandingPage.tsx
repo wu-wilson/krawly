@@ -28,7 +28,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartCrawl, isTransi
       transition-opacity duration-200 ease-quart ${isTransitioning ? 'opacity-0' : 'opacity-100'}`}
   >
     <SiteHeader />
-    <main>
+    {/* The silk scales by the width inside the safe-area insets (`index.css`). */}
+    <main className="[container-type:inline-size]">
       <section>
         <div className={`${COLUMN} relative z-[1] pt-20`}>
           <Hero onStartCrawl={onStartCrawl} initialAddress={initialAddress} />

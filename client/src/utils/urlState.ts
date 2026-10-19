@@ -35,6 +35,11 @@ const pick = <T extends string>(options: readonly T[], value: string | null): T 
  */
 export const readUrlState = (): UrlState => {
   const params = new URLSearchParams(window.location.search);
+  const rawStartUrl = params.get(URL_PARAMS.startUrl);
+  const startUrl = rawStartUrl ? toCrawlUrl(rawStartUrl) : null;
+  // The view and filters belong to the shared crawl, so a link without one opens at the defaults.
+  if (!startUrl) return { startUrl: null, filter: {} };
+
   const filter: Partial<FilterState> = {};
 
   const statusFilter = pick(STATUS_FILTERS, params.get(URL_PARAMS.status));
@@ -44,6 +49,5 @@ export const readUrlState = (): UrlState => {
   const search = params.get(URL_PARAMS.search);
   if (search) filter.search = search;
 
-  const startUrl = params.get(URL_PARAMS.startUrl);
-  return { startUrl: startUrl ? toCrawlUrl(startUrl) : null, view: pick(VIEWS, params.get(URL_PARAMS.view)), filter };
+  return { startUrl, view: pick(VIEWS, params.get(URL_PARAMS.view)), filter };
 };

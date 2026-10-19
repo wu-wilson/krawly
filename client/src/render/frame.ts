@@ -55,6 +55,8 @@ export interface FrameLabel {
   anchor: 'start' | 'end';
   /** Set in ink at a heavier weight, for the start page */
   emphasis?: boolean;
+  /** Under the pointer, so any label it would overlap gives way to it */
+  hovered?: boolean;
   /** 0 to 1, multiplied with the frame's opacity */
   alpha: number;
 }

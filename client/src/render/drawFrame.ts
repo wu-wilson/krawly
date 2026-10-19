@@ -2,7 +2,7 @@ import { MAP_COLORS } from './colors';
 import { cutCubic } from './cubic';
 import { START_RING_R } from './motion';
 
-import type { FrameNode, GraphFrame, NodeGlyph, ViewTransform } from './frame';
+import type { FrameLabel, FrameNode, GraphFrame, NodeGlyph, ViewTransform } from './frame';
 
 const ARROW = 5;
 const PULSE_R = 2.2;
@@ -27,6 +27,7 @@ let gridTile: { canvas: HTMLCanvasElement; size: number; radius: number } | null
  * @param width - Canvas width in CSS pixels
  * @param height - Canvas height in CSS pixels
  * @param dpr - Device pixel ratio the canvas backing store was sized for
+ * @param uncovered - Size of the canvas left uncovered by the details, in CSS pixels; the start label stays inside it
  */
 export const drawFrame = (
   ctx: CanvasRenderingContext2D,
@@ -35,6 +36,7 @@ export const drawFrame = (
   width: number,
   height: number,
   dpr: number,
+  uncovered: { width: number; height: number } = { width, height },
 ): void => {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width * dpr, height * dpr);
@@ -82,7 +84,8 @@ export const drawFrame = (
     strokeCircle(ctx, x, y, r + 11);
   }
 
-  drawLabels(ctx, frame);
+  const { k, x, y } = view;
+  drawLabels(ctx, frame, [-x / k, -y / k, (uncovered.width - x) / k, (uncovered.height - y) / k]);
   ctx.globalAlpha = 1;
 };
 
@@ -209,25 +212,84 @@ const drawNode = (ctx: CanvasRenderingContext2D, node: FrameNode, frameAlpha: nu
   }
 };
 
+// Once a filter dims the start page's label below this, it gives way to brighter labels.
+const DIMMED_LABEL_ALPHA = 0.5;
+
+// An extent in map units: left, top, right, bottom.
+type Box = [number, number, number, number];
+
+/**
+ * Check whether two boxes overlap.
+ * @param a - One box
+ * @param b - The other box
+ * @returns True when they share any area
+ */
+const overlaps = (a: Box, b: Box): boolean => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+
+/**
+ * Check whether one box lies wholly inside another.
+ * @param inner - The box that should fit
+ * @param outer - The box it should fit in
+ * @returns True when no edge of `inner` passes `outer`
+ */
+const inside = (inner: Box, outer: Box): boolean =>
+  inner[0] >= outer[0] && inner[1] >= outer[1] && inner[2] <= outer[2] && inner[3] <= outer[3];
+
+/**
+ * Shorten text with an ellipsis until it fits.
+ * @param ctx - Canvas context, with the label's font set
+ * @param text - Label text
+ * @param room - Width available, in map units
+ * @returns The text, or as much of it as fits followed by "…"
+ */
+const fitText = (ctx: CanvasRenderingContext2D, text: string, room: number): string => {
+  if (ctx.measureText(text).width <= room) return text;
+  let end = text.length - 1;
+  while (end > 1 && ctx.measureText(`${text.slice(0, end)}…`).width > room) end--;
+  return `${text.slice(0, end)}…`;
+};
+
 /**
  * Draw labels on a halo of the canvas color, so they stay legible where they cross a line.
  * @param ctx - Canvas context, in map units
  * @param frame - Frame whose labels to draw
+ * @param visible - The visible map, in map units
  */
-const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame): void => {
+const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: Box): void => {
+  const size = frame.labelSize;
   ctx.lineJoin = 'round';
   ctx.textBaseline = 'alphabetic';
-  ctx.lineWidth = frame.labelSize * 0.36;
-  for (const label of frame.labels) {
+  ctx.lineWidth = size * 0.36;
+  // A hovered label draws first, then the start page's unless it's dimmed, then the rest, brightest first (ranked 0 to
+  // 100). A label that would overlap one already drawn is left out, and the stable sort keeps equal ranks in order.
+  const rank = (label: FrameLabel) => {
+    if (label.hovered) return 102;
+    if (label.emphasis && label.alpha >= DIMMED_LABEL_ALPHA) return 101;
+    return Math.round(label.alpha * 100);
+  };
+  const ordered = [...frame.labels].sort((a, b) => rank(b) - rank(a));
+  const placed: Box[] = [];
+  for (const label of ordered) {
     if (label.alpha <= 0) continue;
+    ctx.font = `${label.emphasis ? 600 : 500} ${size}px ${LABEL_FONT}`;
+    // The start page's label sits to its right, so it's cut short of the visible map's right edge.
+    const text = label.emphasis ? fitText(ctx, label.text, visible[2] - label.x - size * 0.6) : label.text;
+    const width = ctx.measureText(text).width;
+    const left = label.anchor === 'end' ? label.x - width : label.x;
+    // Roughly the label's ink; the halo pads it sideways.
+    const box: Box = [left - size * 0.2, label.y - size * 0.75, left + width + size * 0.2, label.y + size * 0.2];
+    // The start page's label draws whole or not at all, so one the view has pushed past an edge is left out.
+    if (label.emphasis && !inside(box, visible)) continue;
+    if (placed.some((p) => overlaps(box, p))) continue;
+    placed.push(box);
+
     // Canvas ignores an alpha above 1 and keeps the previous one, so the product is capped.
     ctx.globalAlpha = Math.min(1, frame.alpha * label.alpha);
-    ctx.font = `${label.emphasis ? 600 : 500} ${frame.labelSize}px ${LABEL_FONT}`;
     ctx.textAlign = label.anchor === 'end' ? 'right' : 'left';
     ctx.strokeStyle = MAP_COLORS.canvas;
-    ctx.strokeText(label.text, label.x, label.y);
+    ctx.strokeText(text, label.x, label.y);
     ctx.fillStyle = label.emphasis ? MAP_COLORS.ink : MAP_COLORS.label;
-    ctx.fillText(label.text, label.x, label.y);
+    ctx.fillText(text, label.x, label.y);
   }
 };
 

@@ -42,6 +42,8 @@
   html {
     overflow-x: hidden;
     scroll-behavior: smooth;
+    /* Room for a focus ring when Tab scrolls a control to the screen's edge */
+    scroll-padding-block: 4px;
   }
 
   body {
@@ -81,7 +83,8 @@
 }
 
 /* Landing silk. Below 1132px each half fades out as it nears the demo window, so thread ends never show as
-   fragments in the narrow margins beside it. On phones the whole thing is drawn at 60% scale. */
+   fragments in the narrow margins beside it. Where the page is narrower than md inside its safe-area insets, the whole
+   thing is drawn at 60% scale, so it stays clear of the hero's text. */
 @media (max-width: 1131.98px) {
   .silk-upper {
     -webkit-mask-image: linear-gradient(to bottom, #000 280px, transparent 340px);
@@ -93,10 +96,14 @@
   }
 }
 
-@media (max-width: 639.98px) {
+@container (max-width: 767.98px) {
+  /* The upper half also sits 28px lower, so it clears the end of the sample line where that wraps on a phone. Its fade
+     moves up by as much, so it still ends at the window's top edge. */
   .silk-upper {
-    transform: scale(0.6);
+    transform: translateY(28px) scale(0.6);
     transform-origin: calc(100% - 320px) 340px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 233px, transparent 293px);
+    mask-image: linear-gradient(to bottom, #000 233px, transparent 293px);
   }
   .silk-lower {
     transform: scale(0.6);

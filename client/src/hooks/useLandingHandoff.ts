@@ -50,6 +50,12 @@ export const useLandingHandoff = (startCrawl: (url: string) => void, clearCrawl:
     [],
   );
 
+  // The app fills the screen and never scrolls, so it starts at the top, wherever the landing page or a closing
+  // on-screen keyboard left the page. Otherwise its header can sit above the screen with no way to scroll back to it.
+  useLayoutEffect(() => {
+    if (!showLanding) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [showLanding]);
+
   const startFromLanding = useCallback(
     (url: string) => {
       // A second submit during the fade would start a second crawl.

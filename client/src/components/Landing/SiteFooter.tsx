@@ -4,7 +4,7 @@ import { TEXT_LINK } from '../UI/styles';
 import { COLUMN, INSET } from './layout';
 
 /**
- * A footer bar the same height as the header. On phones its two lines stack, so it takes a little padding instead.
+ * A footer bar the same height as the header. Where its two lines don't fit side by side they stack, and it grows.
  * @returns Site footer
  */
 export const SiteFooter: React.FC = () => (

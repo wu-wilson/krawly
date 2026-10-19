@@ -18,7 +18,7 @@ interface DetailPanelProps {
 }
 
 /** Screens that show the details as a side panel: wide ones, and short landscape ones the sheet would cover */
-export const PANEL_QUERY = `${WIDE_QUERY}, (min-width: 640px) and (max-height: 639.98px)`;
+export const PANEL_QUERY = `${WIDE_QUERY}, (min-width: 540px) and (max-height: 639.98px)`;
 /** Height of the detail sheet, which the map leaves clear; on short screens it stops at `MAX_SHEET_SHARE` of the map */
 export const SHEET_HEIGHT = 344;
 /** Width of the detail side panel, which the map leaves clear */
@@ -76,7 +76,11 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
 
   const handleClose = useCallback(() => {
     const container = containerRef.current;
-    if (container?.contains(document.activeElement)) returnFocusRef.current?.focus({ preventScroll: true });
+    if (container?.contains(document.activeElement)) {
+      returnFocusRef.current?.focus({ preventScroll: true });
+      // Where focus came from can't always take it back, such as a report row now behind the map, so `main` does.
+      if (container.contains(document.activeElement)) container.closest('main')?.focus({ preventScroll: true });
+    }
     returnFocusRef.current = null;
     selectNode(null);
   }, [selectNode]);

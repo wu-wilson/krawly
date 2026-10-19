@@ -281,7 +281,8 @@ export const createMapScene = (): MapScene => {
           ...startLabelPlacement(at.x, at.y, focus.labelSize),
           text: focus.labelFor(node),
           emphasis: true,
-          alpha: labelAlpha * alpha,
+          hovered: node.id === focus.hoveredId,
+          alpha: labelAlpha * Math.max(alpha, hover),
         });
       } else {
         const sectionAlpha = labelAlpha * alpha * easedValue(m.focus.section, now);
@@ -289,6 +290,7 @@ export const createMapScene = (): MapScene => {
           labels.push({
             ...labelPlacement(at.x, at.y, m.angle, focus.labelSize),
             text: focus.labelFor(node),
+            hovered: node.id === focus.hoveredId,
             alpha: Math.max(sectionAlpha, hover),
           });
         }

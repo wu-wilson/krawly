@@ -49,7 +49,7 @@ export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, 
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 scroll-py-1 overflow-y-auto">
         <DetailHeader node={node} scopeHost={scopeHost} layout={layout} touch={touch} onClose={onClose} />
 
         <div className={sheet ? 'px-4 pb-3 pt-0.5' : 'px-5 pb-5 pt-1'}>

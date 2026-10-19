@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 
 import { KrawlyLogo } from '../Brand/KrawlyLogo';
 import { KrawlyMark } from '../Brand/KrawlyMark';
@@ -20,6 +20,8 @@ interface TopBarProps {
 }
 
 const COPY_RESULTS = { copied: 'Link copied', failed: 'Couldn’t copy the link' } as const;
+// A status region announces changes, not the text it mounts with, so the crawl's region starts empty for this long.
+const ANNOUNCE_DELAY_MS = 100;
 
 /**
  * The app's top bar: logo, site, a plain status sentence, the Graph/Report switch, and the crawl's actions. On
@@ -37,6 +39,12 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
   const { host } = useCrawlHosts();
   const statusLine = useStatusLine();
   const { copy, state: copyState } = useCopy();
+  const [announcing, setAnnouncing] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setAnnouncing(true), ANNOUNCE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Shared links rerun the crawl, so they carry the start URL plus the current view and filters.
   const handleShare = useCallback(() => {
@@ -46,6 +54,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
 
   const copyResult = copyState === 'idle' ? null : COPY_RESULTS[copyState];
   const announcement = crawlAnnouncement(status, host, statusLine);
+  const crawlState = limitReached ? `${announcement}. ${LIMIT_SENTENCE}` : announcement;
 
   return (
     <header className="relative border-b border-line pt-[env(safe-area-inset-top)]">
@@ -56,16 +65,18 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
             onClick={onHome}
             aria-label="Back to the Krawly home page"
             className={`flex flex-none items-center rounded-sm text-ink hover:text-ink-2 max-sm:-ml-[11px] max-sm:h-11 max-sm:w-11
-              max-sm:justify-center sm:-ml-0.5 coarse:h-9 ${HOVER_TRANSITION} ${FOCUS_RING}`}
+              max-sm:justify-center sm:-ml-0.5 coarse:h-9 sm:max-safe-md:coarse:-ml-[9px] sm:max-safe-md:coarse:-mr-[7px]
+              sm:max-safe-md:coarse:w-9 sm:max-safe-md:coarse:justify-center ${HOVER_TRANSITION} ${FOCUS_RING}`}
           >
-            <KrawlyMark size={22} className="sm:hidden" />
-            <KrawlyLogo size="sm" className="max-sm:hidden" />
+            {/* From `sm` up on touch screens the mark's button is 36px wide, its margins keeping the mark in place. */}
+            <KrawlyMark size={22} className="safe-md:hidden" />
+            <KrawlyLogo size="sm" className="max-safe-md:hidden" />
           </button>
           <span aria-hidden="true" className={`${DIVIDER} max-sm:hidden`} />
           {/* The host gives way first when space runs out, so the status sentence stays readable. */}
-          <div className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-3.5">
-            <h1 className="shrink-[3] truncate text-sm font-semibold tracking-[-0.01em] sm:text-[13px]">{host}</h1>
-            <span className={`truncate text-xs tabular-nums text-ink-3 sm:text-[12.5px] ${copyResult ? 'max-sm:hidden' : ''}`}>
+          <div className="flex min-w-0 flex-col safe-md:flex-row safe-md:items-baseline safe-md:gap-3.5">
+            <h1 className="truncate text-sm font-semibold tracking-[-0.01em] sm:text-[13px]">{host}</h1>
+            <span className={`shrink-0 truncate text-xs tabular-nums text-ink-3 sm:text-[12.5px] ${copyResult ? 'max-sm:hidden' : ''}`}>
               {statusLine}
             </span>
             {copyResult && (
@@ -75,7 +86,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
           {/* Announce the crawl's state once per change rather than on every page count, plus reaching the page limit
               and how a copy went. */}
           <span role="status" className="sr-only">
-            {limitReached ? `${announcement}. ${LIMIT_SENTENCE}` : announcement}
+            {announcing ? crawlState : ''}
           </span>
           <span role="status" className="sr-only">
             {copyResult ?? ''}

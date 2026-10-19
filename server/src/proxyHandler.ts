@@ -12,11 +12,14 @@ import type { ProxyFetchOptions, ProxyFetchResult } from './security/safeFetch';
  * @returns Express request handler
  */
 export const createProxyHandler = ({ headOnly }: Pick<ProxyFetchOptions, 'headOnly'>) =>
-  async (_req: Request, res: Response<ProxyFetchResult, ProxyLocals>): Promise<void> => {
+  async (req: Request, res: Response<ProxyFetchResult, ProxyLocals>): Promise<void> => {
     const clientGone = new AbortController();
-    res.on('close', () => {
+    const abandon = () => {
       if (!res.writableFinished) clientGone.abort();
-    });
+    };
+    // A pipelined request still queued when its socket drops never sees its response close, only its request.
+    res.on('close', abandon);
+    req.on('close', abandon);
     const result = await proxyFetch(res.locals.targetUrl, { headOnly, signal: clientGone.signal });
     if (!clientGone.signal.aborted) res.json(result);
   };

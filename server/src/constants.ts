@@ -22,6 +22,12 @@ export const MAX_BODY_SIZE_BYTES = intFromEnv('MAX_BODY_SIZE_BYTES', 2097152);
 /** Requests allowed per IP per minute */
 export const RATE_LIMIT_PER_MINUTE = intFromEnv('RATE_LIMIT_PER_MINUTE', 1000);
 
+/** Proxy requests one IP may have open at once; a crawl keeps 6 in flight, so this leaves room for a few at a time */
+export const MAX_IN_FLIGHT_PER_IP = intFromEnv('MAX_IN_FLIGHT_PER_IP', 24);
+
+/** Prefix an IPv6 client is counted by, since a provider hands each customer a block of addresses to rotate through */
+export const IPV6_SUBNET = 56;
+
 /** User-Agent header sent with all outbound requests */
 export const USER_AGENT = 'Krawly/1.0 (site health scanner)';
 

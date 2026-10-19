@@ -44,8 +44,31 @@ const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 // Servers that don't implement HEAD answer with these; such URLs are checked with a GET instead.
 const HEAD_UNSUPPORTED = new Set([405, 501]);
 
-// Every outbound socket resolves through the guard, so the address checked is the address dialed.
-const dispatcher = new Agent({ connect: { lookup: guardedLookup } });
+// Every hostname resolves through the guard at connect time, so the address checked is the address dialed. IP literals
+// skip the lookup and are checked by `assertSafeUrl` instead. Connecting gets the whole request timeout rather than
+// undici's own 10 seconds.
+const createDispatcher = () => new Agent({ connect: { lookup: guardedLookup, timeout: REQUEST_TIMEOUT_MS } });
+
+// An Agent keeps a pool for every origin it has reached and never drops one, so it's replaced after this many.
+const MAX_POOLED_ORIGINS = 500;
+let dispatcher = createDispatcher();
+let pooledOrigins = new Set<string>();
+
+/**
+ * Get the Agent for a request, starting a fresh one once the current one has pooled MAX_POOLED_ORIGINS origins.
+ * @param url - URL about to be requested
+ * @returns The Agent to send it through
+ */
+const dispatcherFor = (url: URL): Agent => {
+  if (!pooledOrigins.has(url.origin) && pooledOrigins.size >= MAX_POOLED_ORIGINS) {
+    // Closing lets the old Agent's requests finish first; a failed close has nothing left to release.
+    dispatcher.close().catch(() => {});
+    dispatcher = createDispatcher();
+    pooledOrigins = new Set();
+  }
+  pooledOrigins.add(url.origin);
+  return dispatcher;
+};
 
 /**
  * Fetch a URL with the SSRF guard applied at every hop, following up to MAX_REDIRECTS manually.
@@ -70,7 +93,7 @@ export const proxyFetch = async (rawUrl: string, { headOnly, signal }: ProxyFetc
       headers: { 'User-Agent': USER_AGENT },
       signal: controller.signal,
       redirect: 'manual',
-      dispatcher,
+      dispatcher: dispatcherFor(url),
     });
 
   const errorResult = (message: string): ProxyFetchResult => ({
@@ -166,9 +189,9 @@ const discardBody = async (response: Response): Promise<void> => {
 };
 
 /**
- * Read a body, stopping at MAX_BODY_SIZE_BYTES, and decode it with the charset its Content-Type declares (UTF-8
- * otherwise), so links on a page in a legacy encoding resolve as a browser would. The request's abort signal stays
- * armed, so a stalled read still hits the timeout.
+ * Read a body, stopping at MAX_BODY_SIZE_BYTES, and decode it by its byte-order mark, else the charset its Content-Type
+ * declares (UTF-8 otherwise), so links on a page in a legacy encoding resolve as a browser would. The request's abort
+ * signal stays armed, so a stalled read still hits the timeout.
  * @param response - Response to read
  * @returns Decoded body
  */
@@ -192,16 +215,31 @@ const readCappedBody = async (response: Response): Promise<string> => {
     size += value.byteLength;
   }
 
-  return decoderFor(response.headers.get('content-type')).decode(Buffer.concat(chunks));
+  const bytes = Buffer.concat(chunks);
+  return decoderFor(response.headers.get('content-type'), bytes).decode(bytes);
 };
 
 /**
- * Pick a decoder for the charset a Content-Type header declares, reading a missing or unknown one as UTF-8.
+ * Name the encoding a byte-order mark announces, which browsers trust over any declared charset.
+ * @param bytes - Start of the body
+ * @returns The encoding, or undefined when the body has no byte-order mark
+ */
+const bomCharset = (bytes: Uint8Array): string | undefined => {
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return 'utf-8';
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return 'utf-16be';
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return 'utf-16le';
+  return undefined;
+};
+
+/**
+ * Pick a decoder for a body by its byte-order mark, else its declared charset, reading an unknown one as UTF-8.
  * @param contentType - The response's Content-Type header
+ * @param bytes - The body
  * @returns Text decoder
  */
-const decoderFor = (contentType: string | null) => {
-  const charset = /charset="?([\w-]+)/i.exec(contentType ?? '')?.[1];
+const decoderFor = (contentType: string | null, bytes: Uint8Array) => {
+  // Reads the whole label, which can contain dots (`ANSI_X3.4-1968`), up to the comma joining a repeated header.
+  const charset = bomCharset(bytes) ?? /charset\s*=\s*"?([^",;\s]+)/i.exec(contentType ?? '')?.[1];
   try {
     return new TextDecoder(charset ?? 'utf-8');
   } catch {

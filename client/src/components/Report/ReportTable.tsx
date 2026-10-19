@@ -32,7 +32,7 @@ const COLUMNS: Array<{ field: SortField; label: string; align: 'start' | 'end' }
 ];
 
 const GRID = 'grid grid-cols-[minmax(0,1fr)_220px_110px_100px_80px_100px] items-center gap-x-4 px-5';
-// The row's one control is the page link, stretched over the whole row; its focus ring is drawn on the row.
+// The row's one control is the page button, stretched over the whole row; its focus ring is drawn on the row.
 const ROW_FOCUS = 'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-accent';
 
 /**

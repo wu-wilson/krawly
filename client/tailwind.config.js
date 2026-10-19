@@ -78,6 +78,12 @@ export default {
   plugins: [
     // `coarse:` sizes controls up for touch screens. It's a variant rather than a screen, since a non-width screen
     // would switch off Tailwind's `max-*` breakpoint variants.
-    plugin(({ addVariant }) => addVariant('coarse', '@media (pointer: coarse)')),
+    plugin(({ addVariant }) => {
+      addVariant('coarse', '@media (pointer: coarse)');
+      // `safe-md:` and `max-safe-md:` switch at `md` by the width left inside the app's safe-area insets rather than
+      // the screen's, so a notched phone held sideways counts as narrower than `md`.
+      addVariant('safe-md', '@container (min-width: 768px)');
+      addVariant('max-safe-md', '@container (max-width: 767.98px)');
+    }),
   ],
 };

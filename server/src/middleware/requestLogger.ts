@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 
 /**
  * Log each request's method, path, target URL, status (or "aborted" when the client gave up), and duration once its
- * connection closes.
+ * response closes.
  * @param req - Express request
  * @param res - Express response
  * @param next - Next middleware

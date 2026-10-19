@@ -5,6 +5,7 @@ node_modules/
 dist/
 client/dist/
 server/dist/
+*.tsbuildinfo
 
 # Environment files
 .env

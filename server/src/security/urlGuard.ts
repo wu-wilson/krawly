@@ -13,6 +13,9 @@ export class BlockedUrlError extends Error {
   }
 }
 
+// ipaddr.js calls a few reserved IPv6 forms, such as IPv4-compatible `::7f00:1`, unicast; public IPv6 lives in 2000::/3.
+const GLOBAL_UNICAST_V6 = ipaddr.IPv6.parseCIDR('2000::/3');
+
 /**
  * Check whether an IP is anything other than a regular public unicast address.
  * @param ip - IPv4 or IPv6 address
@@ -20,7 +23,9 @@ export class BlockedUrlError extends Error {
  */
 const isBlockedIp = (ip: string): boolean => {
   try {
-    return ipaddr.process(ip).range() !== 'unicast';
+    const address = ipaddr.process(ip);
+    if (address.range() !== 'unicast') return true;
+    return address instanceof ipaddr.IPv6 && !address.match(GLOBAL_UNICAST_V6);
   } catch {
     return true;
   }

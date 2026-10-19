@@ -60,6 +60,8 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, clas
         return;
       }
       setError(null);
+      // Closes a phone's on-screen keyboard now, during the fade, so the page settles before the app replaces it.
+      inputRef.current?.blur();
       onSubmit(url);
     },
     [value, onSubmit],

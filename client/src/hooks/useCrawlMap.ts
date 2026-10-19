@@ -108,9 +108,10 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
         labelFor: (node: CrawlNode) => mapLabel(displayPath(node.url, host)),
         labelSize: LABEL_PX / view.k,
       });
-      drawFrame(ctx, frame, view, width, height, dpr);
+      const { insetRight, insetBottom } = area();
+      drawFrame(ctx, frame, view, width, height, dpr, { width: width - insetRight, height: height - insetBottom });
     },
-    [scene, motion],
+    [scene, motion, area],
   );
 
   const hitAt = useCallback(

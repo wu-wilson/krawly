@@ -65,7 +65,8 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className="flex h-svh flex-col overflow-hidden bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-[13px]"
+      className="flex h-svh flex-col overflow-hidden bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-[13px]
+        [container-type:inline-size]"
     >
       <TopBar onHome={() => goHome()} />
       {!rootFailed && (
@@ -79,7 +80,7 @@ export const App: React.FC = () => {
           {limitReached && <LimitNotice />}
         </>
       )}
-      {/* Focusable from script only, so focus has somewhere to land when an empty state's action removes it. */}
+      {/* Focusable from script only, so focus has somewhere to land when the control holding it goes away. */}
       <main tabIndex={-1} className="relative min-h-0 flex-1 overflow-hidden outline-none">
         {rootFailed ? (
           <CrawlFailed onRetry={handleRetry} onChangeAddress={handleChangeAddress} />
