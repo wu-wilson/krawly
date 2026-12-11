@@ -1,0 +1,8 @@
+{
+  "name": "krawly-railway",
+  "private": true,
+  "description": "Railway infrastructure as code for krawly",
+  "dependencies": {
+    "railway": "^3.22.0"
+  }
+}
