@@ -39,8 +39,7 @@ export const cutCubic = (c: Cubic, u: number): { head: Cubic; tangent: [number, 
 };
 
 /**
- * Build a link with a slight, uniform bow to one side: a quadratic whose control point sits 5% of the link's length
- * off the straight line, written as a cubic so it can grow and carry a pulse.
+ * Build a link with a slight, uniform bow to one side, as a cubic so it can grow and carry a pulse.
  * @param ax - Parent x
  * @param ay - Parent y
  * @param bx - Child x
@@ -50,6 +49,7 @@ export const cutCubic = (c: Cubic, u: number): { head: Cubic; tangent: [number, 
 export const bowedLink = (ax: number, ay: number, bx: number, by: number): Cubic => {
   const dx = bx - ax;
   const dy = by - ay;
+  // The control point of a quadratic, 5% of the link's length off the straight line.
   const qx = (ax + bx) / 2 - dy * 0.05;
   const qy = (ay + by) / 2 + dx * 0.05;
   return [ax, ay, ax + ((qx - ax) * 2) / 3, ay + ((qy - ay) * 2) / 3, bx + ((qx - bx) * 2) / 3, by + ((qy - by) * 2) / 3, bx, by];

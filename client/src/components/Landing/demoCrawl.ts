@@ -104,9 +104,8 @@ const KID_GAP = 14;
 const LEAF_GAP = 6;
 
 /**
- * Build the scripted crawl: a balanced radial tree of 46 pages, fetched as many at a time as the real crawler. The
- * compact version is round and two rings deep (26 pages), so a phone's square window shows all of it.
- * @param compact - Build the compact version
+ * Build the scripted crawl: a balanced radial tree of 46 pages, or 26 in the compact version.
+ * @param compact - Build the compact version, round and two rings deep, so a phone's square window shows all of it
  * @returns The laid-out, timed crawl
  */
 export const buildDemoCrawl = (compact: boolean): DemoCrawl => {

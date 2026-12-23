@@ -1,11 +1,16 @@
 /** Status of the overall crawl */
 export type CrawlStatus = 'idle' | 'crawling' | 'paused' | 'complete';
 
-/**
- * Status of a node. `redirect` means the URL redirected before a successful response, or answered a 3xx the proxy
- * doesn't follow (no destination, or a 300 or 304); `skipped` means the crawl was stopped before the node was checked.
- */
-export type NodeStatus = 'queued' | 'pending' | 'healthy' | 'redirect' | 'broken' | 'skipped';
+/** Status of a node */
+export type NodeStatus =
+  | 'queued'
+  | 'pending'
+  | 'healthy'
+  // Redirected before a 2xx, or answered a 3xx the proxy doesn't follow (no destination, or a 300 or 304)
+  | 'redirect'
+  | 'broken'
+  // The crawl was stopped before the node was checked
+  | 'skipped';
 
 /** Type of resource discovered */
 export type ResourceType = 'page' | 'script' | 'stylesheet' | 'image' | 'media' | 'font' | 'other';

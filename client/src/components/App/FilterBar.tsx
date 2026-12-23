@@ -10,8 +10,7 @@ import { useCrawlStore } from '../../store/crawlStore';
 import { STATUS_OPTIONS, TYPE_OPTIONS } from './options';
 
 /**
- * Status tabs with live counts, the type filter, and URL search, shared by the graph and report views. Pressing
- * "/" anywhere jumps to the search while the bar is showing.
+ * Status tabs with live counts, the type filter, and URL search, shared by the graph and report views.
  * @returns Filter row
  */
 export const FilterBar: React.FC = () => {
@@ -20,6 +19,7 @@ export const FilterBar: React.FC = () => {
   const setFilter = useCrawlStore((s) => s.setFilter);
   const searchRef = useRef<HTMLInputElement>(null);
 
+  // Pressing "/" anywhere jumps to the search while the bar is showing.
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;

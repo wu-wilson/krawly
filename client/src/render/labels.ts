@@ -11,7 +11,6 @@ const START_LABEL_GAP = { x: 17, y: 20 } as const;
 
 /**
  * Place a label beside its node on the side facing the start page, clear of both the line in and the fan out.
- * Sideways nodes get their label above; the rest get it level.
  * @param x - Node x
  * @param y - Node y
  * @param angle - Node's angle from the start page, in radians
@@ -21,6 +20,7 @@ const START_LABEL_GAP = { x: 17, y: 20 } as const;
 export const labelPlacement = (x: number, y: number, angle: number, size: number): Pick<FrameLabel, 'x' | 'y' | 'anchor'> => {
   const scale = size / BASE_LABEL_SIZE;
   const east = Math.cos(angle) >= 0;
+  // Sideways nodes get their label above; the rest get it level.
   const level = Math.abs(Math.sin(angle)) >= 0.5;
   return {
     x: x + (east ? -1 : 1) * (NODE_R + (level ? 8 : 4) * scale),

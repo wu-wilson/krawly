@@ -22,8 +22,7 @@ interface GraphViewProps {
 }
 
 /**
- * The live crawl map on a canvas with zoom controls in the visible corner, or an empty state when the filters match
- * nothing. Drawing and gestures live in `useCrawlMap`.
+ * The live crawl map with zoom controls in the visible corner, or an empty state when the filters match nothing.
  * @param props - Areas covered by the detail panel or sheet, and whether the map is showing
  * @returns Map view
  */

@@ -105,8 +105,7 @@ const createNode = (id: string, url: string, resourceType: ResourceType, depth: 
 });
 
 /**
- * Create a crawler that walks a site breadth-first through the proxy, a few requests at a time. Internal pages
- * within the depth limit are fetched in full and their links followed; everything else gets a status check.
+ * Create a crawler that walks a site breadth-first through the proxy, a few requests at a time.
  * @param proxyBaseUrl - Base URL of the proxy server
  * @param callbacks - Receives discoveries and updates as they happen
  * @returns Crawl controls

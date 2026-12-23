@@ -40,14 +40,14 @@ export const stretchFor = (width: number, height: number): number =>
   height > 0 ? Math.max(1, Math.min(MAX_STRETCH, (width / height) * 0.93)) : 1;
 
 /**
- * Lay a crawl out as a radial tree, with each page on the ring for its depth and each branch's share of the circle
- * proportional to the leaf pages under it. Children keep discovery order, so pages don't reshuffle as a crawl streams in.
+ * Lay a crawl out as a radial tree, with each page on the ring for its depth.
  * @param nodes - Nodes in discovery order; the one without a parent is the start page
  * @param stretchX - Horizontal stretch (1 keeps the map round)
  * @returns Positions for every node, plus the map's bounds
  */
 export const layoutRadialTree = (nodes: Iterable<LayoutNode>, stretchX: number): MapLayout => {
   let rootId: string | null = null;
+  // Children keep discovery order, so pages don't reshuffle as a crawl streams in.
   const children = new Map<string, string[]>();
   for (const { id, parentId } of nodes) {
     if (parentId === null) {

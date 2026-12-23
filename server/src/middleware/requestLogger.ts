@@ -2,8 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import type { ProxyLocals } from './validateUrl';
 
 /**
- * Log each request once its response closes: its method, path, target URL and what that answered, status (or "aborted"
- * when the client gave up), and duration.
+ * Log each request once its response closes: its method, path, target and what that answered, status, and duration.
  * @param req - Express request
  * @param res - Express response
  * @param next - Next middleware

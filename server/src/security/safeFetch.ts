@@ -183,8 +183,7 @@ const discardBody = async (response: Response): Promise<void> => {
 };
 
 /**
- * Read a body, stopping at MAX_BODY_SIZE_BYTES, and decode it so links on a page in an older encoding resolve as in a
- * browser. The request's abort signal stays armed, so a stalled read still hits the timeout.
+ * Read a body, stopping at MAX_BODY_SIZE_BYTES, and decode it.
  * @param response - Response to read
  * @returns Decoded body
  */
@@ -194,6 +193,7 @@ const readCappedBody = async (response: Response): Promise<string> => {
 
   const chunks: Uint8Array[] = [];
   let size = 0;
+  // The request's abort signal stays armed, so a stalled read still hits the timeout.
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -209,6 +209,7 @@ const readCappedBody = async (response: Response): Promise<string> => {
   }
 
   const bytes = Buffer.concat(chunks);
+  // Decoded in the page's own encoding, so its links resolve as in a browser.
   return decoderFor(response.headers.get('content-type'), bytes).decode(bytes);
 };
 
@@ -225,11 +226,10 @@ const bomCharset = (bytes: Uint8Array): string | undefined => {
 };
 
 /**
- * Pick a decoder for a body by its byte-order mark, else the charset its Content-Type or a `<meta>` declares, reading a
- * missing or unknown one as UTF-8.
+ * Pick a decoder for a body by its byte-order mark, else the charset its Content-Type or a `<meta>` declares.
  * @param contentType - The response's Content-Type header
  * @param bytes - The body
- * @returns Text decoder
+ * @returns Text decoder, for UTF-8 when the charset is missing or unknown
  */
 const decoderFor = (contentType: string | null, bytes: Buffer) => {
   // Reads the whole label, which can contain dots (`ANSI_X3.4-1968`), up to the comma joining a repeated header.
@@ -244,10 +244,10 @@ const decoderFor = (contentType: string | null, bytes: Buffer) => {
 };
 
 /**
- * Escape the raw non-ASCII bytes in a Location header, as browsers do, so a destination such as `/café` is requested
- * with the bytes the server sent, whatever their encoding.
+ * Escape the raw non-ASCII bytes in a Location header, as browsers do.
  * @param location - The response's Location header, one character per byte
  * @returns The destination in ASCII
  */
 const escapeLocation = (location: string): string =>
+  // Byte by byte, so a destination such as `/café` is requested as the server sent it, whatever its encoding.
   location.replace(/[\u0080-\u00ff]/g, (byte) => `%${byte.charCodeAt(0).toString(16).toUpperCase()}`);

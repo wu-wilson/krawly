@@ -8,12 +8,12 @@ const TRACKING_PARAMS = new Set([
 export const HTTP_SCHEME = /^https?:\/\//i;
 
 /**
- * Normalize a URL for deduplication: drop the fragment, tracking parameters, and a trailing slash, and sort the
- * remaining query parameters. (The URL parser already lowercases the host and drops default ports.)
+ * Normalize a URL for deduplication: no fragment, tracking parameters, or trailing slash, and a sorted query.
  * @param url - Absolute http(s) URL to normalize
  * @returns Normalized URL
  */
 export const normalizeUrl = (url: string): string => {
+  // The URL parser already lowercases the host and drops default ports.
   const parsed = new URL(url);
   parsed.hash = '';
   const params = [...parsed.searchParams]
@@ -74,12 +74,12 @@ export const isSameHost = (url: string, baseUrl: string): boolean => {
 };
 
 /**
- * Write a URL as browsers show it, with percent-encoded letters outside ASCII decoded, so `/caf%C3%A9` reads `/café`.
- * Other escapes stay as written, including invisible characters and bytes that aren't UTF-8.
+ * Write a URL as browsers show it, with percent-encoded letters outside ASCII decoded.
  * @param url - URL, or part of one
- * @returns Readable URL
+ * @returns Readable URL, such as `/café` for `/caf%C3%A9`
  */
 export const readableUrl = (url: string): string =>
+  // Other escapes stay as written, including invisible characters and bytes that aren't UTF-8.
   url.replace(/(?:%[89a-f][0-9a-f])+/gi, (escaped) => {
     try {
       return decodeURIComponent(escaped).replace(/[\p{C}\p{Z}]/gu, encodeURIComponent);

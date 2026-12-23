@@ -100,10 +100,10 @@ export const selectNoMatches = (state: CrawlStore): boolean =>
   state.nodes.size > 0 && filterNodes(state.nodes, state.filter).length === 0;
 
 /**
- * Select the query string that reopens the crawl as it's shown: its start URL, plus the view and filters that
- * differ from the defaults.
+ * Select the query string that reopens the crawl as it's shown.
  * @param state - Store state
- * @returns Query string without the leading "?", empty when there's no crawl
+ * @returns Its start URL, plus the view and filters that differ from the defaults, as a query string without the
+ * leading "?"; empty when there's no crawl
  */
 export const selectUrlSearch = (state: CrawlStore): string => {
   if (!state.startUrl) return '';
@@ -139,12 +139,13 @@ const idleCrawl = (): Omit<CrawlState, 'filter' | 'view'> => ({
 });
 
 /**
- * Read and update the crawl's nodes, edges, view, filters, and selection. Node and edge changes mutate in place and
- * flush as one update per microtask, so hundreds of engine callbacks cost one render.
+ * Read and update the crawl's nodes, edges, view, filters, and selection.
  * @param selector - Picks the state to read; leave it out for the whole store
  * @returns The selected state, re-rendering when it changes
  */
 export const useCrawlStore = create<CrawlStore>((set, get) => {
+  // Node and edge changes mutate in place and flush as one update per microtask, so hundreds of engine callbacks cost
+  // one render.
   let pendingFlush = false;
   let dirtyNodes = false;
   let dirtyEdges = false;

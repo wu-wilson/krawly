@@ -16,8 +16,7 @@ interface UrlFieldProps {
 const INVALID_MESSAGE = 'That doesn’t look like a web address. Try something like example.com.';
 
 /**
- * The landing page's address field. "https://" sits flush against the input so the two read as one address,
- * and the submit button lives inside the field.
+ * The landing page's address field, with its submit button inside.
  * @param props - Submit handler, initial address, and classes
  * @returns Address form
  */

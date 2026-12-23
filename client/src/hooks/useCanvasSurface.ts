@@ -9,11 +9,10 @@ export interface CanvasSize {
 }
 
 /**
- * Keep a canvas's backing store matched to its container's size and the screen's pixel density, repainting after each
- * change, since a resize clears it. It also repaints once the web font has loaded, for canvases that draw text.
+ * Keep a canvas's backing store matched to its container's size and the screen's pixel density.
  * @param containerRef - Element whose box the canvas fills
  * @param canvasRef - The canvas
- * @param repaint - Draws the canvas at its new size
+ * @param repaint - Draws the canvas after each change, since a resize clears it, and once the web font loads
  */
 export const useCanvasSurface = (
   containerRef: React.RefObject<HTMLElement | null>,

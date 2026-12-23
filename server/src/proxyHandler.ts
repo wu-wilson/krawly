@@ -5,13 +5,13 @@ import type { ProxyLocals } from './middleware/validateUrl';
 import type { ProxyFetchOptions, ProxyFetchResult } from './security/safeFetch';
 
 /**
- * Create a handler that fetches the URL from `validateUrl` through the SSRF-guarded client and responds with the result as
- * JSON. When the client goes away first (a stopped crawl, or its own timeout), the upstream request is abandoned too.
+ * Create a handler that fetches the URL from `validateUrl` through the SSRF-guarded client and responds with JSON.
  * @param options - Whether to skip the body
  * @returns Express request handler
  */
 export const createProxyHandler = ({ headOnly }: Pick<ProxyFetchOptions, 'headOnly'>) =>
   async (req: Request, res: Response<ProxyFetchResult, ProxyLocals>): Promise<void> => {
+    // A client that goes away first (a stopped crawl, or its own timeout) abandons the upstream request too.
     const clientGone = new AbortController();
     const abandon = () => {
       if (!res.writableFinished) clientGone.abort();

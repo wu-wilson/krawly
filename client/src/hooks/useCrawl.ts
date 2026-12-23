@@ -14,8 +14,7 @@ interface UseCrawlReturn {
 }
 
 /**
- * Run crawls against the store: each crawl gets its own crawler, wired so the store's pause, resume, and stop
- * reach it and its discoveries reach the store.
+ * Run crawls against the store, one crawler each, which follow its status and report what they find to it.
  * @returns Crawl controls
  */
 export const useCrawl = (): UseCrawlReturn => {

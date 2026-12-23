@@ -25,8 +25,7 @@ const GOOD_NEWS: Record<Exclude<FilterState['statusFilter'], 'all'>, EmptyCopy> 
 };
 
 /**
- * Write the empty state for filters that match nothing. A search reads as "no matches"; a status filter on its
- * own is good news and says so.
+ * Write the empty state for filters that match nothing.
  * @param filter - Active filters
  * @returns Heading and body
  */

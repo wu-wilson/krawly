@@ -32,9 +32,7 @@ const FOCUS_DELAY_MS = 150;
 const DISMISS_DRAG_PX = 80;
 
 /**
- * Details for the selected page, over a map that stays usable: a panel that slides in from the right, or a sheet that
- * rises from the bottom on phones and tablets held upright. The close button, Escape, a click on empty map, or dragging
- * the sheet down closes it.
+ * Details for the selected page: a panel from the right, or a sheet from the bottom on phones and upright tablets.
  * @param props - Which layout to use, and the focus request
  * @returns Detail panel or sheet, or nothing while no page is shown
  */
@@ -141,6 +139,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
           <span className="h-1 w-9 rounded-xs bg-line-strong" />
         </div>
       )}
+      {/* Memoized, so dragging the sheet doesn't re-render it. */}
       <DetailContent key={shown.id} node={shown} scopeHost={scopeHost} layout={layout} onClose={handleClose} />
     </section>
   );

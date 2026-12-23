@@ -26,10 +26,10 @@ export const SiteHeader: React.FC = () => (
 
 /**
  * Scroll back to the top in place on a plain click, so the address doesn't gain a #fragment or a history entry.
- * Modified clicks still open the home page as a link would.
  * @param e - Click on the logo
  */
 const handleHomeClick = (e: React.MouseEvent<HTMLAnchorElement>): void => {
+  // Modified clicks still open the home page as a link would.
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   window.scrollTo({ top: 0 });

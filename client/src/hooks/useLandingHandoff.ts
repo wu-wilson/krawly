@@ -22,8 +22,7 @@ interface UseLandingHandoffReturn {
 }
 
 /**
- * Hand off between the landing page and the app: open straight into a shared link's crawl, fade the landing page
- * out before a crawl starts, and return to it with an address ready to edit.
+ * Hand off between the landing page and the app, or open straight into a shared link's crawl.
  * @param startCrawl - Start a crawl, replacing any in progress
  * @param clearCrawl - Stop any crawl and clear its results
  * @returns Landing state and the handoff actions

@@ -6,8 +6,7 @@ import { selectUrlSearch, useCrawlStore } from '../store/crawlStore';
 const WRITE_DELAY_MS = 300;
 
 /**
- * Mirror the crawl, view, and filters into the page URL, so the address can be shared or reloaded. `readUrlState`
- * reads them back when the page loads.
+ * Mirror the crawl, view, and filters into the page URL, so the address can be shared or reloaded.
  */
 export const useUrlSync = (): void => {
   useEffect(() => {

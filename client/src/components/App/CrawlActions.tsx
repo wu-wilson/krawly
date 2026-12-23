@@ -21,8 +21,7 @@ interface CrawlActionsProps {
 const SHARE_LABELS: Record<CopyState, string> = { idle: 'Share', copied: 'Link copied', failed: 'Couldn’t copy' };
 
 /**
- * The actions that fit the crawl's state: Pause and Stop while it runs, Resume and Stop while paused, Export and
- * Share once it's done. On phones they fold into one menu.
+ * The actions that fit the crawl's state, folded into one menu on phones.
  * @param props - Share handler and copy state
  * @returns Action buttons, and the phone menu
  */

@@ -36,8 +36,7 @@ const LABEL_MARGIN_Y = 30;
 const IN_VIEW_MARGIN = 40;
 
 /**
- * Find the view that fits the whole map in the visible area, scaled between FIT_FLOOR and FIT_MAX. When the map
- * can't fit at the floor, the view centres on the start page instead.
+ * Find the view that fits the whole map in the visible area, scaled between FIT_FLOOR and FIT_MAX.
  * @param bounds - Map extent in map units
  * @param area - Canvas size and covered edges
  * @returns View transform
@@ -49,6 +48,7 @@ export const fitView = (bounds: MapLayout['bounds'], area: ViewArea): ViewTransf
   const h = bounds.maxY - bounds.minY + LABEL_MARGIN_Y * 2;
   const fit = Math.min(availW / w, availH / h, FIT_MAX);
   const k = Math.max(fit, FIT_FLOOR);
+  // A map that can't fit at the floor centres on the start page instead.
   const cx = fit >= FIT_FLOOR ? (bounds.minX + bounds.maxX) / 2 : 0;
   const cy = fit >= FIT_FLOOR ? (bounds.minY + bounds.maxY) / 2 : 0;
   return { k, x: PAD + availW / 2 - cx * k, y: PAD + availH / 2 - cy * k };

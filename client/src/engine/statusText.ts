@@ -99,13 +99,14 @@ interface FailureCopy {
 }
 
 /**
- * Explain why a node got no HTTP response. The proxy keeps the redirects it met, so a failure after one, other than the
- * redirect's own, happened where the redirect pointed.
+ * Explain why a node got no HTTP response.
  * @param node - A node whose request failed
  * @returns One sentence
  */
 export const explainFailure = (node: CrawlNode): string => {
   const failure = describeFailure(node.error);
+  // The proxy keeps the redirects it met, so a failure after one, other than the redirect's own, happened where that
+  // redirect pointed.
   return node.redirects.length > 0 && !failure.redirect ? 'This address redirects somewhere Krawly couldn’t reach.' : failure.explanation;
 };
 
@@ -283,8 +284,7 @@ export const clicksFromStart = (depth: number): string => (depth === 0 ? 'Start 
 export const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
 /**
- * Write what the status region announces for a crawl: its start and pauses once each, rather than every page count,
- * then the finished status sentence.
+ * Write what the status region announces for a crawl: its start, its pauses, then the finished status sentence.
  * @param status - Where the crawl stands
  * @param host - The crawled site's host
  * @param finished - The status sentence shown once the crawl is done
@@ -341,11 +341,10 @@ export const mapLabel = (path: string): string => {
 };
 
 /**
- * Format a short address for display. Pages on the crawled site show as their path and the site's root as its host;
- * anything elsewhere keeps its host so it's clear it's external.
+ * Format a short address for display, keeping the host of anything outside the crawled site.
  * @param url - Full URL
  * @param scopeHost - Hostname the crawl is scoped to
- * @returns Display string such as "/docs/guides" or "cdn.example.net/app.js"
+ * @returns Display string such as "/docs/guides", "example.com" for the site's root, or "cdn.example.net/app.js"
  */
 export const displayPath = (url: string, scopeHost: string): string => {
   try {

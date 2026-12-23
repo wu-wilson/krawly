@@ -25,8 +25,7 @@ import type { DemoReadout } from './DemoChrome';
 const LABEL_PX = 10.4;
 
 /**
- * A product window playing a scripted crawl of example.com on a loop, built from the same parts as the app. It's
- * an illustration, so its controls are inert and assistive tech gets a one-line description instead.
+ * A product window playing a scripted crawl of example.com on a loop, built from the same parts as the app.
  * @returns The landing page's live demo with its silk
  */
 export const DemoWindow: React.FC = () => {
@@ -93,7 +92,7 @@ export const DemoWindow: React.FC = () => {
     <div className={`relative mt-20 ${WINDOW_INSET}`}>
       <Silk />
       <p className="sr-only">{`${mapSummary(DEMO_HOST, summary)}, from a sample crawl.`}</p>
-      {/* The demo is decoration, so keyboard focus and screen readers stay out of it. */}
+      {/* The demo is decoration, so keyboard focus and screen readers stay out of it and get the line above. */}
       <div ref={windowRef} inert className="select-none overflow-hidden rounded-lg border border-line bg-surface shadow-window">
         <DemoChrome readout={readout} loaderRef={loaderRef} />
 

@@ -31,8 +31,7 @@ interface DetailContentProps {
 const COPY_LABELS = { idle: 'Copy URL', copied: 'Copied', failed: 'Couldn’t copy' } as const;
 
 /**
- * Everything Krawly knows about one page: its status and what it means, where it sits, how to reach it from the
- * start page, what links to it, and the raw response. Memoized, so dragging the sheet doesn't re-render it.
+ * Everything Krawly knows about one page, from its status and place in the crawl to the raw response.
  * @param props - Page, host, layout, and close handler
  * @returns Detail content
  */

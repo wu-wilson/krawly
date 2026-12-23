@@ -69,8 +69,7 @@ export const easeInOutQuad = (p: number): number => (p < 0.5 ? 2 * p * p : 1 - M
 const easeBack = (p: number): number => 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2);
 
 /**
- * Compute a node's drawn radius. It pops in when it appears, waits slightly small, and settles to full size with a small
- * overshoot once it resolves.
+ * Compute a node's drawn radius as it pops in, waits slightly small, and settles to full size once it resolves.
  * @param appearAge - ms since the node appeared
  * @param resolvedAge - ms since it resolved, or null while unresolved
  * @returns Radius in map units

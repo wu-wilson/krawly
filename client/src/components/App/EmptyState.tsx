@@ -26,9 +26,7 @@ interface EmptyStateProps {
 }
 
 /**
- * A centred message that fills its container, used wherever a view would otherwise be blank. Focus that would drop
- * to the page lands on the app's main area instead: focus left behind by the controls it replaced, and focus inside
- * it when its own action removes it.
+ * A centred message that fills its container, used wherever a view would otherwise be blank.
  * @param props - Heading, body, and actions
  * @returns Empty state
  */
@@ -36,7 +34,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ title, body, actions, cl
   const rootRef = useRef<HTMLDivElement>(null);
   const touch = useMediaQuery(TOUCH_QUERY);
 
-  // A layout effect, so its cleanup runs while the element is still in the document and can tell whether focus was inside.
+  // Moves focus that would drop to the page to the app's main area: focus left behind by the controls this replaced,
+  // and focus inside it when its own action removes it. A layout effect, so its cleanup runs while the
+  // element is still there.
   useLayoutEffect(() => {
     const root = rootRef.current;
     const main = root?.closest<HTMLElement>('main');

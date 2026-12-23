@@ -19,8 +19,7 @@ const GLYPH_ORDER: Record<NodeGlyph, number> = { skipped: 0, queued: 1, fetching
 let gridTile: { canvas: HTMLCanvasElement; size: number; radius: number } | null = null;
 
 /**
- * Draw one frame of a crawl map. Clears the canvas, then paints the dot grid when `frame.grid` is set and leaves
- * it transparent otherwise, so a caller's own backdrop shows through.
+ * Draw one frame of a crawl map, clearing the canvas first.
  * @param ctx - 2D context of the target canvas
  * @param frame - What to draw
  * @param view - Map-to-screen transform in CSS pixels
@@ -85,8 +84,7 @@ export const drawFrame = (
 };
 
 /**
- * Paint the canvas color and a dot grid fixed to map positions, so the backdrop pans and zooms with the map. Drawn
- * in device pixels as one repeating pattern.
+ * Paint the canvas color and a dot grid that pans and zooms with the map, as one repeating pattern.
  * @param ctx - Canvas context, in device pixels
  * @param view - Map-to-screen transform in CSS pixels
  * @param dpr - Device pixel ratio
@@ -127,8 +125,7 @@ const drawGrid = (ctx: CanvasRenderingContext2D, view: ViewTransform, dpr: numbe
 };
 
 /**
- * Draw links growing from their parents, each finished with a solid arrowhead it stops under. A link on the
- * selected page's path fades the accent in over its plain colors.
+ * Draw links growing from their parents, each finished with a solid arrowhead it stops under.
  * @param ctx - Canvas context, in map units
  * @param frame - Frame to draw
  */

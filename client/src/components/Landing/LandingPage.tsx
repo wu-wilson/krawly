@@ -18,7 +18,6 @@ interface LandingPageProps {
 
 /**
  * Landing page: header, hero with the address field, a live demo of a crawl, the crawler's limits, and a footer.
- * Everything renders immediately; besides the demo and its silk, the only motion is the fade-out when a crawl starts.
  * @param props - Crawl handler, fade-out flag, and the address to prefill
  * @returns Full landing page
  */

@@ -22,9 +22,7 @@ const PRELOAD_TYPES: Record<string, ResourceType> = {
 };
 
 /**
- * Classify a `<link>` by its rel. Only rels that name a resource the page loads are kept; resource hints
- * (preconnect, dns-prefetch), feeds, and endpoints like pingback point at origins or APIs that aren't meant
- * to be fetched on their own, so checking them would report false errors.
+ * Classify a `<link>` by its rel, keeping only rels that name a resource the page loads.
  * @param rel - The link's rel attribute
  * @param as - The link's as attribute, for preloads
  * @returns Resource type, or null to skip the link
@@ -36,16 +34,18 @@ const classifyLinkRel = (rel: string, as: string): ResourceType | null => {
   if (rels.includes('modulepreload')) return 'script';
   if (rels.includes('preload')) return PRELOAD_TYPES[as.toLowerCase()] ?? 'other';
   if (rels.includes('manifest')) return 'other';
+  // Resource hints (preconnect, dns-prefetch), feeds, and endpoints like pingback aren't meant to be fetched on their
+  // own, so checking them would report false errors.
   return null;
 };
 
 /**
- * Read the image URLs from a srcset. As in browsers, a URL runs to the next space (so it can contain commas),
- * and its size descriptor runs to the next comma.
+ * Read the image URLs from a srcset.
  * @param srcset - The srcset attribute
  * @returns Candidate URLs in order
  */
 const srcsetUrls = (srcset: string): string[] =>
+  // As in browsers, a URL runs to the next space (so it can contain commas), and its size descriptor to the next comma.
   // This runs in linear time, so a page with a huge run of commas or spaces can't freeze the tab.
   Array.from(srcset.matchAll(/([^\s,](?:\S*[^\s,])?)(?:\s[^,]*)?/g), (match) => match[1]);
 

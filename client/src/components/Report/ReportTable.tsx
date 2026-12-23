@@ -36,8 +36,7 @@ const GRID = 'grid grid-cols-[minmax(0,1fr)_220px_110px_100px_80px_100px] items-
 const ROW_FOCUS = 'has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent';
 
 /**
- * Every page as a sortable table, which stops at 1600px and centres on ultrawide screens. Status leads with the code in
- * its tone and the reason in ink-2, and slow times are set in ink so they stand out.
+ * Every page as a sortable table, which stops at 1600px and centres on ultrawide screens.
  * @param props - Rows, sort state, and handlers
  * @returns Report table
  */

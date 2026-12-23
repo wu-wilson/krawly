@@ -14,9 +14,7 @@ const SILK_FRAME_MS = 33;
 const SILK_REACH = '340px';
 
 /**
- * Two halves of silk, each a main and a faint back bundle of threads, pinned to the demo window's top-right and
- * bottom-left corners. The silk is fixed in size and fades out about 240px past the window, so ultrawide screens
- * see it dissolve rather than stretch.
+ * Two halves of silk, pinned to the demo window's top-right and bottom-left corners at a fixed size.
  * @returns Decorative silk behind the demo window
  */
 export const Silk: React.FC = () => {
@@ -89,7 +87,7 @@ const SilkHalf: React.FC<SilkHalfProps> = ({ half, pathRefs, initial }) => {
           <stop offset="0.7" stopColor="var(--silk-3)" />
           <stop offset="1" stopColor="var(--silk-4)" />
         </linearGradient>
-        {/* Fades the threads out over the 240px past the window's edge. */}
+        {/* Fades the threads out over the 240px past the window's edge, so ultrawide screens see the silk dissolve. */}
         <linearGradient id={`${id}-fade`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={upper ? 240 : -240} y2="0">
           <stop offset="0" stopColor="white" />
           <stop offset="1" stopColor="white" stopOpacity="0" />

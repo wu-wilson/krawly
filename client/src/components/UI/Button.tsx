@@ -52,9 +52,8 @@ const PADDING: Record<ButtonSize, Record<ButtonVariant, string>> = {
 };
 
 /**
- * A button in the light system, with optional leading and trailing icons. With no label it becomes a square icon
- * button, which then needs an `aria-label`.
- * @param props - Variant, size, icons, and native button attributes, `ref` included
+ * A button in the light system, with optional icons, or a square icon button when it has no label.
+ * @param props - Variant, size, icons, and native button attributes, `ref` included; without a label, pass `aria-label`
  * @returns Styled button
  */
 export const Button: React.FC<ButtonProps> = ({ variant, size, icon, trailingIcon, iconSize, className = '', type = 'button', children, ...rest }) => (

@@ -9,9 +9,7 @@ import { useCrawlStore } from '../../store/crawlStore';
 import { STATUS_OPTIONS, TYPE_NOUNS, VIEW_OPTIONS } from './options';
 
 /**
- * The phone's second row: the Graph/Report switch, and the status filter with counts in one native picker. Phones
- * have no type or search controls, so when a shared link brings those filters along, a row below names them and
- * offers to clear them.
+ * The phone's second row: the Graph/Report switch, and the status filter with counts in one native picker.
  * @returns Phone control rows
  */
 export const PhoneControls: React.FC = () => {
@@ -23,6 +21,8 @@ export const PhoneControls: React.FC = () => {
   const stats = useCrawlStore((s) => s.stats);
   const setFilter = useCrawlStore((s) => s.setFilter);
 
+  // Phones have no type or search controls, so when a shared link brings those filters along, a row below names them
+  // and offers to clear them.
   const shown = TYPE_NOUNS[typeFilter];
   const hiddenFilters = typeFilter !== 'all' || search !== '';
 

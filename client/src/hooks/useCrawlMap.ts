@@ -58,9 +58,7 @@ const HIT_PX = 8;
 const TOUCH_HIT_PX = 18;
 
 /**
- * Run the live crawl map on a canvas: follow the store, animate the radial layout, keep it fitted with the selected
- * page in sight until the visitor pans or zooms, and draw only while active and something is moving. With reduced
- * motion the view moves without easing or momentum.
+ * Run the live crawl map on a canvas, following the store and drawing only while it shows and something moves.
  * @param options - Covered edges, label host, and whether the map is on screen
  * @returns Refs, zoom controls, and pointer handlers for the canvas
  */
@@ -70,6 +68,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
   const [scene] = useState(createMapScene);
   const [motion] = useState(createViewMotion);
   const sizeRef = useRef<CanvasSize>({ width: 0, height: 0, dpr: 1 });
+  // Keeps the whole map fitted, with the selected page in sight, until the visitor pans or zooms.
   const autoFitRef = useRef(true);
   const stretchRef = useRef<number>(MAX_STRETCH);
   const insetsRef = useRef({ insetRight, insetBottom });

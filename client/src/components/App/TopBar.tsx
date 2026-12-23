@@ -25,9 +25,7 @@ const COPY_RESULTS = { copied: 'Link copied', failed: 'Couldn’t copy the link'
 const ANNOUNCE_DELAY_MS = 100;
 
 /**
- * The app's top bar: logo, site, a plain status sentence, the Graph/Report switch, the crawl's actions, and a loading
- * line while a crawl runs. On phones the actions fold into a menu, the view switch moves to the row below, and a copied
- * share link is confirmed in place of the status sentence.
+ * The app's top bar: logo, site, a status sentence, the view switch, the crawl's actions, and a loading line.
  * @param props - Home handler
  * @returns App header
  */
@@ -81,6 +79,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
             <span className={`shrink-0 truncate text-xs tabular-nums text-ink-3 sm:text-[12.5px] ${copyResult ? 'max-sm:hidden' : ''}`}>
               {statusLine}
             </span>
+            {/* On phones, where Share sits in a menu, a copied link is confirmed in place of the status sentence. */}
             {copyResult && (
               <span className={`text-xs sm:hidden ${copyState === 'failed' ? 'text-broken' : 'text-ink-3'}`}>{copyResult}</span>
             )}

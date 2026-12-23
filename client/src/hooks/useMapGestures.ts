@@ -59,8 +59,7 @@ const MAX_WHEEL_STEP = 0.25;
 const PINCH_WHEEL_OVERLAP_MS = 100;
 
 /**
- * Turn pointer and wheel input on a canvas into map gestures: drag to pan, two fingers to pinch and pan, the wheel
- * to zoom around the cursor, and tap to select. Only the primary mouse button pans.
+ * Turn pointer and wheel input on a canvas into map gestures: pan, pinch, wheel zoom, hover, and tap.
  * @param canvasRef - The map canvas
  * @param callbacks - How the map responds
  * @returns Pointer handlers for the canvas
@@ -168,6 +167,7 @@ export const useMapGestures = (
 
   return {
     onPointerDown: (e) => {
+      // Only the primary mouse button pans and selects.
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const gesture = gestureRef.current;
       e.currentTarget.setPointerCapture(e.pointerId);

@@ -32,15 +32,15 @@ const isBlockedIp = (ip: string): boolean => {
 };
 
 /**
- * Throw a `BlockedUrlError` before any network I/O when a URL carries credentials or names a non-public IP. Hostnames are
- * checked later, at connect time, by `guardedLookup`.
+ * Throw a `BlockedUrlError` before any network I/O when a URL carries credentials or names a non-public IP.
  * @param url - URL about to be requested
  */
 export const assertSafeUrl = (url: URL): void => {
   // Fetch refuses credentials in a URL, and its error would echo them back.
   if (url.username || url.password) throw new BlockedUrlError('Credentials in URLs are not allowed');
 
-  // `URL.hostname` keeps the brackets around IPv6 literals.
+  // Hostnames are checked later, at connect time, by `guardedLookup`. `URL.hostname` keeps the brackets around IPv6
+  // literals.
   const hostname = url.hostname.replace(/^\[|\]$/g, '');
   if (isIP(hostname) && isBlockedIp(hostname)) {
     throw new BlockedUrlError('Target address is in a blocked range');
@@ -48,9 +48,7 @@ export const assertSafeUrl = (url: URL): void => {
 };
 
 /**
- * Resolve a hostname for an outbound socket, refusing it when any of its addresses isn't public, since the socket may try
- * them all. Running at connect time means the address checked is the address dialed, so a hostname can't pass validation
- * and then re-resolve somewhere private.
+ * Resolve a hostname for an outbound socket, refusing it when any of its addresses isn't public.
  * @param hostname - Host to resolve
  * @param options - Lookup options from the socket
  * @param callback - Receives the address(es), or the reason the host was refused
@@ -67,6 +65,7 @@ export const guardedLookup: LookupFunction = (hostname, options, callback) => {
       callback(new BlockedUrlError('Hostname could not be resolved'), '');
       return;
     }
+    // One private address refuses the host, since the socket may try them all.
     if (addresses.some(({ address }) => isBlockedIp(address))) {
       callback(new BlockedUrlError('Target address is in a blocked range'), '');
       return;

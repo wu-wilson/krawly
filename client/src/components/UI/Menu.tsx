@@ -32,8 +32,7 @@ interface MenuProps {
 }
 
 /**
- * A button that opens a short list of actions, with arrow keys, Home, and End to move between them. Choosing one or
- * pressing Escape closes it and returns focus to the button, and Tab or a click elsewhere closes it too.
+ * A button that opens a short list of actions, with arrow keys, Home, and End to move between them.
  * @param props - Trigger and items
  * @returns Menu button with its popover
  */
