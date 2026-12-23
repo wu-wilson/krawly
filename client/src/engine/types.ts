@@ -11,7 +11,7 @@ export type NodeStatus = 'queued' | 'pending' | 'healthy' | 'redirect' | 'broken
 export type ResourceType = 'page' | 'script' | 'stylesheet' | 'image' | 'media' | 'font' | 'other';
 
 /** One redirect followed on the way to a URL's final response */
-export interface RedirectHop {
+interface RedirectHop {
   /** URL that answered with the redirect */
   url: string;
   /** Its 3xx status code */
@@ -68,7 +68,7 @@ export interface ProxyResponse {
   status: number;
   /** Final response headers */
   headers: Record<string, string>;
-  /** Time across every hop, in ms */
+  /** Time across every hop, in ms, without any HEAD that a GET then repeated */
   responseTime: number;
   /** Decoded body of a 2xx HTML page; null for /head, non-2xx statuses, non-HTML responses, and failures */
   body: string | null;

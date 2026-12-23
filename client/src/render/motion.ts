@@ -3,6 +3,12 @@ import type { FrameRipple } from './frame';
 /** Media query for visitors who ask for less motion */
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
+/**
+ * Check whether the visitor asks for less motion right now, for code that runs outside a render.
+ * @returns True when they do
+ */
+export const prefersReducedMotion = (): boolean => window.matchMedia(REDUCED_MOTION_QUERY).matches;
+
 /** Radius of every node, in map units */
 export const NODE_R = 4;
 
@@ -95,7 +101,7 @@ export const labelFade = (age: number): number => clamp01(age / MOTION.labelFade
  * @param length - Straight-line length of the link
  * @returns Curve parameter from 0.5 to 1
  */
-export const edgeStop = (length: number): number => Math.max(0.5, 1 - (NODE_R + 3) / (length || 1));
+export const edgeStop = (length: number): number => Math.max(0.5, 1 - (NODE_R + 3) / length);
 
 /**
  * Build the ring a problem page sends out as it lands.

@@ -7,7 +7,7 @@ interface FrameLoopOptions {
   enabled: boolean;
   /** Skip frames that arrive sooner than this, to cap the frame rate */
   minFrameMs?: number;
-  /** Grows the viewport's box when checking visibility, so content drawn past the target still counts as on screen (CSS margin syntax) */
+  /** Grows the viewport's box when checking visibility, for content drawn past the target (CSS margin syntax) */
   rootMargin?: string;
 }
 

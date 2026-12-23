@@ -32,8 +32,8 @@ interface MenuProps {
 }
 
 /**
- * A button that opens a short list of actions. Arrow keys, Home, and End move between items. Choosing an item or
- * pressing Escape closes it and returns focus to the button; Tab or a click elsewhere closes it too.
+ * A button that opens a short list of actions, with arrow keys, Home, and End to move between them. Choosing one or
+ * pressing Escape closes it and returns focus to the button, and Tab or a click elsewhere closes it too.
  * @param props - Trigger and items
  * @returns Menu button with its popover
  */
@@ -133,7 +133,7 @@ export const Menu: React.FC<MenuProps> = ({ trigger, items, className = '' }) =>
                 close(true);
                 item.onSelect();
               }}
-              className={`flex h-8 w-full items-center whitespace-nowrap rounded-[5px] px-2.5 text-[13px] text-ink-2 max-sm:h-11
+              className={`flex h-8 w-full items-center whitespace-nowrap rounded-[5px] px-2.5 text-[13px] text-ink-2 max-sm:h-11 coarse:h-11
                 hover:bg-wash-hover hover:text-ink focus-visible:bg-wash-hover ${HOVER_TRANSITION} ${FOCUS_RING_INSET}`}
             >
               {item.label}

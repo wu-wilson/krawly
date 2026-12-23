@@ -29,7 +29,7 @@ export const PathTrail: React.FC<PathTrailProps> = ({ node, scopeHost, touch }) 
     useShallow((s) => {
       const steps: CrawlNode[] = [];
       let current: CrawlNode | undefined = node;
-      while (current && !steps.includes(current)) {
+      while (current) {
         steps.unshift(current);
         current = current.parentId ? s.nodes.get(current.parentId) : undefined;
       }
@@ -58,7 +58,7 @@ export const PathTrail: React.FC<PathTrailProps> = ({ node, scopeHost, touch }) 
                 type="button"
                 onClick={() => selectNode(step.id)}
                 title={step.url}
-                className={`h-full flex-1 truncate rounded-sm text-left text-ink-2 hover:text-ink ${HOVER_TRANSITION} ${FOCUS_RING}`}
+                className={`h-full flex-1 truncate rounded-xs text-left text-ink-2 hover:text-ink ${HOVER_TRANSITION} ${FOCUS_RING}`}
               >
                 {displayPath(step.url, scopeHost)}
               </button>

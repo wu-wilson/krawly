@@ -46,7 +46,7 @@ export const SegmentedControl = <T extends string>({
   size = 'sm',
   className = '',
 }: SegmentedControlProps<T>): React.ReactElement => (
-  <div role="group" aria-label={label} className={`flex gap-0.5 rounded-[7px] bg-wash-track p-0.5 ${className}`}>
+  <div role="group" aria-label={label} className={`flex gap-0.5 rounded-[7px] bg-wash-well p-0.5 ${className}`}>
     {options.map((option) => {
       const active = option.value === value;
       return (
@@ -55,7 +55,7 @@ export const SegmentedControl = <T extends string>({
           type="button"
           aria-pressed={active}
           onClick={() => onChange?.(option.value)}
-          className={`rounded-[5px] font-medium transition-[color,background-color,box-shadow] duration-200 ease-quart ${SIZES[size]} ${FOCUS_RING_INSET}
+          className={`tap-area rounded-[5px] font-medium transition-[color,background-color,box-shadow] duration-200 ease-quart ${SIZES[size]} ${FOCUS_RING_INSET}
             ${active ? 'bg-surface text-ink shadow-segment' : 'text-ink-3 hover:text-ink'}`}
         >
           {option.label}

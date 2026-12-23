@@ -16,7 +16,8 @@ export const STATUS_OPTIONS: Array<{ value: FilterState['statusFilter']; label: 
 ];
 
 /** What each type filter shows, as a plural noun for sentences */
-export const TYPE_NOUNS: Record<Exclude<FilterState['typeFilter'], 'all'>, string> = {
+export const TYPE_NOUNS: Record<FilterState['typeFilter'], string> = {
+  all: 'pages',
   pages: 'pages',
   scripts: 'scripts',
   styles: 'stylesheets',

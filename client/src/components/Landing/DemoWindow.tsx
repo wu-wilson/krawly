@@ -26,13 +26,13 @@ const LABEL_PX = 10.4;
 
 /**
  * A product window playing a scripted crawl of example.com on a loop, built from the same parts as the app. It's
- * an illustration, so its controls are inert and assistive tech gets a one-line description instead. Phones play a
- * compact crawl that fits their square window whole; the map never draws below the app's fit floor.
+ * an illustration, so its controls are inert and assistive tech gets a one-line description instead.
  * @returns The landing page's live demo with its silk
  */
 export const DemoWindow: React.FC = () => {
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const phone = useMediaQuery(PHONE_QUERY);
+  // Phones play a compact crawl, which fits their square window whole at the app's fit floor.
   const crawl = useMemo(() => buildDemoCrawl(phone), [phone]);
   const windowRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
@@ -42,11 +42,6 @@ export const DemoWindow: React.FC = () => {
   const timeRef = useRef(0);
   const [readout, setReadout] = useState<DemoReadout>({ stats: EMPTY_STATS, crawling: true, seconds: 0 });
   const summary = useMemo(() => snapshotAt(crawl, crawl.end, LABEL_PX).stats, [crawl]);
-
-  // The demo is decoration, so keep keyboard focus and screen readers out of it.
-  useEffect(() => {
-    if (windowRef.current) windowRef.current.inert = true;
-  }, []);
 
   const paint = useCallback(
     (t: number) => {
@@ -58,7 +53,7 @@ export const DemoWindow: React.FC = () => {
       const view = { k, x: width / 2 - DEMO_VIEW.cx * k, y: height / 2 - DEMO_VIEW.cy * k };
       const snapshot = snapshotAt(crawl, t, LABEL_PX / k);
 
-      drawFrame(ctx, snapshot.frame, view, width, height, dpr);
+      drawFrame(ctx, snapshot.frame, view, dpr, { width, height });
       if (loaderRef.current) loaderRef.current.style.opacity = String(snapshot.loaderOpacity);
 
       // Re-render the chrome only when a count or the crawl's state changes.
@@ -72,13 +67,10 @@ export const DemoWindow: React.FC = () => {
     [crawl],
   );
 
-  const handleResize = useCallback(
-    (size: CanvasSize) => {
-      sizeRef.current = size;
-      paint(reducedMotion ? crawl.restFrom : timeRef.current);
-    },
-    [paint, reducedMotion, crawl.restFrom],
-  );
+  const handleResize = (size: CanvasSize) => {
+    sizeRef.current = size;
+    paint(reducedMotion ? crawl.restFrom : timeRef.current);
+  };
 
   useCanvasSurface(mapRef, canvasRef, handleResize);
 
@@ -88,15 +80,12 @@ export const DemoWindow: React.FC = () => {
   }, [reducedMotion, paint, crawl.restFrom]);
 
   // The finished map holds still for a few seconds each loop, so it's painted once and left alone until the fade.
-  const handleFrame = useCallback(
-    (stepMs: number) => {
-      const resting = (t: number) => t >= crawl.restFrom && t < crawl.restUntil;
-      const previous = timeRef.current;
-      timeRef.current = (previous + stepMs) % crawl.period;
-      if (!(resting(previous) && resting(timeRef.current))) paint(timeRef.current);
-    },
-    [crawl, paint],
-  );
+  const handleFrame = (stepMs: number) => {
+    const resting = (t: number) => t >= crawl.restFrom && t < crawl.restUntil;
+    const previous = timeRef.current;
+    timeRef.current = (previous + stepMs) % crawl.period;
+    if (!(resting(previous) && resting(timeRef.current))) paint(timeRef.current);
+  };
 
   useFrameLoop(windowRef, handleFrame, { enabled: !reducedMotion });
 
@@ -104,7 +93,8 @@ export const DemoWindow: React.FC = () => {
     <div className={`relative mt-20 ${WINDOW_INSET}`}>
       <Silk />
       <p className="sr-only">{`${mapSummary(DEMO_HOST, summary)}, from a sample crawl.`}</p>
-      <div ref={windowRef} className="select-none overflow-hidden rounded-lg border border-line bg-surface shadow-window">
+      {/* The demo is decoration, so keyboard focus and screen readers stay out of it. */}
+      <div ref={windowRef} inert className="select-none overflow-hidden rounded-lg border border-line bg-surface shadow-window">
         <DemoChrome readout={readout} loaderRef={loaderRef} />
 
         <div ref={mapRef} className={`relative h-[clamp(340px,50vw,604px)] ${DOT_GRID}`}>

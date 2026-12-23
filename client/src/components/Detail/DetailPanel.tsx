@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { DetailContent } from './DetailContent';
 
@@ -32,16 +32,17 @@ const FOCUS_DELAY_MS = 150;
 const DISMISS_DRAG_PX = 80;
 
 /**
- * Details for the selected page: a panel that slides in from the right, or a sheet that rises from the bottom on
- * phones and tablets held upright. It's non-modal, so the map stays usable behind it. Close it with the close
- * button, Escape, a click on empty map, or by dragging the sheet down.
+ * Details for the selected page, over a map that stays usable: a panel that slides in from the right, or a sheet that
+ * rises from the bottom on phones and tablets held upright. The close button, Escape, a click on empty map, or dragging
+ * the sheet down closes it.
  * @param props - Which layout to use, and the focus request
  * @returns Detail panel or sheet, or nothing while no page is shown
  */
 export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }) => {
   const selectedId = useCrawlStore((s) => s.selectedNodeId);
   // The page on screen: the selected one, or the last one while the panel slides away.
-  const [shownId, setShownId] = useState<string | null>(null);
+  const [shownId, setShownId] = useState(selectedId);
+  if (selectedId && shownId !== selectedId) setShownId(selectedId);
   const shown = useCrawlStore((s) => (shownId ? s.nodes.get(shownId) : undefined));
   const selectNode = useCrawlStore((s) => s.selectNode);
   const graphShown = useCrawlStore((s) => s.view === 'graph');
@@ -53,13 +54,11 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
   const [dragStart, setDragStart] = useState<number | null>(null);
   const [drag, setDrag] = useState(0);
 
-  useEffect(() => {
-    if (selectedId) {
-      setShownId(selectedId);
-      const raf = requestAnimationFrame(() => setOpen(true));
-      return () => cancelAnimationFrame(raf);
-    }
-    setOpen(false);
+  // Reading the box places the new element out of view first, so opening it has somewhere to slide from.
+  useLayoutEffect(() => {
+    containerRef.current?.getBoundingClientRect();
+    setOpen(selectedId !== null);
+    if (selectedId) return;
     const timer = setTimeout(() => setShownId(null), SLIDE_MS);
     return () => clearTimeout(timer);
   }, [selectedId]);
@@ -134,11 +133,12 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
           onPointerMove={(e) => {
             if (dragStart !== null) setDrag(Math.max(0, e.clientY - dragStart));
           }}
-          onPointerUp={() => endDrag(drag > DISMISS_DRAG_PX)}
+          // Measured from the release itself, since a quick flick can end before its last move has rendered.
+          onPointerUp={(e) => endDrag(dragStart !== null && e.clientY - dragStart > DISMISS_DRAG_PX)}
           onPointerCancel={() => endDrag(false)}
           className="flex h-6 flex-none cursor-grab touch-none items-center justify-center"
         >
-          <span className="h-1 w-9 rounded-sm bg-line-strong" />
+          <span className="h-1 w-9 rounded-xs bg-line-strong" />
         </div>
       )}
       <DetailContent key={shown.id} node={shown} scopeHost={scopeHost} layout={layout} onClose={handleClose} />

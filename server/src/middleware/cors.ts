@@ -1,22 +1,15 @@
 import cors from 'cors';
 
-import type { CorsOptions } from 'cors';
+import { ALLOWED_ORIGINS } from '../constants';
 
 /**
- * Create CORS middleware that allows the comma-separated origins in `ALLOWED_ORIGINS`, or any origin when it's unset.
+ * Create CORS middleware that allows the origins in `ALLOWED_ORIGINS`.
  * @returns CORS middleware
  */
-export const createCorsMiddleware = () => {
-  const allowedOrigins = process.env.ALLOWED_ORIGINS
-    ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim())
-    : ['*'];
-
-  const options: CorsOptions = {
-    origin: allowedOrigins.includes('*') ? '*' : allowedOrigins,
+export const createCorsMiddleware = () =>
+  cors({
+    origin: ALLOWED_ORIGINS.includes('*') ? '*' : ALLOWED_ORIGINS,
     methods: ['GET', 'HEAD', 'OPTIONS'],
     allowedHeaders: ['Content-Type'],
     maxAge: 86400,
-  };
-
-  return cors(options);
-};
+  });

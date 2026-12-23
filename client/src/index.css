@@ -1,62 +1,146 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+/* Tailwind reads its classes from the app's source alone. */
+@import 'tailwindcss' source(none);
+@source './**/*.{ts,tsx}';
+/* Nothing uses `.container`, and the word in comments would pull it into the build. */
+@source not inline('container');
+
+/* Hover styles apply only where a fine pointer can hover, like a mouse, so a tap never leaves a control looking hovered. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
+/* Sizes controls up for touch screens. It comes after the breakpoints, so where one sets the same property, limit this to
+   the widths it's for, as in `sm:coarse:`. */
+@custom-variant coarse (@media (pointer: coarse));
+
+/* The design's tokens. The map can't read them, so `render/colors.ts` repeats the ones it draws with. */
+@theme {
+  /* In px, so they switch exactly where the queries in `hooks/useMediaQuery.ts` do. */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+
+  /* `@safe-md:` and `@max-safe-md:` switch at `md` by the width left inside the app's safe-area insets rather than the
+     screen's, so a notched phone held sideways counts as narrower than `md`. */
+  --container-safe-md: 768px;
+
+  --color-*: initial;
+  --color-ground: #f6f7f9; /* page */
+  --color-surface: #ffffff; /* windows, panels, fields */
+  --color-canvas: #fbfbfc; /* map backdrop */
+
+  --color-ink: #0b0d12;
+  --color-ink-hover: #2a2f3b; /* primary button hover */
+  --color-ink-2: #454c59;
+  --color-ink-3: #687182;
+  --color-ink-4: #7f8899; /* second line of two-tone headings */
+
+  --color-line: #e4e7ec;
+  --color-line-soft: #f0f2f5;
+  --color-line-strong: #cfd4dc;
+
+  --color-wash-row: #f7f8fa; /* row hover */
+  --color-wash-well: #f4f5f7; /* search field, segmented control track */
+  --color-wash-hover: #f3f4f6; /* ghost button hover */
+
+  --color-accent: #5b4fd6; /* focus, selection, fetching */
+  --color-broken: #cf3a1d;
+  --color-redirect: #2e66e6;
+
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Fixed line heights, so text that sets a size of its own keeps the line of the step it's based on. */
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+
+  /* Product window on the landing page: a hairline lift plus two long, faint falloffs. */
+  --shadow-window:
+    0 1px 2px --alpha(var(--color-ink) / 3%), 0 12px 32px -16px --alpha(var(--color-ink) / 8%),
+    0 32px 64px -40px --alpha(var(--color-ink) / 10%);
+  --shadow-field: 0 1px 2px --alpha(var(--color-ink) / 5%);
+  --shadow-segment: 0 0 0 1px --alpha(var(--color-ink) / 6%), 0 1px 2px --alpha(var(--color-ink) / 6%);
+  /* Soft glows around a focused text field, red while it's invalid. */
+  --shadow-focus: 0 0 0 3px --alpha(var(--color-accent) / 14%);
+  --shadow-error: 0 0 0 3px --alpha(var(--color-broken) / 10%);
+  --shadow-menu: 0 1px 2px --alpha(var(--color-ink) / 4%), 0 10px 28px -10px --alpha(var(--color-ink) / 18%);
+  --shadow-sheet: 0 -12px 32px -20px --alpha(var(--color-ink) / 18%);
+  --shadow-panel: -12px 0 32px -24px --alpha(var(--color-ink) / 14%);
+
+  --ease-quart: cubic-bezier(0.25, 1, 0.5, 1);
+
+  --animate-menu-in: menu-in 150ms var(--ease-quart);
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
 
 :root {
-  /* Stored as space-separated RGB channels (hex in comments) and consumed via
-     `rgb(var(--token) / <alpha-value>)` in tailwind.config.js, so opacity modifiers
-     like `bg-accent/10` resolve correctly. The map's canvas colors are mirrored as hex in `render/colors.ts`. */
-  --ground: 246 247 249;         /* #F6F7F9 page */
-  --surface: 255 255 255;        /* #FFFFFF windows, panels, fields */
-  --canvas: 251 251 252;         /* #FBFBFC map backdrop */
+  --graph-grid: #dde1e7; /* map dot grid */
 
-  --ink: 11 13 18;               /* #0B0D12 */
-  --ink-hover: 42 47 59;         /* #2A2F3B primary button hover */
-  --ink-2: 69 76 89;             /* #454C59 */
-  --ink-3: 104 113 130;          /* #687182 */
-  --ink-4: 127 136 153;          /* #7F8899 second line of two-tone headings */
-
-  --line: 228 231 236;           /* #E4E7EC */
-  --line-soft: 240 242 245;      /* #F0F2F5 */
-  --line-strong: 207 212 220;    /* #CFD4DC */
-
-  --wash-row: 247 248 250;       /* #F7F8FA row hover */
-  --wash-well: 244 245 247;      /* #F4F5F7 search field */
-  --wash-hover: 243 244 246;     /* #F3F4F6 ghost button hover */
-  --wash-track: 241 243 245;     /* #F1F3F5 segmented control track */
-
-  --accent: 91 79 214;           /* #5B4FD6 focus, selection, fetching */
-  --broken: 207 58 29;           /* #CF3A1D */
-  --redirect: 46 102 230;        /* #2E66E6 */
-
-  --graph-grid: 221 225 231;     /* #DDE1E7 map dot grid */
-
-  --silk-1: 217 221 227;         /* #D9DDE3 light silver */
-  --silk-2: 140 148 161;         /* #8C94A1 */
-  --silk-3: 42 47 59;            /* #2A2F3B */
-  --silk-4: 11 13 18;            /* #0B0D12, the ink */
+  --silk-1: #d9dde3; /* light silver */
+  --silk-2: #8c94a1;
+  --silk-3: #2a2f3b;
+  --silk-4: #0b0d12; /* the ink */
 }
 
 /* Base styles */
 @layer base {
   html {
     overflow-x: hidden;
+    /* Blocks pull-to-refresh and swipe-back. Browsers read it from the root element, not `body`. */
+    overscroll-behavior: none;
     scroll-behavior: smooth;
     /* Room for a focus ring when Tab scrolls a control to the screen's edge */
     scroll-padding-block: 4px;
   }
 
   body {
-    @apply bg-ground text-ink font-sans antialiased overscroll-none;
+    @apply bg-ground text-ink font-sans antialiased;
+  }
+
+  button {
+    cursor: pointer;
+    /* Whether a button inherits `tabular-nums` is left to the browser. */
+    font-variant-numeric: revert;
+  }
+
+  /* An open list keeps the browser's own spacing. */
+  option {
+    padding: revert;
   }
 }
 
-/* Scrollbar hide utility */
-.scrollbar-hide {
+@utility scrollbar-hide {
   scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
-.scrollbar-hide::-webkit-scrollbar {
-  display: none;
+
+/* Grows a control's touch area to 44px tall on touch screens, without changing how it looks. */
+@utility tap-area {
+  @variant coarse {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: calc(50% - 22px) 0;
+    }
+  }
 }
 
 /* Loading line: the silk gradient sweeping along the bottom of the top bar while a crawl runs. A component, so utilities
@@ -65,11 +149,11 @@
   .loader-sweep {
     background-image: linear-gradient(
       90deg,
-      rgb(var(--silk-1)),
-      rgb(var(--silk-2)) 30%,
-      rgb(var(--silk-3)) 60%,
-      rgb(var(--silk-4)) 85%,
-      rgb(var(--silk-1))
+      var(--silk-1),
+      var(--silk-2) 30%,
+      var(--silk-3) 60%,
+      var(--silk-4) 85%,
+      var(--silk-1)
     );
     background-size: 1200px 100%;
     background-repeat: repeat-x;
@@ -87,11 +171,9 @@
    thing is drawn at 60% scale, so it stays clear of the hero's text. */
 @media (max-width: 1131.98px) {
   .silk-upper {
-    -webkit-mask-image: linear-gradient(to bottom, #000 280px, transparent 340px);
     mask-image: linear-gradient(to bottom, #000 280px, transparent 340px);
   }
   .silk-lower {
-    -webkit-mask-image: linear-gradient(to bottom, transparent 400px, #000 460px);
     mask-image: linear-gradient(to bottom, transparent 400px, #000 460px);
   }
 }
@@ -102,12 +184,18 @@
   .silk-upper {
     transform: translateY(28px) scale(0.6);
     transform-origin: calc(100% - 320px) 340px;
-    -webkit-mask-image: linear-gradient(to bottom, #000 233px, transparent 293px);
     mask-image: linear-gradient(to bottom, #000 233px, transparent 293px);
   }
   .silk-lower {
     transform: scale(0.6);
     transform-origin: 320px 400px;
+  }
+}
+
+/* Forced colors drop the background and ink that set a pressed control apart, so it's underlined there instead. */
+@media (forced-colors: active) {
+  [aria-pressed='true'] {
+    text-decoration: underline;
   }
 }
 

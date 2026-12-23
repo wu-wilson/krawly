@@ -118,7 +118,6 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
   const aliases = new Map<string, string>();
   const queue: QueueItem[] = [];
   const abortController = new AbortController();
-  let discovered = 0;
   let limitReached = false;
   // Wakes the queue loop early, so a resume refills free slots and a stop ends it without waiting on a request.
   let wakeQueue: (() => void) | null = null;
@@ -148,16 +147,20 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
     try {
       const response = await fetch(proxyUrl, { signal: timeoutController.signal });
       const data: unknown = await response.json().catch((err: unknown) => {
-        // A stop or timeout while the body downloads is handled below; anything else is a reply that isn't JSON.
-        if (timeoutController.signal.aborted) throw err;
-        return null;
+        // A reply that isn't JSON, told by name since Safari's error is a DOMException. A stop, a timeout, or a lost
+        // connection while the body downloads is handled below.
+        if (err instanceof Error && err.name === 'SyntaxError') return null;
+        throw err;
       });
+      // Safari can finish reading a reply after its request is aborted, and a stopped crawl can't take more links.
+      abortController.signal.throwIfAborted();
       if (response.ok && isProxyResponse(data)) return data;
       // The proxy itself refused (rate limit, bad request, outage), so there's no target response to report.
       return failure(response.status === 429 ? 'Proxy rate limit' : `Proxy error ${response.status}`);
     } catch (err: unknown) {
-      if (abortController.signal.aborted) throw new DOMException('Crawl aborted', 'AbortError');
-      // The proxy answers before its own timeout, so running out the client's clock means the proxy never replied; any
+      // A stopped crawl isn't a failed request, so the page is left unchecked.
+      abortController.signal.throwIfAborted();
+      // The proxy answers by its own, shorter timeout, so running out the client's clock means it never replied; any
       // other failure here is the browser not reaching the proxy at all.
       return failure(err instanceof Error && err.name === 'AbortError' ? 'Proxy did not respond' : 'Proxy unreachable');
     } finally {
@@ -182,7 +185,7 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
     for (const link of links) {
       const targetId = resolveId(link.id);
       if (!visited.has(targetId)) {
-        if (discovered >= CRAWL_LIMITS.maxUrls) {
+        if (visited.size >= CRAWL_LIMITS.maxUrls) {
           if (!limitReached) {
             limitReached = true;
             callbacks.onLimitReached();
@@ -190,7 +193,6 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
           continue;
         }
         visited.add(targetId);
-        discovered++;
         callbacks.onNodeDiscovered(createNode(targetId, link.href, link.resourceType, depth + 1, sourceId));
         queue.push({ url: link.href, id: targetId, depth: depth + 1, resourceType: link.resourceType });
       }
@@ -288,7 +290,6 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
       const id = normalizeUrl(url);
       scopeUrl = url;
       visited.add(id);
-      discovered = 1;
       callbacks.onNodeDiscovered(createNode(id, url, 'page', 0, null));
       queue.push({ url, id, depth: 0, resourceType: 'page' });
       void processQueue();

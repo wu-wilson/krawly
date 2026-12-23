@@ -6,9 +6,8 @@ import { ZoomControls } from './ZoomControls';
 
 import { useCrawlHosts } from '../../hooks/useCrawlHosts';
 import { useCrawlMap } from '../../hooks/useCrawlMap';
-import { COARSE_QUERY, PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
-import { useCrawlStore } from '../../store/crawlStore';
-import { isFilterActive, matchesFilter } from '../../store/filters';
+import { TOUCH_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
+import { selectNoMatches, useCrawlStore } from '../../store/crawlStore';
 
 import { mapSummary } from '../../engine/statusText';
 import { sheetCover } from '../../graph/viewMath';
@@ -23,18 +22,16 @@ interface GraphViewProps {
 }
 
 /**
- * The live crawl map on a canvas, with zoom controls in the visible corner. When the filters match nothing, an empty
- * state takes the map's place. Drawing and gestures live in `useCrawlMap`.
+ * The live crawl map on a canvas with zoom controls in the visible corner, or an empty state when the filters match
+ * nothing. Drawing and gestures live in `useCrawlMap`.
  * @param props - Areas covered by the detail panel or sheet, and whether the map is showing
  * @returns Map view
  */
 export const GraphView: React.FC<GraphViewProps> = ({ insetRight, insetBottom, active }) => {
   const { host, scopeHost } = useCrawlHosts();
   const stats = useCrawlStore((s) => s.stats);
-  const noMatches = useCrawlStore(
-    (s) => isFilterActive(s.filter) && s.nodes.size > 0 && !Array.from(s.nodes.values()).some((node) => matchesFilter(node, s.filter)),
-  );
-  const touch = useMediaQuery(`${PHONE_QUERY}, ${COARSE_QUERY}`);
+  const noMatches = useCrawlStore(selectNoMatches);
+  const touch = useMediaQuery(TOUCH_QUERY);
   // The map stops drawing while the empty state takes its place.
   const map = useCrawlMap({ insetRight, insetBottom, scopeHost, active: active && !noMatches });
   const covered = insetBottom > 0 ? sheetCover(insetBottom) : '0px';

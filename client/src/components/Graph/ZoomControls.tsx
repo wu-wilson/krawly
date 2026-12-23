@@ -39,14 +39,14 @@ export const ZoomControls: React.FC<ZoomControlsProps> = ({ onZoomOut, onZoomIn,
   ];
 
   return (
-    <div role="group" aria-label="Zoom" style={style} className={`flex divide-x divide-line overflow-hidden border border-line ${spec.group} ${className}`}>
+    <div role="group" aria-label="Zoom" style={style} className={`flex overflow-hidden border border-line ${spec.group} ${className}`}>
       {buttons.map((button) => (
         <button
           key={button.label}
           type="button"
           aria-label={button.label}
           onClick={button.onClick}
-          className={`grid place-items-center bg-surface text-ink-2 hover:bg-wash-hover hover:text-ink ${spec.button}
+          className={`grid place-items-center border-line bg-surface text-ink-2 not-first:border-l hover:bg-wash-hover hover:text-ink ${spec.button}
             ${HOVER_TRANSITION} ${FOCUS_RING_INSET}`}
         >
           <Icon name={button.icon} size={spec.icon} />

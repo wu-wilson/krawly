@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useState } from 'react';
 
 import { CrawlFailed } from './components/App/CrawlFailed';
 import { FilterBar } from './components/App/FilterBar';
@@ -21,7 +21,6 @@ import { selectRootFailed, useCrawlStore } from './store/crawlStore';
  * @returns The landing page or the app shell
  */
 export const App: React.FC = () => {
-  const status = useCrawlStore((s) => s.status);
   const view = useCrawlStore((s) => s.view);
   const setView = useCrawlStore((s) => s.setView);
   const selectNode = useCrawlStore((s) => s.selectNode);
@@ -35,27 +34,24 @@ export const App: React.FC = () => {
   useUrlSync();
 
   // The address field assumes https://, so only an http:// address keeps its scheme.
-  const handleChangeAddress = useCallback(() => {
+  const handleChangeAddress = () => {
     goHome(useCrawlStore.getState().startUrl?.replace(/^https:\/\//i, ''));
-  }, [goHome]);
+  };
 
-  const handleRetry = useCallback(() => {
+  const handleRetry = () => {
     const { startUrl } = useCrawlStore.getState();
     if (startUrl) startCrawl(startUrl);
-  }, [startCrawl]);
+  };
 
   // Bumped when a report row opens a page, so focus follows to the details even when they already show that page.
   const [detailsFocus, setDetailsFocus] = useState(0);
-  const handleShowInGraph = useCallback(
-    (id: string) => {
-      selectNode(id);
-      setView('graph');
-      setDetailsFocus((n) => n + 1);
-    },
-    [selectNode, setView],
-  );
+  const handleShowInGraph = (id: string) => {
+    selectNode(id);
+    setView('graph');
+    setDetailsFocus((n) => n + 1);
+  };
 
-  if (showLanding && status === 'idle') {
+  if (showLanding) {
     return <LandingPage onStartCrawl={startFromLanding} isTransitioning={isTransitioning} initialAddress={draftAddress} />;
   }
 
@@ -65,8 +61,7 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className="flex h-svh flex-col overflow-hidden bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-[13px]
-        [container-type:inline-size]"
+      className="flex h-svh flex-col overflow-hidden bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-[13px] @container"
     >
       <TopBar onHome={() => goHome()} />
       {!rootFailed && (

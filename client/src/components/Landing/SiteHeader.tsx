@@ -9,14 +9,14 @@ import { COLUMN, INSET } from './layout';
  * @returns Site header
  */
 export const SiteHeader: React.FC = () => (
-  <header className="relative z-[2] border-b border-line pt-[env(safe-area-inset-top)]">
+  <header className="relative z-2 border-b border-line pt-[env(safe-area-inset-top)]">
     <div className={`${COLUMN} ${INSET} flex h-16 items-center`}>
       {/* Nudged left so the mark's ink, not its viewBox, lines up with the text below. */}
       <a
         href="/"
         onClick={handleHomeClick}
         aria-label="Krawly home"
-        className={`-ml-[3px] flex h-11 items-center rounded-sm text-ink hover:text-ink-2 ${HOVER_TRANSITION} ${FOCUS_RING}`}
+        className={`-ml-[3px] flex h-11 items-center rounded-xs text-ink hover:text-ink-2 ${HOVER_TRANSITION} ${FOCUS_RING}`}
       >
         <KrawlyLogo />
       </a>

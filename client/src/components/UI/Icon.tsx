@@ -1,25 +1,7 @@
 import React from 'react';
 
-/** Names of the icons in Krawly's stroke set, drawn on a 16-unit grid */
-export type IconName =
-  | 'arrowRight'
-  | 'download'
-  | 'share'
-  | 'external'
-  | 'search'
-  | 'minus'
-  | 'plus'
-  | 'fit'
-  | 'close'
-  | 'chevron'
-  | 'pause'
-  | 'stop'
-  | 'play'
-  | 'refresh'
-  | 'more'
-  | 'copy'
-  | 'check'
-  | 'info';
+/** Names of the icons in Krawly's stroke set */
+export type IconName = keyof typeof PATHS;
 
 interface IconProps {
   /** Which icon to draw */
@@ -33,7 +15,7 @@ interface IconProps {
 const SHARE = 'M9.5 2.5h4v4M13.5 2.5L8 8M12 9.5V13a.5.5 0 0 1-.5.5h-8A.5.5 0 0 1 3 13V5a.5.5 0 0 1 .5-.5H7';
 
 // Every icon is drawn on a 16-unit grid with round caps, so they sit evenly beside 12 to 14px text.
-const PATHS: Record<IconName, string> = {
+const PATHS = {
   arrowRight: 'M3 8h10M9 4l4 4-4 4',
   download: 'M8 2.5v8M4.5 7L8 10.5L11.5 7M3 13.5h10',
   share: SHARE,

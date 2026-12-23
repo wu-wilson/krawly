@@ -19,7 +19,8 @@ interface RedirectChainProps {
  * @returns Ordered list of hops
  */
 export const RedirectChain: React.FC<RedirectChainProps> = ({ node, scopeHost }) => {
-  const hops = node.finalUrl ? [...node.redirects, { url: node.finalUrl, status: node.httpStatus ?? 0 }] : node.redirects;
+  const { redirects, finalUrl, httpStatus } = node;
+  const hops = finalUrl && httpStatus ? [...redirects, { url: finalUrl, status: httpStatus }] : redirects;
 
   return (
     <ol>
@@ -27,9 +28,9 @@ export const RedirectChain: React.FC<RedirectChainProps> = ({ node, scopeHost })
         <li key={`${hop.url}-${i}`} className="flex h-8 items-center gap-2.5 text-[12.5px]">
           <span
             className={`w-8 flex-none font-medium tabular-nums ${TONE_CLASS[toneForCode(hop.status)]}`}
-            title={hop.status ? reasonPhrase(hop.status) : undefined}
+            title={reasonPhrase(hop.status)}
           >
-            {hop.status || ''}
+            {hop.status}
           </span>
           <span className="truncate text-ink-2" title={hop.url}>
             {displayPath(hop.url, scopeHost)}

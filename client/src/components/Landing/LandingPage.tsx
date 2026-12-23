@@ -29,13 +29,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartCrawl, isTransi
   >
     <SiteHeader />
     {/* The silk scales by the width inside the safe-area insets (`index.css`). */}
-    <main className="[container-type:inline-size]">
-      <section>
-        <div className={`${COLUMN} relative z-[1] pt-20`}>
-          <Hero onStartCrawl={onStartCrawl} initialAddress={initialAddress} />
-          <DemoWindow />
-        </div>
-      </section>
+    <main className="@container">
+      <div className={`${COLUMN} relative z-1 pt-20`}>
+        <Hero onStartCrawl={onStartCrawl} initialAddress={initialAddress} />
+        <DemoWindow />
+      </div>
       <SpecList />
     </main>
     <SiteFooter />

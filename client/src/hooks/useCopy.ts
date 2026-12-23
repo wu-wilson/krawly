@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** Outcome of the latest copy, shown briefly beside the control that triggered it */
 export type CopyState = 'idle' | 'copied' | 'failed';
@@ -24,7 +24,7 @@ export const useCopy = (): UseCopyReturn => {
     if (timerRef.current) clearTimeout(timerRef.current);
   }, []);
 
-  const copy = useCallback(async (text: string) => {
+  const copy = async (text: string) => {
     let ok: boolean;
     try {
       await navigator.clipboard.writeText(text);
@@ -47,7 +47,7 @@ export const useCopy = (): UseCopyReturn => {
     setState(ok ? 'copied' : 'failed');
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setState('idle'), RESULT_MS);
-  }, []);
+  };
 
   return { copy, state };
 };

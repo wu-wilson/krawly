@@ -1,4 +1,5 @@
 import { isSlow } from '../engine/limits';
+import { readableUrl } from '../engine/urlUtils';
 
 import type { CrawlEdge, CrawlNode, ResourceType } from '../engine/types';
 
@@ -46,13 +47,14 @@ const TYPE_MATCH: Record<Exclude<FilterState['typeFilter'], 'all'>, (type: Resou
  * @param filter - Active filters
  * @returns True when the node matches every active filter
  */
-export const matchesFilter = (node: CrawlNode, filter: FilterState): boolean => {
+const matchesFilter = (node: CrawlNode, filter: FilterState): boolean => {
   if (filter.statusFilter === 'broken' && node.status !== 'broken') return false;
   if (filter.statusFilter === 'redirects' && node.status !== 'redirect') return false;
   if (filter.statusFilter === 'slow' && !isSlow(node)) return false;
   if (filter.typeFilter !== 'all' && !TYPE_MATCH[filter.typeFilter](node.resourceType)) return false;
   const query = filter.search.trim().toLowerCase();
-  return query === '' || node.url.toLowerCase().includes(query);
+  // An address is found both as it's shown and as it was linked.
+  return [node.url, readableUrl(node.url)].some((url) => url.toLowerCase().includes(query));
 };
 
 /**

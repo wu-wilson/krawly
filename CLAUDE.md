@@ -6,8 +6,8 @@ Krawly is a visual website crawler and health scanner. The user enters a URL, th
 
 ## Architecture
 
-- **client/** — React 18 + Vite + TypeScript. Tailwind CSS v3. Zustand for state, including the current view and filters (restored from and mirrored to the URL). All crawl logic runs client-side in `src/engine/`. The map is laid out by `src/graph/` and drawn on HTML5 Canvas by `src/render/`, which the landing page's demo shares.
-- **server/** — Express + TypeScript CORS proxy. Two proxy endpoints — `/fetch` (status plus the body of successful HTML pages) and `/head` (status check only) — plus a `/` health check that returns `{ status: 'ok', service: 'krawly-proxy' }`. Both endpoints return the redirects they received (`redirects: [{ url, status }]`) alongside the final response. Stateless — no database, no auth. Outbound fetches are guarded against SSRF: every address a hostname resolves to must be public unicast, checked at connect time so the address validated is the address dialed, and redirects are followed manually so each hop is re-validated (see `src/security/`). Servers that reject HEAD are checked with a GET instead, and a request the browser abandons is abandoned upstream too.
+- **client/** — React 19 + Vite + TypeScript. Tailwind CSS v4. Zustand for state, including the current view and filters (restored from and mirrored to the URL). All crawl logic runs client-side in `src/engine/`. The map is laid out by `src/graph/` and drawn on HTML5 Canvas by `src/render/`, which the landing page's demo shares.
+- **server/** — Express + TypeScript CORS proxy. Two proxy endpoints — `/fetch` (status plus the body of successful HTML pages) and `/head` (status check only) — plus a `/` health check that returns `{ status: 'ok', service: 'krawly-proxy' }`. Both endpoints return the redirects they received (`redirects: [{ url, status }]`) alongside the final response. Stateless — no database, no auth. Outbound fetches are guarded against SSRF: every address a hostname resolves to must be public unicast, checked at connect time so the address validated is the address dialed, and redirects are followed manually so each hop is re-validated (see `src/security/`). A URL that answers HEAD with an error is checked again with a GET, since some servers only support the latter, and a request the browser abandons is abandoned upstream too.
 
 ## Commands
 
@@ -18,7 +18,7 @@ Krawly is a visual website crawler and health scanner. The user enters a URL, th
 
 - Canvas rendering instead of SVG for the map, so 200 animated nodes stay smooth.
 - The meta description, `og:description`, and `public/og.png` (1200×630, described by `og:image:alt`) repeat the hero's copy, so change them together.
-- Light theme only, with no theme toggle and no `dark:` prefixes. Colors are CSS custom properties on `:root`, consumed as Tailwind tokens (`ground`, `surface`, `canvas`, `ink`, `line`, `wash`, `accent`, `broken`, `redirect`). Canvas code reads the same colors as hex from `render/colors.ts`.
+- Light theme only, with no theme toggle and no `dark:` prefixes. Colors are Tailwind tokens declared in `@theme` in `client/src/index.css` (`ground`, `surface`, `canvas`, `ink`, `line`, `wash`, `accent`, `broken`, `redirect`). Canvas code reads the same colors as hex from `render/colors.ts`.
 - Accent is violet (`#5B4FD6`), used for focus, the selected page's trail, and pages being fetched. Primary buttons are ink (`#0B0D12`). The silk gradient (`#D9DDE3 → #8C94A1 → #2A2F3B → #0B0D12`), threads fading from light silver into the ink black of the logo and buttons, appears only in the landing silk and the loading line.
 - One typeface, Instrument Sans, with tabular figures for numbers. No monospace anywhere.
 - The logo is the "web cell" mark (`components/Brand/KrawlyMark.tsx`): a sagging hexagonal web with spokes from a centre node. Its inner ring stays at every size so it never reads as a cube at favicon size.
@@ -46,10 +46,10 @@ Krawly is a visual website crawler and health scanner. The user enters a URL, th
 
 ## Rules (path-scoped — loaded automatically when editing matching files)
 
-- `.claude/rules/code-style.md` — TypeScript, React component structure, JSDoc, import ordering, naming, error handling. Loads for `client/**/*.{ts,tsx}` and `server/**/*.ts`.
-- `.claude/rules/component-patterns.md` — State management, shared copy, conditional styles, Canvas patterns. Loads for `client/src/**/*.{ts,tsx}`.
-- `.claude/rules/styling.md` — Theming, visual language, interactive states, animation. Loads for `client/src/**/*.{tsx,css}`, `client/src/{render,graph}/*.ts`, `client/src/hooks/{useCrawlMap,useFrameLoop}.ts`, `client/src/components/UI/styles.ts`, `client/src/components/Landing/{demoCrawl,layout,silkPaths}.ts`, and `client/tailwind.config.js`.
-- `.claude/rules/responsive.md` — Mobile-first breakpoints and per-component responsive behavior. Loads for `client/src/**/*.{tsx,css}`, `client/src/components/Landing/layout.ts`, `client/src/graph/viewMath.ts`, `client/src/hooks/useCrawlMap.ts`, `client/src/hooks/useMapGestures.ts`, `client/src/hooks/useMediaQuery.ts`, `client/index.html`, and `client/tailwind.config.js`.
+- `.claude/rules/code-style.md` — TypeScript, React component structure, JSDoc, import ordering, naming, error handling.
+- `.claude/rules/component-patterns.md` — State management, shared copy, conditional styles, Canvas patterns.
+- `.claude/rules/styling.md` — Theming, visual language, interactive states, animation.
+- `.claude/rules/responsive.md` — Mobile-first breakpoints and per-component responsive behavior.
 
 ## Skills (reference knowledge, invoke with `/crawl-engine` or `/design-tokens`)
 

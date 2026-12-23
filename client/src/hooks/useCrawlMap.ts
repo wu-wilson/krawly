@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useCanvasSurface } from './useCanvasSurface';
 import { useMapGestures } from './useMapGestures';
 import { useCrawlStore } from '../store/crawlStore';
-import { isFilterActive, matchesFilter } from '../store/filters';
+import { filterNodes, isFilterActive } from '../store/filters';
 
 import { displayPath, mapLabel } from '../engine/statusText';
 import { MAX_STRETCH, stretchFor } from '../graph/layout';
@@ -11,7 +11,7 @@ import { createMapScene } from '../graph/mapScene';
 import { MAX_SHEET_SHARE, centerOn, fitView, isInView, screenToMap, zoomAround } from '../graph/viewMath';
 import { createViewMotion } from '../graph/viewMotion';
 import { drawFrame } from '../render/drawFrame';
-import { MAX_STEP_MS, NODE_R, REDUCED_MOTION_QUERY } from '../render/motion';
+import { MAX_STEP_MS, NODE_R, prefersReducedMotion } from '../render/motion';
 
 import type { CrawlNode } from '../engine/types';
 import type { SceneFocus } from '../graph/mapScene';
@@ -33,9 +33,9 @@ interface UseCrawlMapOptions {
 
 interface UseCrawlMapReturn {
   /** Element the canvas fills */
-  containerRef: React.RefObject<HTMLDivElement>;
+  containerRef: React.RefObject<HTMLDivElement | null>;
   /** The map canvas */
-  canvasRef: React.RefObject<HTMLCanvasElement>;
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
   /** True while the pointer is over a page, for the cursor */
   hovering: boolean;
   /** Zoom in one step around the centre of the visible area */
@@ -56,8 +56,6 @@ const LABEL_PX = 11.5;
 // Pages within this many pixels of the pointer count as under it; fingers get more room than a mouse.
 const HIT_PX = 8;
 const TOUCH_HIT_PX = 18;
-
-const prefersReducedMotion = (): boolean => window.matchMedia(REDUCED_MOTION_QUERY).matches;
 
 /**
  * Run the live crawl map on a canvas: follow the store, animate the radial layout, keep it fitted with the selected
@@ -109,7 +107,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
         labelSize: LABEL_PX / view.k,
       });
       const { insetRight, insetBottom } = area();
-      drawFrame(ctx, frame, view, width, height, dpr, { width: width - insetRight, height: height - insetBottom });
+      drawFrame(ctx, frame, view, dpr, { width: width - insetRight, height: height - insetBottom });
     },
     [scene, motion, area],
   );
@@ -200,9 +198,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
     };
 
     const syncMatching = (nodes: Map<string, CrawlNode>, filter: FilterState) => {
-      focusRef.current.matching = isFilterActive(filter)
-        ? new Set(Array.from(nodes.values()).filter((node) => matchesFilter(node, filter)).map((node) => node.id))
-        : null;
+      focusRef.current.matching = isFilterActive(filter) ? new Set(filterNodes(nodes, filter).map((node) => node.id)) : null;
     };
 
     const initial = useCrawlStore.getState();
@@ -231,24 +227,21 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
 
   // A resize clears the canvas, so lay out for the new shape and draw again before the browser paints. The same
   // call redraws once the web font loads, at an unchanged size.
-  const handleResize = useCallback(
-    (size: CanvasSize) => {
-      const previous = sizeRef.current;
-      sizeRef.current = size;
-      const now = performance.now();
-      if (size.width !== previous.width || size.height !== previous.height) {
-        const stretch = stretchFor(size.width, size.height);
-        if (Math.abs(stretch - stretchRef.current) > 0.02) {
-          stretchRef.current = stretch;
-          scene.relayout(stretch, now);
-        }
-        if (autoFitRef.current) refit(false);
+  const handleResize = (size: CanvasSize) => {
+    const previous = sizeRef.current;
+    sizeRef.current = size;
+    const now = performance.now();
+    if (size.width !== previous.width || size.height !== previous.height) {
+      const stretch = stretchFor(size.width, size.height);
+      if (Math.abs(stretch - stretchRef.current) > 0.02) {
+        stretchRef.current = stretch;
+        scene.relayout(stretch, now);
       }
-      if (activeRef.current) draw(now);
-      requestDraw();
-    },
-    [scene, refit, draw, requestDraw],
-  );
+      if (autoFitRef.current) refit(false);
+    }
+    if (activeRef.current) draw(now);
+    requestDraw();
+  };
 
   useCanvasSurface(containerRef, canvasRef, handleResize);
 
@@ -288,6 +281,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
     [],
   );
 
+  // A press can outlast a view switch, so one released while the map is hidden neither flings nor selects.
   const pointerHandlers = useMapGestures(canvasRef, {
     getView: () => motion.current(),
     moveView: (view) => {
@@ -297,11 +291,12 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
     },
     onPress: () => motion.stopCoasting(),
     onFling: (vx, vy) => {
-      if (prefersReducedMotion()) return;
+      if (!activeRef.current || prefersReducedMotion()) return;
       motion.fling(vx, vy);
       requestDraw();
     },
     onTap: (clientX, clientY, pointerType) => {
+      if (!activeRef.current) return;
       const hit = hitAt(clientX, clientY, pointerType === 'mouse' ? HIT_PX : TOUCH_HIT_PX);
       useCrawlStore.getState().selectNode(hit);
     },

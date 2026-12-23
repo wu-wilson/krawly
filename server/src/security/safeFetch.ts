@@ -19,7 +19,7 @@ export interface ProxyFetchResult {
   status: number;
   /** Final response headers */
   headers: Record<string, string>;
-  /** Time across every hop, in ms */
+  /** Time across every hop, in ms, without any HEAD that a GET then repeated */
   responseTime: number;
   /** Decoded body of a 2xx HTML page, capped at MAX_BODY_SIZE_BYTES; null for everything else */
   body: string | null;
@@ -40,9 +40,6 @@ export interface ProxyFetchOptions {
 }
 
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
-
-// Servers that don't implement HEAD answer with these; such URLs are checked with a GET instead.
-const HEAD_UNSUPPORTED = new Set([405, 501]);
 
 // Every hostname resolves through the guard at connect time, so the address checked is the address dialed. IP literals
 // skip the lookup and are checked by `assertSafeUrl` instead. Connecting gets the whole request timeout rather than
@@ -72,26 +69,23 @@ const dispatcherFor = (url: URL): Agent => {
 
 /**
  * Fetch a URL with the SSRF guard applied at every hop, following up to MAX_REDIRECTS manually.
- * @param rawUrl - URL to fetch
+ * @param target - An http(s) URL
  * @param options - Whether to skip the body, and a signal to abandon the request
  * @returns The final response, or a result with status 0 and an error when no response was received
  */
-export const proxyFetch = async (rawUrl: string, { headOnly, signal }: ProxyFetchOptions): Promise<ProxyFetchResult> => {
-  const start = Date.now();
+export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOptions): Promise<ProxyFetchResult> => {
+  let start = Date.now();
   const redirects: RedirectHop[] = [];
 
-  // One timeout across all hops, so chained redirects can't extend it.
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  const abandon = () => controller.abort();
-  if (signal.aborted) abandon();
-  signal.addEventListener('abort', abandon);
+  // Either the caller's signal or the timeout ends the request. One timeout covers all hops, so chained redirects can't
+  // extend it.
+  const giveUp = AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]);
 
   const request = (url: URL, method: 'GET' | 'HEAD'): Promise<Response> =>
     fetch(url, {
       method,
       headers: { 'User-Agent': USER_AGENT },
-      signal: controller.signal,
+      signal: giveUp,
       redirect: 'manual',
       dispatcher: dispatcherFor(url),
     });
@@ -107,12 +101,18 @@ export const proxyFetch = async (rawUrl: string, { headOnly, signal }: ProxyFetc
   });
 
   try {
-    let current = assertSafeUrl(rawUrl);
+    let current = target;
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      assertSafeUrl(current);
+      const sent = Date.now();
       let response = await request(current, headOnly ? 'HEAD' : 'GET');
-      if (headOnly && HEAD_UNSUPPORTED.has(response.status)) {
+      // Some servers answer HEAD with an error though the page loads, so an error only counts once a GET repeats it. A
+      // 429 is asking for fewer requests, so it stands.
+      if (headOnly && response.status >= 400 && response.status !== 429) {
         await discardBody(response);
+        // Only the GET's time counts, since adding the HEAD's would make a broken link look twice as slow as it is.
+        start += Date.now() - sent;
         response = await request(current, 'GET');
       }
 
@@ -122,17 +122,14 @@ export const proxyFetch = async (rawUrl: string, { headOnly, signal }: ProxyFetc
         redirects.push({ url: current.toString(), status: response.status });
         // Past the last allowed hop, where the redirect points no longer matters.
         if (hop === MAX_REDIRECTS) break;
-        const next = new URL(decodeLocation(location), current);
-        if (next.protocol !== 'http:' && next.protocol !== 'https:') return errorResult('Invalid redirect target');
-        current = assertSafeUrl(next.toString());
+        const next = URL.parse(escapeLocation(location), current);
+        if (next?.protocol !== 'http:' && next?.protocol !== 'https:') return errorResult('Invalid redirect target');
+        current = next;
         continue;
       }
 
-      // Repeated headers such as Set-Cookie are joined rather than letting the last one win.
-      const headers: Record<string, string> = {};
-      response.headers.forEach((value, key) => {
-        headers[key] = headers[key] ? `${headers[key]}, ${value}` : value;
-      });
+      // `get` joins the values of a repeated header such as Set-Cookie, which iterating would list apart.
+      const headers = Object.fromEntries(Array.from(response.headers.keys(), (key) => [key, response.headers.get(key) ?? '']));
 
       // Only a successful HTML page's body is returned, since that's all the crawler reads for links; an error page's
       // body could only slow the reply down.
@@ -154,9 +151,6 @@ export const proxyFetch = async (rawUrl: string, { headOnly, signal }: ProxyFetc
     return errorResult('Too many redirects');
   } catch (err: unknown) {
     return errorResult(describeError(err));
-  } finally {
-    clearTimeout(timeout);
-    signal.removeEventListener('abort', abandon);
   }
 };
 
@@ -174,9 +168,9 @@ const describeError = (err: unknown): string => {
   // reported as a missing site.
   if (cause instanceof Error && 'code' in cause && cause.code === 'ENOTFOUND') return 'Hostname could not be resolved';
   if (cause instanceof Error && 'code' in cause && cause.code === 'EAI_AGAIN') return 'Hostname lookup failed';
-  if (cause instanceof Error && cause.name === 'AbortError') return 'Request timed out';
-  if (err instanceof TypeError && err.message === 'Invalid URL') return 'Invalid redirect target';
-  return cause instanceof Error ? cause.message : 'Unknown error';
+  if (cause instanceof Error && cause.name === 'TimeoutError') return 'Request timed out';
+  // Node ends some certificate errors with a tip for whoever runs the server.
+  return cause instanceof Error ? cause.message.split('; ')[0] : 'Unknown error';
 };
 
 /**
@@ -189,9 +183,8 @@ const discardBody = async (response: Response): Promise<void> => {
 };
 
 /**
- * Read a body, stopping at MAX_BODY_SIZE_BYTES, and decode it by its byte-order mark, else the charset its Content-Type
- * declares (UTF-8 otherwise), so links on a page in a legacy encoding resolve as a browser would. The request's abort
- * signal stays armed, so a stalled read still hits the timeout.
+ * Read a body, stopping at MAX_BODY_SIZE_BYTES, and decode it so links on a page in an older encoding resolve as in a
+ * browser. The request's abort signal stays armed, so a stalled read still hits the timeout.
  * @param response - Response to read
  * @returns Decoded body
  */
@@ -232,26 +225,29 @@ const bomCharset = (bytes: Uint8Array): string | undefined => {
 };
 
 /**
- * Pick a decoder for a body by its byte-order mark, else its declared charset, reading an unknown one as UTF-8.
+ * Pick a decoder for a body by its byte-order mark, else the charset its Content-Type or a `<meta>` declares, reading a
+ * missing or unknown one as UTF-8.
  * @param contentType - The response's Content-Type header
  * @param bytes - The body
  * @returns Text decoder
  */
-const decoderFor = (contentType: string | null, bytes: Uint8Array) => {
+const decoderFor = (contentType: string | null, bytes: Buffer) => {
   // Reads the whole label, which can contain dots (`ANSI_X3.4-1968`), up to the comma joining a repeated header.
-  const charset = bomCharset(bytes) ?? /charset\s*=\s*"?([^",;\s]+)/i.exec(contentType ?? '')?.[1];
+  const inHeader = /charset\s*=\s*"?([^",;\s]+)/i.exec(contentType ?? '')?.[1];
+  // Browsers look this far into the page, and skip a UTF-16 label, since a page in UTF-16 couldn't be read this way.
+  const inPage = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i.exec(bytes.toString('latin1', 0, 1024))?.[1];
   try {
-    return new TextDecoder(charset ?? 'utf-8');
+    return new TextDecoder(bomCharset(bytes) ?? inHeader ?? inPage);
   } catch {
     return new TextDecoder();
   }
 };
 
 /**
- * Read a Location header as browsers do. Header values arrive one byte per character, so a destination sent as raw
- * UTF-8 (such as `/café`) is decoded back into the characters the server meant.
- * @param location - The response's Location header
- * @returns The destination, with any non-ASCII bytes read as UTF-8
+ * Escape the raw non-ASCII bytes in a Location header, as browsers do, so a destination such as `/café` is requested
+ * with the bytes the server sent, whatever their encoding.
+ * @param location - The response's Location header, one character per byte
+ * @returns The destination in ASCII
  */
-const decodeLocation = (location: string): string =>
-  /[\u0080-\u00ff]/.test(location) ? Buffer.from(location, 'latin1').toString('utf8') : location;
+const escapeLocation = (location: string): string =>
+  location.replace(/[\u0080-\u00ff]/g, (byte) => `%${byte.charCodeAt(0).toString(16).toUpperCase()}`);

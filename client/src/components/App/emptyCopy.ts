@@ -30,27 +30,26 @@ const GOOD_NEWS: Record<Exclude<FilterState['statusFilter'], 'all'>, EmptyCopy> 
  * @param filter - Active filters
  * @returns Heading and body
  */
-export const noMatchCopy = (filter: FilterState): EmptyCopy => {
-  const query = filter.search.trim();
-  const status = filter.statusFilter === 'all' ? null : filter.statusFilter;
-  const type = filter.typeFilter === 'all' ? null : TYPE_NOUNS[filter.typeFilter];
+export const noMatchCopy = ({ statusFilter, typeFilter, search }: FilterState): EmptyCopy => {
+  const query = search.trim();
+  const type = TYPE_NOUNS[typeFilter];
 
   if (query) {
-    const shown = status ? `${STATUS_WORD[status]} ${type ?? 'pages'}` : (type ?? 'pages');
+    const shown = statusFilter === 'all' ? type : `${STATUS_WORD[statusFilter]} ${type}`;
     return {
       title: `No ${shown} match “${query}”`,
       body:
-        status || type
-          ? `None of the ${shown} Krawly found have that in their address. Clear the search, or switch back to all pages.`
-          : 'Nothing Krawly found has that in its address. Clear the search to see every page.',
+        statusFilter === 'all' && typeFilter === 'all'
+          ? 'Nothing Krawly found has that in its address. Clear the search to see every page.'
+          : `None of the ${shown} Krawly found have that in their address. Clear the filters to see every page.`,
     };
   }
-  if (status && !type) return GOOD_NEWS[status];
-  if (status && type) {
-    return { title: `No ${STATUS_WORD[status]} ${type}`, body: `None of the ${type} Krawly checked are ${STATUS_WORD[status]}.` };
-  }
-  if (type) return { title: `No ${type} found`, body: `Krawly didn’t find any ${type} on this site.` };
-  return { title: 'Nothing to show', body: 'Clear the filters to see every page Krawly found.' };
+  if (statusFilter === 'all') return { title: `No ${type} found`, body: `Krawly hasn’t found any ${type} on this site.` };
+  if (typeFilter === 'all') return GOOD_NEWS[statusFilter];
+  return {
+    title: `No ${STATUS_WORD[statusFilter]} ${type}`,
+    body: `None of the ${type} Krawly checked are ${STATUS_WORD[statusFilter]}.`,
+  };
 };
 
 /**

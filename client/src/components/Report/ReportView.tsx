@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import { NoMatches } from '../App/NoMatches';
 import { ReportList } from './ReportList';
@@ -31,20 +31,17 @@ export const ReportView: React.FC<ReportViewProps> = ({ active, onShowInGraph })
   const { scopeHost } = useCrawlHosts();
   const wide = useMediaQuery(WIDE_QUERY);
   const [sort, setSort] = useState<SortState>({ field: 'status', dir: 'asc' });
+  // Follow the crawl only while showing. A hidden report keeps the pages it last had, so it doesn't re-sort and
+  // re-render on every update.
+  const latest = useCrawlStore((s) => (active ? s.nodes : null));
   const [nodes, setNodes] = useState(() => useCrawlStore.getState().nodes);
-
-  // Follow the crawl only while showing, so a hidden report doesn't re-sort and re-render on every update.
-  useEffect(() => {
-    if (!active) return;
-    setNodes(useCrawlStore.getState().nodes);
-    return useCrawlStore.subscribe((state) => setNodes(state.nodes));
-  }, [active]);
+  if (latest && latest !== nodes) setNodes(latest);
 
   const rows = useMemo(() => buildReportRows(filterNodes(nodes, filter), scopeHost, sort), [nodes, filter, scopeHost, sort]);
 
-  const handleSort = useCallback((field: SortField) => {
+  const handleSort = (field: SortField) => {
     setSort((prev) => (prev.field === field ? { field, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { field, dir: 'asc' }));
-  }, []);
+  };
 
   if (nodes.size > 0 && rows.length === 0) return <NoMatches />;
 

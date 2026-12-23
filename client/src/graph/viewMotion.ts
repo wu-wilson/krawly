@@ -15,8 +15,8 @@ interface ViewMotion {
   animateTo: (view: ViewTransform, duration: number, now: number) => void;
   /** Coast at a velocity in px per ms, slowing until it stops */
   fling: (vx: number, vy: number) => void;
-  /** Stop coasting, leaving any animation running */
-  stopCoasting: () => void;
+  /** Stop coasting, leaving any animation running, and return whether the view was still plainly moving */
+  stopCoasting: () => boolean;
   /** Advance one frame, returning whether the view is still moving */
   step: (now: number, stepMs: number) => boolean;
 }
@@ -32,6 +32,8 @@ interface ViewAnimation {
 const MOMENTUM_DECAY = 0.92;
 // Coasting stops below this combined speed, in px per ms.
 const MIN_SPEED = 0.01;
+// Above this one the view is plainly moving, so a press means to stop it.
+const VISIBLE_SPEED = 0.05;
 
 /**
  * Create the motion state for a map's view: eased moves to a target, and momentum after a fling.
@@ -41,6 +43,7 @@ export const createViewMotion = (): ViewMotion => {
   let view: ViewTransform = { k: 1, x: 0, y: 0 };
   let animation: ViewAnimation | null = null;
   let velocity = { x: 0, y: 0 };
+  const speed = () => Math.abs(velocity.x) + Math.abs(velocity.y);
 
   return {
     current: () => view,
@@ -59,7 +62,9 @@ export const createViewMotion = (): ViewMotion => {
       velocity = { x: vx, y: vy };
     },
     stopCoasting: () => {
+      const wasMoving = speed() > VISIBLE_SPEED;
       velocity = { x: 0, y: 0 };
+      return wasMoving;
     },
     step: (now, stepMs) => {
       if (animation) {
@@ -67,7 +72,7 @@ export const createViewMotion = (): ViewMotion => {
         view = blendViews(animation.from, animation.to, easeOutCubic(p));
         if (p >= 1) animation = null;
       }
-      const coasting = Math.abs(velocity.x) + Math.abs(velocity.y) > MIN_SPEED;
+      const coasting = speed() > MIN_SPEED;
       if (coasting) {
         view = { ...view, x: view.x + velocity.x * stepMs, y: view.y + velocity.y * stepMs };
         const decay = Math.pow(MOMENTUM_DECAY, stepMs / 16);

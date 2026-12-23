@@ -40,36 +40,28 @@ export const stretchFor = (width: number, height: number): number =>
   height > 0 ? Math.max(1, Math.min(MAX_STRETCH, (width / height) * 0.93)) : 1;
 
 /**
- * Lay a crawl out as a radial tree. Each page sits on the ring for its depth, and each branch gets a share of the
- * circle proportional to the leaf pages under it, so the outer rings fill evenly. Children keep discovery order,
- * so pages don't reshuffle as a crawl streams in. Crowded rings grow until neighbours have room.
- * @param nodes - Nodes in discovery order; the first without a known parent is the start page
+ * Lay a crawl out as a radial tree, with each page on the ring for its depth and each branch's share of the circle
+ * proportional to the leaf pages under it. Children keep discovery order, so pages don't reshuffle as a crawl streams in.
+ * @param nodes - Nodes in discovery order; the one without a parent is the start page
  * @param stretchX - Horizontal stretch (1 keeps the map round)
  * @returns Positions for every node, plus the map's bounds
  */
 export const layoutRadialTree = (nodes: Iterable<LayoutNode>, stretchX: number): MapLayout => {
-  const list = Array.from(nodes);
-  const ids = new Set(list.map((node) => node.id));
-  const children = new Map<string, string[]>();
-  const childrenOf = (id: string): string[] => {
-    let kids = children.get(id);
-    if (!kids) {
-      kids = [];
-      children.set(id, kids);
-    }
-    return kids;
-  };
-
   let rootId: string | null = null;
-  for (const node of list) {
-    const parent = node.parentId !== null && ids.has(node.parentId) ? node.parentId : null;
-    if (parent !== null) childrenOf(parent).push(node.id);
-    else if (rootId === null) rootId = node.id;
-    else childrenOf(rootId).push(node.id);
+  const children = new Map<string, string[]>();
+  for (const { id, parentId } of nodes) {
+    if (parentId === null) {
+      rootId = id;
+      continue;
+    }
+    const siblings = children.get(parentId);
+    if (siblings) siblings.push(id);
+    else children.set(parentId, [id]);
   }
 
   const points = new Map<string, LayoutPoint>();
-  if (rootId === null) return { points, bounds: { minX: 0, maxX: 0, minY: 0, maxY: 0 } };
+  const bounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
+  if (rootId === null) return { points, bounds };
 
   // Leaves under each node, so every page gets at least one equal slice of the circle.
   const weight = new Map<string, number>();
@@ -121,7 +113,6 @@ export const layoutRadialTree = (nodes: Iterable<LayoutNode>, stretchX: number):
     radii.push(Math.max(base, needed, radii[depth - 1] + MIN_RING_GAP));
   }
 
-  const bounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
   for (const [id, { angle, depth }] of angles) {
     const r = radii[depth];
     const x = Math.cos(angle) * r * stretchX;

@@ -1,19 +1,18 @@
-import { ipKeyGenerator } from 'express-rate-limit';
+import { MAX_IN_FLIGHT_PER_IP } from '../constants';
+import { clientKey } from './clientKey';
 
-import { IPV6_SUBNET, MAX_IN_FLIGHT_PER_IP } from '../constants';
-
-import type { Request, Response, NextFunction, RequestHandler } from 'express';
+import type { RequestHandler } from 'express';
 
 /**
- * Create middleware capping the proxy requests one IP (IPv6 by `IPV6_SUBNET`) can have open, answering the rest `429`.
+ * Create middleware capping the proxy requests one visitor can have open, answering the rest `429`.
  * @returns Configured middleware
  */
 export const createInFlightLimiter = (): RequestHandler => {
   // Each open request can hold a large page in memory until it answers.
   const open = new Map<string, number>();
 
-  return (req: Request, res: Response, next: NextFunction): void => {
-    const key = req.ip ? ipKeyGenerator(req.ip, IPV6_SUBNET) : '';
+  return (req, res, next) => {
+    const key = clientKey(req);
     const count = open.get(key) ?? 0;
     if (count >= MAX_IN_FLIGHT_PER_IP) {
       res.status(429).json({ error: 'Too many requests at once. Try again shortly.' });

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 
 import { Button } from '../UI/Button';
 
@@ -23,8 +23,7 @@ const INVALID_MESSAGE = 'That doesn’t look like a web address. Try something l
  */
 export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, className }) => {
   const [value, setValue] = useState(initialValue ?? '');
-  const [error, setError] = useState<string | null>(null);
-  // Counts failed submits, so the same error is announced again each time.
+  // Failed submits since the address was last valid, counted so the same error is announced again each time.
   const [failures, setFailures] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
@@ -36,57 +35,50 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, clas
     inputRef.current?.select();
   }, [initialValue]);
 
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      setValue(e.target.value);
-      // Once an error is showing, clear it as soon as the address becomes valid.
-      if (error && toCrawlUrl(e.target.value)) setError(null);
-    },
-    [error],
-  );
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setValue(e.target.value);
+    // Once an error is showing, clear it as soon as the address becomes valid.
+    if (toCrawlUrl(e.target.value)) setFailures(0);
+  };
 
-  const handleSubmit = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault();
-      if (!value.trim()) {
-        inputRef.current?.focus();
-        return;
-      }
-      const url = toCrawlUrl(value);
-      if (!url) {
-        setError(INVALID_MESSAGE);
-        setFailures((n) => n + 1);
-        inputRef.current?.focus();
-        return;
-      }
-      setError(null);
-      // Closes a phone's on-screen keyboard now, during the fade, so the page settles before the app replaces it.
-      inputRef.current?.blur();
-      onSubmit(url);
-    },
-    [value, onSubmit],
-  );
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!value.trim()) {
+      inputRef.current?.focus();
+      return;
+    }
+    const url = toCrawlUrl(value);
+    if (!url) {
+      setFailures((n) => n + 1);
+      inputRef.current?.focus();
+      return;
+    }
+    // Closes a phone's on-screen keyboard now, during the fade, so the page settles before the app replaces it.
+    inputRef.current?.blur();
+    onSubmit(url);
+  };
 
+  const invalid = failures > 0;
   const showPrefix = !HTTP_SCHEME.test(value.trim());
 
   return (
     <form onSubmit={handleSubmit} noValidate className={className}>
-      <label htmlFor={inputId} className="sr-only">
-        Website address
-      </label>
       <div
-        className={`flex h-[52px] items-center rounded-md border bg-surface pl-[15px] pr-1.5 transition-[border-color,box-shadow] duration-200 ease-quart
+        className={`flex h-[52px] items-center rounded-md border bg-surface pr-1.5 shadow-field transition-[border-color,box-shadow] duration-200 ease-quart
           max-sm:h-14
-          ${error
-            ? 'border-broken shadow-field focus-within:shadow-error'
-            : `border-line-strong shadow-field focus-within:border-ink focus-within:shadow-focus
-              hover:[&:not(:focus-within)]:border-ink-4`}`}
+          ${invalid
+            ? 'border-broken focus-within:shadow-error'
+            : 'border-line-strong focus-within:border-ink focus-within:shadow-focus hover:not-focus-within:border-ink-4'}`}
       >
-        {showPrefix && (
-          <span aria-hidden="true" className="text-[14.5px] text-ink-3 max-sm:hidden">
-            https://
-          </span>
-        )}
+        {/* The label and input fill the field's height, so a press anywhere beside the button starts typing. */}
+        <label htmlFor={inputId} className="flex items-center self-stretch pl-[15px]">
+          <span className="sr-only">Website address</span>
+          {showPrefix && (
+            <span aria-hidden="true" className="text-[14.5px] text-ink-3 max-sm:hidden">
+              https://
+            </span>
+          )}
+        </label>
         <input
           ref={inputRef}
           id={inputId}
@@ -97,18 +89,19 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, clas
           placeholder="yoursite.com"
           autoComplete="off"
           autoCapitalize="off"
+          autoCorrect="off"
           spellCheck={false}
-          aria-invalid={error !== null}
-          aria-describedby={error ? errorId : undefined}
-          className="min-w-0 flex-1 bg-transparent text-[14.5px] text-ink outline-none placeholder:text-ink-3"
+          aria-invalid={invalid}
+          aria-describedby={invalid ? errorId : undefined}
+          className="min-w-0 flex-1 self-stretch text-[14.5px] text-ink focus:outline-hidden placeholder:text-ink-3"
         />
-        <Button type="submit" size="xl" trailingIcon="arrowRight" className="ml-2.5 max-sm:h-11">
+        <Button type="submit" size="xl" trailingIcon="arrowRight" className="tap-area ml-2.5 max-sm:h-11">
           Crawl site
         </Button>
       </div>
-      {error && (
+      {invalid && (
         <p key={failures} id={errorId} role="alert" className="mt-2.5 text-[13px] text-broken">
-          {error}
+          {INVALID_MESSAGE}
         </p>
       )}
     </form>

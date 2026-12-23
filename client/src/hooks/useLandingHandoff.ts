@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { DEFAULT_VIEW, useCrawlStore } from '../store/crawlStore';
 
+import { prefersReducedMotion } from '../render/motion';
 import { readUrlState } from '../utils/urlState';
 
 // Matches the landing page's `duration-200` fade, so the app takes over once the landing is out of view.
@@ -56,33 +57,28 @@ export const useLandingHandoff = (startCrawl: (url: string) => void, clearCrawl:
     if (!showLanding) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [showLanding]);
 
-  const startFromLanding = useCallback(
-    (url: string) => {
-      // A second submit during the fade would start a second crawl.
-      if (fadeTimerRef.current) return;
-      setIsTransitioning(true);
-      fadeTimerRef.current = setTimeout(() => {
-        fadeTimerRef.current = null;
-        setShowLanding(false);
-        setIsTransitioning(false);
-        setDraftAddress(undefined);
-        startCrawl(url);
-      }, LANDING_FADE_MS);
-    },
-    [startCrawl],
-  );
+  const startFromLanding = (url: string) => {
+    // A second submit during the fade would start a second crawl.
+    if (fadeTimerRef.current) return;
+    // With reduced motion the page would vanish at once and leave the screen blank until the app takes over, so it stays.
+    setIsTransitioning(!prefersReducedMotion());
+    fadeTimerRef.current = setTimeout(() => {
+      fadeTimerRef.current = null;
+      setShowLanding(false);
+      setIsTransitioning(false);
+      setDraftAddress(undefined);
+      startCrawl(url);
+    }, LANDING_FADE_MS);
+  };
 
-  const goHome = useCallback(
-    (address?: string) => {
-      clearCrawl();
-      const { clearFilters, setView } = useCrawlStore.getState();
-      clearFilters();
-      setView(DEFAULT_VIEW);
-      setDraftAddress(address);
-      setShowLanding(true);
-    },
-    [clearCrawl],
-  );
+  const goHome = (address?: string) => {
+    clearCrawl();
+    const { clearFilters, setView } = useCrawlStore.getState();
+    clearFilters();
+    setView(DEFAULT_VIEW);
+    setDraftAddress(address);
+    setShowLanding(true);
+  };
 
   return { showLanding, isTransitioning, draftAddress, startFromLanding, goHome };
 };

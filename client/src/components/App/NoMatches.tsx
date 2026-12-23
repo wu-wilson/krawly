@@ -1,9 +1,7 @@
 import React from 'react';
 
-import { Button } from '../UI/Button';
 import { EmptyState } from './EmptyState';
 
-import { PHONE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { useCrawlStore } from '../../store/crawlStore';
 
 import { noMatchCopy } from './emptyCopy';
@@ -20,7 +18,6 @@ interface NoMatchesProps {
  */
 export const NoMatches: React.FC<NoMatchesProps> = ({ className }) => {
   const filter = useCrawlStore((s) => s.filter);
-  const phone = useMediaQuery(PHONE_QUERY);
   const clearFilters = useCrawlStore((s) => s.clearFilters);
   const copy = noMatchCopy(filter);
 
@@ -29,11 +26,7 @@ export const NoMatches: React.FC<NoMatchesProps> = ({ className }) => {
       title={copy.title}
       body={copy.body}
       className={className}
-      actions={
-        <Button variant="secondary" size={phone ? 'touch' : 'lg'} onClick={clearFilters}>
-          Clear filters
-        </Button>
-      }
+      actions={[{ label: 'Clear filters', variant: 'secondary', onClick: clearFilters }]}
     />
   );
 };

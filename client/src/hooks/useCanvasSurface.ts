@@ -9,16 +9,15 @@ export interface CanvasSize {
 }
 
 /**
- * Keep a canvas's backing store matched to its container's size and the screen's pixel density. Resizing clears
- * a canvas, so `repaint` runs right after every change, before the browser paints. It also runs once the web
- * font has loaded, for canvases that draw text.
+ * Keep a canvas's backing store matched to its container's size and the screen's pixel density, repainting after each
+ * change, since a resize clears it. It also repaints once the web font has loaded, for canvases that draw text.
  * @param containerRef - Element whose box the canvas fills
  * @param canvasRef - The canvas
  * @param repaint - Draws the canvas at its new size
  */
 export const useCanvasSurface = (
-  containerRef: React.RefObject<HTMLElement>,
-  canvasRef: React.RefObject<HTMLCanvasElement>,
+  containerRef: React.RefObject<HTMLElement | null>,
+  canvasRef: React.RefObject<HTMLCanvasElement | null>,
   repaint: (size: CanvasSize) => void,
 ): void => {
   const repaintRef = useRef(repaint);
@@ -36,7 +35,7 @@ export const useCanvasSurface = (
     const measure = () => {
       // The box can be fractional (a height in vw, say), so measure it exactly and round only the backing store.
       const box = container.getBoundingClientRect();
-      const next = { width: box.width, height: box.height, dpr: window.devicePixelRatio || 1 };
+      const next = { width: box.width, height: box.height, dpr: window.devicePixelRatio };
       if (next.width !== size.width || next.height !== size.height || next.dpr !== size.dpr) {
         size = next;
         canvas.width = Math.round(next.width * next.dpr);

@@ -21,7 +21,7 @@ interface ButtonLook {
   iconSize?: number;
 }
 
-interface ButtonProps extends ButtonLook, React.ButtonHTMLAttributes<HTMLButtonElement> {}
+interface ButtonProps extends ButtonLook, React.ComponentProps<'button'> {}
 
 interface ButtonLinkProps extends ButtonLook, React.AnchorHTMLAttributes<HTMLAnchorElement> {
   /** Where the link goes */
@@ -29,14 +29,14 @@ interface ButtonLinkProps extends ButtonLook, React.AnchorHTMLAttributes<HTMLAnc
 }
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-ink text-surface hover:bg-ink-hover',
+  primary: 'bg-ink text-surface hover:bg-ink-hover forced-colors:border',
   secondary: 'bg-surface text-ink border border-line-strong hover:border-ink-3',
   ghost: 'text-ink-2 hover:bg-wash-hover hover:text-ink',
 };
 
 const SIZES: Record<ButtonSize, { box: string; square: string; icon: number }> = {
   sm: { box: 'h-[26px] gap-1.5 rounded-md text-xs', square: 'w-[26px]', icon: 12 },
-  md: { box: 'h-7 gap-1.5 rounded-md text-[13px] coarse:h-8', square: 'w-7 coarse:w-8', icon: 13 },
+  md: { box: 'tap-area h-7 gap-1.5 rounded-md text-[13px] coarse:h-8', square: 'w-7 coarse:w-8', icon: 13 },
   lg: { box: 'h-8 gap-1.5 rounded-md text-[13px]', square: 'w-8', icon: 13 },
   xl: { box: 'h-[38px] gap-2 rounded-[5px] text-sm', square: 'w-[38px]', icon: 16 },
   touch: { box: 'h-11 gap-2 rounded-lg text-sm', square: 'w-11', icon: 18 },
@@ -54,18 +54,14 @@ const PADDING: Record<ButtonSize, Record<ButtonVariant, string>> = {
 /**
  * A button in the light system, with optional leading and trailing icons. With no label it becomes a square icon
  * button, which then needs an `aria-label`.
- * @param props - Variant, size, icons, and native button attributes
+ * @param props - Variant, size, icons, and native button attributes, `ref` included
  * @returns Styled button
  */
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ variant, size, icon, trailingIcon, iconSize, className = '', type = 'button', children, ...rest }, ref) => (
-    <button ref={ref} type={type} className={lookClasses({ variant, size }, children, className)} {...rest}>
-      <LookContent look={{ size, icon, trailingIcon, iconSize }}>{children}</LookContent>
-    </button>
-  ),
+export const Button: React.FC<ButtonProps> = ({ variant, size, icon, trailingIcon, iconSize, className = '', type = 'button', children, ...rest }) => (
+  <button type={type} className={lookClasses({ variant, size }, children, className)} {...rest}>
+    <LookContent look={{ size, icon, trailingIcon, iconSize }}>{children}</LookContent>
+  </button>
 );
-
-Button.displayName = 'Button';
 
 /**
  * A link styled as a button, for actions that navigate, so it keeps link behaviour such as opening in a new tab.

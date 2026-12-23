@@ -7,7 +7,7 @@ export default defineRailway(() => {
     service(name, {
       source: github(repo, { branch: "master", checkSuites: false, rootDirectory: `/${name}` }),
       build: {
-        builder: "NIXPACKS",
+        builder: "RAILPACK",
         buildEnvironment: "V3",
         buildCommand: "npm run build",
         watchPatterns: [`${name}/**`],
@@ -18,6 +18,8 @@ export default defineRailway(() => {
         healthcheckTimeout: 100,
         restartPolicyType: "ON_FAILURE",
         restartPolicyMaxRetries: 10,
+        // Time for open requests to finish on SIGTERM; one can take the proxy 10 seconds.
+        drainingSeconds: 15,
       },
       replicas: { sfo: 1 },
       domains: [domain],

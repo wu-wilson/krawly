@@ -8,7 +8,7 @@ user-invocable: true
 
 Reference for exact values. For how to apply them, see `.claude/rules/styling.md`.
 
-Source of truth: CSS custom properties in `client/src/index.css`, stored as space-separated RGB channels (e.g. `--accent: 91 79 214;`, hex in comments) and consumed via `rgb(var(--token) / <alpha-value>)` in `tailwind.config.js`, so opacity modifiers like `bg-accent/10` resolve. Direct uses (SVG `stopColor`, arbitrary values) wrap them as `rgb(var(--token))`. Canvas can't read CSS variables, so the map's colors live as hex in `client/src/render/colors.ts`: the shared ones mirror `index.css`, and the glyph-only greys (node, queued, edge, arrow) live only there.
+Source of truth: the `@theme` block in `client/src/index.css`, where each color is a hex `--color-*` token that Tailwind turns into utilities (`--color-accent` gives `bg-accent`, and `bg-accent/10` at 10%). The dot grid's `--graph-grid` and the silk's `--silk-*` have no utilities, so they sit on `:root` and are read with `var()`. Canvas can't read CSS variables, so the map's colors live as hex in `client/src/render/colors.ts`: the shared ones mirror `index.css`, and the glyph-only greys (node, queued, edge, arrow) live only there.
 
 ## Surfaces
 
@@ -25,8 +25,8 @@ Source of truth: CSS custom properties in `client/src/index.css`, stored as spac
 
 ## Lines and Washes
 
-- line `#E4E7EC` (the default border), line-soft `#F0F2F5` (row dividers), line-strong `#CFD4DC` (fields, outlined buttons)
-- wash-row `#F7F8FA` (row hover), wash-well `#F4F5F7` (search field), wash-hover `#F3F4F6` (ghost hover), wash-track `#F1F3F5` (segmented track)
+- line `#E4E7EC` (hairline borders), line-soft `#F0F2F5` (row dividers), line-strong `#CFD4DC` (fields, outlined buttons)
+- wash-row `#F7F8FA` (row hover), wash-well `#F4F5F7` (search field, segmented track), wash-hover `#F3F4F6` (ghost hover)
 
 ## Accent and Status
 
@@ -39,7 +39,7 @@ Source of truth: CSS custom properties in `client/src/index.css`, stored as spac
 - Every node settles at a 4-unit radius (`NODE_R`); queued and fetching nodes wait at 85% of it. healthy: solid `#2B3140`; broken: solid `#CF3A1D`; redirect: white with a 1.6 `#2E66E6` ring; queued and skipped: white with a 1.2 `#9AA2B1` ring; fetching: white with a 1.4 accent ring and an accent pulse travelling down its incoming link.
 - Links `#CDD1D7` at 1 unit, each with a slight, uniform bow (a quadratic whose control point sits 5% of the link's length off the straight line), ending under a solid `#A9AFB9` arrowhead (5 units long). The selected trail is accent at 1.5 units, with everything else at 42% opacity; pages outside the active filters drop to 16% (`DIM_UNSELECTED` and `DIM_FILTERED` in `graph/mapScene.ts`).
 - The start page carries a thin `#0B0D12` ring at 22% opacity, radius 9.
-- Labels: the start page, in 600 ink (its host, or its path when a crawl starts below the root), shortened with "…" where it would pass the visible map's right edge (short of the side panel when it's open), and left out while the view has pushed it past another edge; first-ring pages while that ring has 12 or fewer (the section labels, `MAX_SECTION_LABELS` in `graph/mapScene.ts`); any other page while hovered. A label that would overlap another is left out: a hovered label wins, then the start page's unless a filter has dimmed it, then the brightest. Paths over 28 characters shorten with `mapLabel`, to "…/last-segment" when they have more than one segment. Instrument Sans 500 at 11.5px on screen (10.4px in the landing demo), `#454C59` on a canvas-colored halo, placed on the side facing the start page.
+- Labels: the start page, in 600 ink (its host, or its path when a crawl starts below the root), shortened with "…" where it would pass the visible map's right edge (short of the side panel when it's open), and left out while the view has pushed it past another edge; first-ring pages while that ring has 12 or fewer (the section labels, `MAX_SECTION_LABELS` in `graph/mapScene.ts`); any other page while hovered. A label that would overlap another is left out: a hovered label wins, then the start page's unless a filter has dimmed it, then the brightest. Once the crawl ends, labels give way to pages too: the start page's is shortened before the first one in its way, and a label that would still cover one is left out, unless a hover brings it up whole. Paths over 28 characters shorten with `mapLabel`, to "…/last-segment" when they have more than one segment. Instrument Sans 500 at 11.5px on screen (10.4px in the landing demo), `#454C59` on a canvas-colored halo, placed on the side facing the start page.
 - Rings for a small site sit at 125, 210, and 282 units from the start page, stretched up to 1.75× sideways on landscape canvases. Crowded rings grow until neighbours are 12 units apart.
 
 ## Silk
@@ -61,7 +61,7 @@ Source of truth: CSS custom properties in `client/src/index.css`, stored as spac
 
 ## Shadows
 
-Every shadow but the focus and error glows is tinted with ink (`rgb(var(--ink) / …)` in `tailwind.config.js`, shown here as its channels); those two glow in the accent and broken colors.
+Every shadow but the focus and error glows is tinted with ink (`--alpha(var(--color-ink) / …)` in `index.css`, shown here as its channels); those two glow in the accent and broken colors.
 
 - window: `0 1px 2px rgb(11 13 18 / 0.03), 0 12px 32px -16px rgb(11 13 18 / 0.08), 0 32px 64px -40px rgb(11 13 18 / 0.1)`
 - menu: `0 1px 2px rgb(11 13 18 / 0.04), 0 10px 28px -10px rgb(11 13 18 / 0.18)`

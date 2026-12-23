@@ -59,14 +59,14 @@ export interface FrameLabel {
   hovered?: boolean;
   /** 0 to 1, multiplied with the frame's opacity */
   alpha: number;
+  /** Opacity to use in place of `alpha` where the label covers a page; 0 when unset */
+  overPageAlpha?: number;
 }
 
-/** The double accent ring around a selected page */
+/** A ring around a page */
 export interface FrameRing {
   x: number;
   y: number;
-  /** The page's radius in map units; the rings sit outside it */
-  r: number;
   /** 0 to 1, multiplied with the frame's opacity */
   alpha: number;
 }
@@ -79,7 +79,7 @@ export interface GraphFrame {
   ripples: FrameRipple[];
   labels: FrameLabel[];
   /** Thin ring that marks the start page */
-  startRing: { x: number; y: number; alpha: number } | null;
+  startRing: FrameRing | null;
   /** Double accent rings around the selected page, and around one whose ring is still fading out */
   selectionRings: FrameRing[];
   /** Paint the canvas color and a dot grid that moves with the map, instead of leaving the canvas transparent */

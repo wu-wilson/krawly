@@ -33,16 +33,16 @@ const COLUMNS: Array<{ field: SortField; label: string; align: 'start' | 'end' }
 
 const GRID = 'grid grid-cols-[minmax(0,1fr)_220px_110px_100px_80px_100px] items-center gap-x-4 px-5';
 // The row's one control is the page button, stretched over the whole row; its focus ring is drawn on the row.
-const ROW_FOCUS = 'has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-accent';
+const ROW_FOCUS = 'has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent';
 
 /**
- * Every page as a sortable table. Status leads with the code in its tone and the reason in ink-2, and slow times are
- * set in ink so they stand out. On ultrawide screens the table stops at 1600px and centres.
+ * Every page as a sortable table, which stops at 1600px and centres on ultrawide screens. Status leads with the code in
+ * its tone and the reason in ink-2, and slow times are set in ink so they stand out.
  * @param props - Rows, sort state, and handlers
  * @returns Report table
  */
 export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, onOpen, selectedId }) => (
-  <div role="table" aria-label="Pages found" aria-rowcount={rows.length + 1} className="mx-auto max-w-[1600px]">
+  <div role="table" aria-label="Pages found" className="mx-auto max-w-[1600px]">
     <div role="rowgroup" className="sticky top-0 z-10 bg-surface">
       <div role="row" className={`${GRID} h-9 border-b border-line text-xs font-medium text-ink-3 coarse:h-11`}>
         {COLUMNS.map((column) => {
@@ -57,7 +57,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
               <button
                 type="button"
                 onClick={() => onSort(column.field)}
-                className={`flex items-center gap-1 rounded-sm coarse:h-8 ${active ? 'text-ink hover:text-ink-2' : 'hover:text-ink'} ${HOVER_TRANSITION} ${FOCUS_RING}`}
+                className={`tap-area flex items-center gap-1 rounded-xs coarse:h-8 ${active ? 'text-ink hover:text-ink-2' : 'hover:text-ink'} ${HOVER_TRANSITION} ${FOCUS_RING}`}
               >
                 {column.label}
                 {active && <Icon name="chevron" size={11} className={sort.dir === 'desc' ? 'rotate-180' : ''} />}
@@ -85,7 +85,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
                 onClick={() => onOpen(node.id)}
                 title={node.url}
                 className="block w-full scroll-mt-9 truncate text-left font-medium leading-10 outline-none after:absolute after:inset-0
-                  after:content-[''] coarse:scroll-mt-11"
+                  coarse:scroll-mt-11"
               >
                 {path}
               </button>

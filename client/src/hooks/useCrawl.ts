@@ -68,10 +68,10 @@ export const useCrawl = (): UseCrawlReturn => {
     crawler.start(url);
   }, [teardown]);
 
-  const clearCrawl = useCallback(() => {
+  const clearCrawl = () => {
     teardown();
     useCrawlStore.getState().resetCrawl();
-  }, [teardown]);
+  };
 
   return { startCrawl, clearCrawl };
 };

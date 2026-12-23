@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { KrawlyLogo } from '../Brand/KrawlyLogo';
 import { KrawlyMark } from '../Brand/KrawlyMark';
@@ -9,9 +9,10 @@ import { CrawlActions } from './CrawlActions';
 import { useCopy } from '../../hooks/useCopy';
 import { useCrawlHosts } from '../../hooks/useCrawlHosts';
 import { useStatusLine } from '../../hooks/useStatusLine';
-import { selectRootFailed, selectUrlSearch, useCrawlStore } from '../../store/crawlStore';
+import { selectNoMatches, selectRootFailed, selectUrlSearch, useCrawlStore } from '../../store/crawlStore';
 
 import { crawlAnnouncement, LIMIT_SENTENCE } from '../../engine/statusText';
+import { noMatchCopy } from './emptyCopy';
 import { VIEW_OPTIONS } from './options';
 
 interface TopBarProps {
@@ -24,9 +25,9 @@ const COPY_RESULTS = { copied: 'Link copied', failed: 'Couldn’t copy the link'
 const ANNOUNCE_DELAY_MS = 100;
 
 /**
- * The app's top bar: logo, site, a plain status sentence, the Graph/Report switch, and the crawl's actions. On
- * phones the actions fold into a menu, the view switch moves to the row below, and a copied share link is
- * confirmed in place of the status sentence. A silk loading line runs along the bottom while a crawl is running.
+ * The app's top bar: logo, site, a plain status sentence, the Graph/Report switch, the crawl's actions, and a loading
+ * line while a crawl runs. On phones the actions fold into a menu, the view switch moves to the row below, and a copied
+ * share link is confirmed in place of the status sentence.
  * @param props - Home handler
  * @returns App header
  */
@@ -36,6 +37,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
   const setView = useCrawlStore((s) => s.setView);
   const rootFailed = useCrawlStore(selectRootFailed);
   const limitReached = useCrawlStore((s) => s.limitReached);
+  const noMatchTitle = useCrawlStore((s) => (selectNoMatches(s) && !selectRootFailed(s) ? noMatchCopy(s.filter).title : ''));
   const { host } = useCrawlHosts();
   const statusLine = useStatusLine();
   const { copy, state: copyState } = useCopy();
@@ -47,10 +49,10 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
   }, []);
 
   // Shared links rerun the crawl, so they carry the start URL plus the current view and filters.
-  const handleShare = useCallback(() => {
+  const handleShare = () => {
     const search = selectUrlSearch(useCrawlStore.getState());
-    if (search) copy(`${window.location.origin}${window.location.pathname}?${search}`);
-  }, [copy]);
+    copy(`${window.location.origin}${window.location.pathname}?${search}`);
+  };
 
   const copyResult = copyState === 'idle' ? null : COPY_RESULTS[copyState];
   const announcement = crawlAnnouncement(status, host, statusLine);
@@ -64,17 +66,17 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
             type="button"
             onClick={onHome}
             aria-label="Back to the Krawly home page"
-            className={`flex flex-none items-center rounded-sm text-ink hover:text-ink-2 max-sm:-ml-[11px] max-sm:h-11 max-sm:w-11
-              max-sm:justify-center sm:-ml-0.5 coarse:h-9 sm:max-safe-md:coarse:-ml-[9px] sm:max-safe-md:coarse:-mr-[7px]
-              sm:max-safe-md:coarse:w-9 sm:max-safe-md:coarse:justify-center ${HOVER_TRANSITION} ${FOCUS_RING}`}
+            className={`tap-area flex flex-none items-center rounded-xs text-ink hover:text-ink-2 max-sm:-ml-[11px] max-sm:h-11 max-sm:w-11
+              max-sm:justify-center sm:-ml-0.5 sm:coarse:h-9 sm:@max-safe-md:coarse:-ml-[9px] sm:@max-safe-md:coarse:-mr-[7px]
+              sm:@max-safe-md:coarse:w-9 sm:@max-safe-md:coarse:justify-center ${HOVER_TRANSITION} ${FOCUS_RING}`}
           >
             {/* From `sm` up on touch screens the mark's button is 36px wide, its margins keeping the mark in place. */}
-            <KrawlyMark size={22} className="safe-md:hidden" />
-            <KrawlyLogo size="sm" className="max-safe-md:hidden" />
+            <KrawlyMark size={22} className="@safe-md:hidden" />
+            <KrawlyLogo size="sm" className="@max-safe-md:hidden" />
           </button>
           <span aria-hidden="true" className={`${DIVIDER} max-sm:hidden`} />
           {/* The host gives way first when space runs out, so the status sentence stays readable. */}
-          <div className="flex min-w-0 flex-col safe-md:flex-row safe-md:items-baseline safe-md:gap-3.5">
+          <div className="flex min-w-0 flex-col overflow-hidden @safe-md:flex-row @safe-md:items-baseline @safe-md:gap-3.5">
             <h1 className="truncate text-sm font-semibold tracking-[-0.01em] sm:text-[13px]">{host}</h1>
             <span className={`shrink-0 truncate text-xs tabular-nums text-ink-3 sm:text-[12.5px] ${copyResult ? 'max-sm:hidden' : ''}`}>
               {statusLine}
@@ -83,13 +85,16 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
               <span className={`text-xs sm:hidden ${copyState === 'failed' ? 'text-broken' : 'text-ink-3'}`}>{copyResult}</span>
             )}
           </div>
-          {/* Announce the crawl's state once per change rather than on every page count, plus reaching the page limit
-              and how a copy went. */}
+          {/* Announce the crawl's state once per change rather than on every page count, plus reaching the page limit,
+              how a copy went, and filters that match nothing. */}
           <span role="status" className="sr-only">
             {announcing ? crawlState : ''}
           </span>
           <span role="status" className="sr-only">
             {copyResult ?? ''}
+          </span>
+          <span role="status" className="sr-only">
+            {noMatchTitle}
           </span>
         </div>
 
@@ -108,7 +113,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
       <span
         aria-hidden="true"
         className={`loader-sweep absolute inset-x-0 -bottom-px h-0.5 transition-opacity duration-700 ease-quart
-          ${status === 'crawling' ? 'opacity-[0.85]' : 'opacity-0 [animation-play-state:paused]'}`}
+          ${status === 'crawling' ? 'opacity-85' : 'opacity-0 [animation-play-state:paused]'}`}
       />
     </header>
   );

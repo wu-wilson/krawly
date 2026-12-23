@@ -1,5 +1,5 @@
 import { CRAWL_LIMITS, followsLinks, isHtml, isSlow } from './limits';
-import { hostOf } from './urlUtils';
+import { hostOf, readableUrl } from './urlUtils';
 
 import type { CrawlNode, CrawlStatus, ResourceType } from './types';
 
@@ -70,6 +70,7 @@ const REASONS: Record<number, string> = {
   524: 'A Timeout Occurred',
   525: 'SSL Handshake Failed',
   526: 'Invalid SSL Certificate',
+  999: 'Request Denied', // How LinkedIn turns crawlers away
 };
 
 /**
@@ -122,6 +123,9 @@ export const describeFailure = (error: string | null): FailureCopy => {
   if (message.includes('could not be resolved')) {
     return { reason: 'Unknown host', explanation: 'This address doesn’t exist, so Krawly couldn’t reach it.' };
   }
+  if (message.includes('certificate')) {
+    return { reason: 'Invalid certificate', explanation: 'The site’s security certificate isn’t valid, so Krawly didn’t connect.' };
+  }
   if (message.includes('blocked range')) {
     return { reason: 'Private address', explanation: 'Krawly only checks public sites, so it didn’t connect to this private address.' };
   }
@@ -160,11 +164,11 @@ export const describeFailure = (error: string | null): FailureCopy => {
 
 /**
  * Get the tone for an HTTP status code.
- * @param code - Status code, 0 when there was no response
- * @returns Broken for failures and 4xx/5xx, redirect for 3xx, ok otherwise
+ * @param code - HTTP status code
+ * @returns Broken for 4xx and 5xx, redirect for 3xx, ok otherwise
  */
 export const toneForCode = (code: number): StatusTone => {
-  if (code === 0 || code >= 400) return 'broken';
+  if (code >= 400) return 'broken';
   if (code >= 300) return 'redirect';
   return 'ok';
 };
@@ -187,8 +191,7 @@ export const describeStatus = (node: CrawlNode): StatusDescription => {
     return { code: null, reason: describeFailure(node.error).reason, tone: 'broken' };
   }
   if (node.status === 'redirect') {
-    const first = node.redirects[0]?.status;
-    const code = first || node.httpStatus;
+    const code = node.redirects[0]?.status ?? node.httpStatus;
     return { code, reason: reasonPhrase(code), tone: 'redirect' };
   }
   return { code: node.httpStatus, reason: reasonPhrase(node.httpStatus), tone: toneForCode(node.httpStatus) };
@@ -332,7 +335,9 @@ export const mapLabel = (path: string): string => {
   const segments = path.split('/').filter(Boolean);
   // A path with nothing before its last segment is trimmed as is, rather than marked as shortened.
   const short = segments.length > 1 ? `…/${segments[segments.length - 1]}` : path;
-  return short.length <= MAX_LABEL_CHARS ? short : `${short.slice(0, MAX_LABEL_CHARS - 1)}…`;
+  // Cut between whole characters, since one such as an emoji takes two code units.
+  const chars = Array.from(short);
+  return chars.length <= MAX_LABEL_CHARS ? short : `${chars.slice(0, MAX_LABEL_CHARS - 1).join('')}…`;
 };
 
 /**
@@ -345,7 +350,7 @@ export const mapLabel = (path: string): string => {
 export const displayPath = (url: string, scopeHost: string): string => {
   try {
     const parsed = new URL(url);
-    const path = `${parsed.pathname}${parsed.search}`;
+    const path = readableUrl(`${parsed.pathname}${parsed.search}`);
     if (parsed.hostname !== scopeHost) return `${parsed.hostname}${path === '/' ? '' : path}`;
     return path === '/' ? parsed.hostname : path;
   } catch {

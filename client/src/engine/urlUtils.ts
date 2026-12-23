@@ -19,7 +19,9 @@ export const normalizeUrl = (url: string): string => {
   const params = [...parsed.searchParams]
     .filter(([key]) => !TRACKING_PARAMS.has(key))
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  parsed.search = new URLSearchParams(params).toString();
+  const search = new URLSearchParams(params).toString();
+  // Bytes that aren't UTF-8 all read as the same replacement character, so a query with any is left as written.
+  if (!search.includes('%EF%BF%BD')) parsed.search = search;
 
   if (parsed.pathname.length > 1 && parsed.pathname.endsWith('/')) {
     parsed.pathname = parsed.pathname.slice(0, -1);
@@ -39,7 +41,8 @@ export const toCrawlUrl = (raw: string): string | null => {
   const url = HTTP_SCHEME.test(trimmed) ? trimmed : `https://${trimmed}`;
   try {
     const { hostname, username, password } = new URL(url);
-    if (username || password) return null;
+    // Chrome escapes a space in a host, as in "my site.com", where other browsers refuse the address.
+    if (username || password || hostname.includes('%')) return null;
     return hostname.includes('.') && !hostname.startsWith('.') && !hostname.endsWith('.') ? url : null;
   } catch {
     return null;
@@ -69,3 +72,18 @@ export const isSameHost = (url: string, baseUrl: string): boolean => {
   const host = hostOf(url);
   return host !== '' && host === hostOf(baseUrl);
 };
+
+/**
+ * Write a URL as browsers show it, with percent-encoded letters outside ASCII decoded, so `/caf%C3%A9` reads `/café`.
+ * Other escapes stay as written, including invisible characters and bytes that aren't UTF-8.
+ * @param url - URL, or part of one
+ * @returns Readable URL
+ */
+export const readableUrl = (url: string): string =>
+  url.replace(/(?:%[89a-f][0-9a-f])+/gi, (escaped) => {
+    try {
+      return decodeURIComponent(escaped).replace(/[\p{C}\p{Z}]/gu, encodeURIComponent);
+    } catch {
+      return escaped;
+    }
+  });

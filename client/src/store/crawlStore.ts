@@ -1,6 +1,7 @@
 import { create } from 'zustand';
+import { shallow } from 'zustand/shallow';
 
-import { DEFAULT_FILTER, EMPTY_STATS, computeStats } from './filters';
+import { DEFAULT_FILTER, EMPTY_STATS, computeStats, filterNodes } from './filters';
 
 import { URL_PARAMS, readUrlState } from '../utils/urlState';
 
@@ -22,7 +23,7 @@ interface CrawlState {
   /** Every node found, by id */
   nodes: Map<string, CrawlNode>;
   edges: CrawlEdge[];
-  /** Counts for the current nodes, refreshed with every flush */
+  /** Counts for the current nodes; the same object until a count changes */
   stats: CrawlStats;
   /** The page whose details are open */
   selectedNodeId: string | null;
@@ -91,6 +92,14 @@ export const selectRootFailed = (state: CrawlStore): boolean =>
   state.status === 'complete' && selectRoot(state)?.status === 'broken';
 
 /**
+ * Select whether pages have been found but none of them pass the filters.
+ * @param state - Store state
+ * @returns True when the filters leave nothing to show
+ */
+export const selectNoMatches = (state: CrawlStore): boolean =>
+  state.nodes.size > 0 && filterNodes(state.nodes, state.filter).length === 0;
+
+/**
  * Select the query string that reopens the crawl as it's shown: its start URL, plus the view and filters that
  * differ from the defaults.
  * @param state - Store state
@@ -150,7 +159,9 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
       const patch: Partial<Pick<CrawlStore, 'nodes' | 'edges' | 'stats'>> = {};
       if (dirtyNodes) {
         patch.nodes = new Map(state.nodes);
-        patch.stats = computeStats(patch.nodes);
+        // Most flushes leave the counts alone, so whatever shows them shouldn't re-render.
+        const stats = computeStats(patch.nodes);
+        if (!shallow(stats, state.stats)) patch.stats = stats;
         dirtyNodes = false;
       }
       if (dirtyEdges) {
@@ -237,7 +248,7 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
       // Keep the target's inbound list in step with its edges.
       const nodes = get().nodes;
       const target = nodes.get(edge.target);
-      if (target && !target.inbound.includes(edge.source)) {
+      if (target) {
         nodes.set(edge.target, { ...target, inbound: [...target.inbound, edge.source] });
         dirtyNodes = true;
       }

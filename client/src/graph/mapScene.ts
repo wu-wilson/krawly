@@ -2,7 +2,6 @@ import { bowedLink, pointOnCubic } from '../render/cubic';
 import { labelPlacement, startLabelPlacement } from '../render/labels';
 import {
   MOTION,
-  NODE_R,
   clamp01,
   easeInOutQuad,
   easeOutCubic,
@@ -39,13 +38,11 @@ interface Ease {
   start: number;
 }
 
-/**
- * How the selection, filters, and pointer show on a node, each eased: its opacity, hover label, accent trail,
- * selection ring, and section label.
- */
-type FocusChannel = 'dim' | 'hover' | 'trail' | 'ring' | 'section';
+// How the selection, filters, and pointer show on a node, each eased: its opacity, hover label, accent trail,
+// selection ring, and section label.
+const FOCUS_CHANNELS = ['dim', 'hover', 'trail', 'ring', 'section'] as const;
 
-const FOCUS_CHANNELS: readonly FocusChannel[] = ['dim', 'hover', 'trail', 'ring', 'section'];
+type FocusChannel = (typeof FOCUS_CHANNELS)[number];
 
 interface NodeMotion {
   node: CrawlNode;
@@ -217,7 +214,7 @@ export const createMapScene = (): MapScene => {
   const frame = (now: number, focus: SceneFocus): GraphFrame => {
     const trail = new Set<string>();
     let cursor = focus.selectedId;
-    while (cursor && motions.has(cursor) && !trail.has(cursor)) {
+    while (cursor && motions.has(cursor)) {
       trail.add(cursor);
       cursor = motions.get(cursor)?.node.parentId ?? null;
     }
@@ -230,7 +227,9 @@ export const createMapScene = (): MapScene => {
     const ripples: FrameRipple[] = [];
     const labels: FrameLabel[] = [];
     const selectionRings: FrameRing[] = [];
-    let startRing: GraphFrame['startRing'] = null;
+    let startRing: FrameRing | null = null;
+    // Pages keep sliding under the labels while a crawl runs, so labels only give way to them once it ends.
+    const crawling = Array.from(motions.values()).some((m) => isUnresolved(m.node.status));
 
     for (const m of motions.values()) {
       if (now < m.appearAt) continue;
@@ -283,6 +282,7 @@ export const createMapScene = (): MapScene => {
           emphasis: true,
           hovered: node.id === focus.hoveredId,
           alpha: labelAlpha * Math.max(alpha, hover),
+          overPageAlpha: labelAlpha * Math.max(crawling ? alpha : 0, hover),
         });
       } else {
         const sectionAlpha = labelAlpha * alpha * easedValue(m.focus.section, now);
@@ -292,12 +292,13 @@ export const createMapScene = (): MapScene => {
             text: focus.labelFor(node),
             hovered: node.id === focus.hoveredId,
             alpha: Math.max(sectionAlpha, hover),
+            overPageAlpha: Math.max(crawling ? sectionAlpha : 0, hover),
           });
         }
       }
 
       const ring = easedValue(m.focus.ring, now);
-      if (ring > 0) selectionRings.push({ x: at.x, y: at.y, r: NODE_R, alpha: ring });
+      if (ring > 0) selectionRings.push({ x: at.x, y: at.y, alpha: ring });
     }
 
     return { edges, nodes, pulses, ripples, labels, startRing, selectionRings, grid: true, labelSize: focus.labelSize, alpha: 1 };

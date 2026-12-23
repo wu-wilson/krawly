@@ -32,8 +32,8 @@
 
 #### Client
 
-- React 18 (TS)
-- Tailwind CSS v3
+- React 19 (TS)
+- Tailwind CSS v4
 - HTML5 Canvas
 - Zustand
 
@@ -58,11 +58,11 @@ cd krawly
 
 The script installs dependencies on first run, then starts the proxy server on port `3001` and the client on `http://localhost:5173`.
 
-> Requires Node.js 18.17+ and npm 9+.
+> Requires Node.js 26.
 
 ## ☁️ Deployment
 
-Deployed on [Railway](https://railway.app). The client ships as a static build. The proxy server runs as a separate service. DNS via [Cloudflare](https://www.cloudflare.com).
+Deployed on [Railway](https://railway.app). The client ships as a static build. The proxy server runs as a separate service. Both are defined in `.railway/railway.ts`. DNS via [Cloudflare](https://www.cloudflare.com).
 
 ## ⚙️ Configuration
 
@@ -84,6 +84,6 @@ All variables ship with working defaults — `./launch.sh` runs on a fresh clone
 | `PORT`                  | `3001`    | Port the proxy listens on. Railway auto-injects this, so it's rarely set manually in production. If you change it locally, set the client's `VITE_PROXY_URL` to match. |
 | `REQUEST_TIMEOUT_MS`    | `10000`   | Timeout for one proxied request, across every redirect hop, in milliseconds. The client mirrors this in `engine/limits.ts`; keep the two in sync.                      |
 | `MAX_BODY_SIZE_BYTES`   | `2097152` | Max response body size accepted from a target site, in bytes (2 MB). Larger responses are truncated.                                                                   |
-| `RATE_LIMIT_PER_MINUTE` | `1000`    | Max requests per IP per minute, counting an IPv6 client by its /56. Excess requests receive a `429`.                                                                                                       |
-| `MAX_IN_FLIGHT_PER_IP`  | `24`      | Max proxy requests one IP can have open at once, counting an IPv6 client by its /56. Requests past it receive a `429`.                                                                                     |
+| `RATE_LIMIT_PER_MINUTE` | `1000`    | Max requests per IP per minute, counting an IPv6 client by its /56. Excess requests receive a `429`.                                                                   |
+| `MAX_IN_FLIGHT_PER_IP`  | `24`      | Max proxy requests one IP can have open at once, counting an IPv6 client by its /56. Requests past it receive a `429`.                                                 |
 | `ALLOWED_ORIGINS`       | `*`       | Comma-separated list of allowed CORS origins. Set to `https://krawly.dev` in production (`www.krawly.dev` forwards to the apex).                                       |

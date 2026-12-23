@@ -10,8 +10,8 @@ interface MapGestureCallbacks {
   getView: () => ViewTransform;
   /** The visitor moved the view directly */
   moveView: (view: ViewTransform) => void;
-  /** A press started, so any coasting should stop */
-  onPress: () => void;
+  /** A press started, so any coasting should stop; returns whether it caught the map still moving */
+  onPress: () => boolean;
   /** A drag was released while moving, at this velocity in px per ms */
   onFling: (vx: number, vy: number) => void;
   /** A tap or click at a screen point, with the kind of pointer that made it */
@@ -66,7 +66,7 @@ const PINCH_WHEEL_OVERLAP_MS = 100;
  * @returns Pointer handlers for the canvas
  */
 export const useMapGestures = (
-  canvasRef: React.RefObject<HTMLCanvasElement>,
+  canvasRef: React.RefObject<HTMLCanvasElement | null>,
   callbacks: MapGestureCallbacks,
 ): MapGestureHandlers => {
   const callbacksRef = useRef(callbacks);
@@ -133,6 +133,12 @@ export const useMapGestures = (
     };
   }, [canvasRef]);
 
+  // From here the map moves under the pointer, so nothing reads as hovered until the mouse moves on its own.
+  const startDrag = () => {
+    gestureRef.current.dragging = true;
+    callbacksRef.current.onHover(null);
+  };
+
   const startPinch = (canvas: HTMLCanvasElement) => {
     const gesture = gestureRef.current;
     const [a, b] = Array.from(gesture.pointers.values());
@@ -168,12 +174,14 @@ export const useMapGestures = (
       gesture.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       gesture.velocity = { x: 0, y: 0 };
       gesture.lastMove = e.timeStamp;
-      callbacksRef.current.onPress();
+      const caught = callbacksRef.current.onPress();
       if (gesture.pointers.size === 1) {
         gesture.start = { x: e.clientX, y: e.clientY };
         gesture.anchor = gesture.start;
         gesture.dragging = false;
         gesture.pinched = false;
+        // Catching a coasting map takes hold of it, rather than tapping whatever is under the finger.
+        if (caught) startDrag();
       } else if (gesture.pointers.size === 2) {
         startPinch(e.currentTarget);
       }
@@ -203,9 +211,7 @@ export const useMapGestures = (
 
       if (!gesture.dragging) {
         if (Math.hypot(e.clientX - gesture.start.x, e.clientY - gesture.start.y) < TAP_SLOP) return;
-        // From here the map moves under the pointer, so nothing reads as hovered until the mouse moves on its own.
-        gesture.dragging = true;
-        callbacksRef.current.onHover(null);
+        startDrag();
       }
       const dx = e.clientX - gesture.anchor.x;
       const dy = e.clientY - gesture.anchor.y;

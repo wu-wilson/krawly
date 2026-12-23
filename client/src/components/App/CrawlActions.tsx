@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 import { Button } from '../UI/Button';
 import { Menu } from '../UI/Menu';
@@ -35,18 +35,6 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onShare, copyState }
   const groupRef = useRef<HTMLDivElement>(null);
   const shareRef = useRef<HTMLButtonElement>(null);
   const refocusRef = useRef(false);
-
-  // Exports follow the filters, and the JSON keeps only the edges between exported pages.
-  const handleCsv = useCallback(() => {
-    const { nodes, filter } = useCrawlStore.getState();
-    exportCsv(filterNodes(nodes, filter));
-  }, []);
-
-  const handleJson = useCallback(() => {
-    const { nodes, edges, filter } = useCrawlStore.getState();
-    const shown = filterNodes(nodes, filter);
-    exportJson(shown, filterEdges(edges, new Set(shown.map((node) => node.id))));
-  }, []);
 
   const running = status === 'crawling';
   const paused = status === 'paused';
@@ -112,4 +100,17 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onShare, copyState }
       )}
     </>
   );
+};
+
+/** Download the pages that pass the filters as CSV. */
+const handleCsv = (): void => {
+  const { nodes, filter } = useCrawlStore.getState();
+  exportCsv(filterNodes(nodes, filter));
+};
+
+/** Download the pages that pass the filters as JSON, with only the edges between them. */
+const handleJson = (): void => {
+  const { nodes, edges, filter } = useCrawlStore.getState();
+  const shown = filterNodes(nodes, filter);
+  exportJson(shown, filterEdges(edges, new Set(shown.map((node) => node.id))));
 };

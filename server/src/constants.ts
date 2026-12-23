@@ -1,3 +1,8 @@
+import dotenv from 'dotenv';
+
+// Loads `server/.env`, if there is one, before anything below reads it.
+dotenv.config({ quiet: true });
+
 /**
  * Read a positive integer from the environment.
  * @param name - Variable name
@@ -24,6 +29,9 @@ export const RATE_LIMIT_PER_MINUTE = intFromEnv('RATE_LIMIT_PER_MINUTE', 1000);
 
 /** Proxy requests one IP may have open at once; a crawl keeps 6 in flight, so this leaves room for a few at a time */
 export const MAX_IN_FLIGHT_PER_IP = intFromEnv('MAX_IN_FLIGHT_PER_IP', 24);
+
+/** Origins CORS allows, from a comma-separated list; any origin when unset */
+export const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '*').split(',').map((origin) => origin.trim());
 
 /** Prefix an IPv6 client is counted by, since a provider hands each customer a block of addresses to rotate through */
 export const IPV6_SUBNET = 56;

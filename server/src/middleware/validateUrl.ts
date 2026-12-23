@@ -1,9 +1,11 @@
 import type { Request, Response, NextFunction } from 'express';
 
-/** Values `validateUrl` hands to the proxy handler */
+/** Values the proxy routes keep on `res.locals` */
 export interface ProxyLocals {
-  /** The validated `url` query parameter */
-  targetUrl: string;
+  /** The `url` query parameter, parsed */
+  targetUrl: URL;
+  /** What the target answered, for the log: its status, or why there was none */
+  outcome?: number | string;
 }
 
 /**
@@ -20,10 +22,8 @@ export const validateUrl = (req: Request, res: Response<unknown, ProxyLocals>, n
     return;
   }
 
-  let parsed: URL;
-  try {
-    parsed = new URL(targetUrl);
-  } catch {
+  const parsed = URL.parse(targetUrl);
+  if (!parsed) {
     res.status(400).json({ error: 'Invalid URL provided' });
     return;
   }
@@ -33,6 +33,6 @@ export const validateUrl = (req: Request, res: Response<unknown, ProxyLocals>, n
     return;
   }
 
-  res.locals.targetUrl = targetUrl;
+  res.locals.targetUrl = parsed;
   next();
 };

@@ -32,45 +32,32 @@ const isBlockedIp = (ip: string): boolean => {
 };
 
 /**
- * Validate a URL before any network I/O: http(s) only, no credentials, and IP literals must be public. Hostnames are checked
- * later, at connect time, by `guardedLookup`. Throws `BlockedUrlError` when the URL is invalid or targets a
- * blocked address.
- * @param rawUrl - URL to validate
- * @returns The parsed URL
+ * Throw a `BlockedUrlError` before any network I/O when a URL carries credentials or names a non-public IP. Hostnames are
+ * checked later, at connect time, by `guardedLookup`.
+ * @param url - URL about to be requested
  */
-export const assertSafeUrl = (rawUrl: string): URL => {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    throw new BlockedUrlError('Invalid URL');
-  }
-
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new BlockedUrlError('Only http and https are allowed');
-  }
-
+export const assertSafeUrl = (url: URL): void => {
   // Fetch refuses credentials in a URL, and its error would echo them back.
-  if (parsed.username || parsed.password) throw new BlockedUrlError('Credentials in URLs are not allowed');
+  if (url.username || url.password) throw new BlockedUrlError('Credentials in URLs are not allowed');
 
   // `URL.hostname` keeps the brackets around IPv6 literals.
-  const hostname = parsed.hostname.replace(/^\[|\]$/g, '');
+  const hostname = url.hostname.replace(/^\[|\]$/g, '');
   if (isIP(hostname) && isBlockedIp(hostname)) {
     throw new BlockedUrlError('Target address is in a blocked range');
   }
-
-  return parsed;
 };
 
 /**
- * Resolve a hostname for an outbound socket, rejecting non-public addresses. Running at connect time means the
- * address checked is the address dialed, so a hostname can't pass validation and then re-resolve somewhere private.
- * Every resolved address must pass, since the socket may try any of them.
+ * Resolve a hostname for an outbound socket, refusing it when any of its addresses isn't public, since the socket may try
+ * them all. Running at connect time means the address checked is the address dialed, so a hostname can't pass validation
+ * and then re-resolve somewhere private.
  * @param hostname - Host to resolve
  * @param options - Lookup options from the socket
  * @param callback - Receives the address(es), or the reason the host was refused
  */
 export const guardedLookup: LookupFunction = (hostname, options, callback) => {
+  // A lookup holds a pool thread until it answers. The npm scripts raise UV_THREADPOOL_SIZE because Node's default of 4
+  // lets only two run at once, so a couple of dead hosts would hold up every other site until it timed out.
   lookup(hostname, { ...options, all: true }, (err, addresses) => {
     if (err) {
       callback(err, '');

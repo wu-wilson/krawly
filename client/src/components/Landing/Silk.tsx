@@ -61,7 +61,7 @@ interface SilkHalfProps {
   /** Which corner of the window this half grows from */
   half: 'upper' | 'lower';
   /** Refs for the main and back bundle paths, so the sway can update them without re-rendering */
-  pathRefs: [React.RefObject<SVGPathElement>, React.RefObject<SVGPathElement>];
+  pathRefs: [React.RefObject<SVGPathElement | null>, React.RefObject<SVGPathElement | null>];
   /** Paths for the first paint */
   initial: SilkPaths;
 }
@@ -80,14 +80,14 @@ const SilkHalf: React.FC<SilkHalfProps> = ({ half, pathRefs, initial }) => {
       viewBox={upper ? '-1140 -340 1460 740' : '-320 -400 1460 740'}
       width="1460"
       height="740"
-      className={`absolute z-[-1] ${upper ? 'silk-upper -right-[320px] -top-[340px]' : 'silk-lower -bottom-[340px] -left-[320px]'}`}
+      className={`absolute -z-1 ${upper ? 'silk-upper -right-[320px] -top-[340px]' : 'silk-lower -bottom-[340px] -left-[320px]'}`}
     >
       <defs>
         <linearGradient id={`${id}-color`} gradientUnits="userSpaceOnUse" x1={upper ? -760 : 760} y1="0" x2={upper ? 120 : -120} y2="0">
-          <stop offset="0" stopColor="rgb(var(--silk-1))" />
-          <stop offset="0.38" stopColor="rgb(var(--silk-2))" />
-          <stop offset="0.7" stopColor="rgb(var(--silk-3))" />
-          <stop offset="1" stopColor="rgb(var(--silk-4))" />
+          <stop offset="0" stopColor="var(--silk-1)" />
+          <stop offset="0.38" stopColor="var(--silk-2)" />
+          <stop offset="0.7" stopColor="var(--silk-3)" />
+          <stop offset="1" stopColor="var(--silk-4)" />
         </linearGradient>
         {/* Fades the threads out over the 240px past the window's edge. */}
         <linearGradient id={`${id}-fade`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={upper ? 240 : -240} y2="0">

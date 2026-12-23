@@ -35,9 +35,9 @@ const toPath = (threads: Cubic[], k: number, dx: number): string =>
     .join('');
 
 /**
- * Compute the silk threads at a moment in their sway. The upper half fans out from behind the demo window's
- * top-right corner. The lower half is the same bundle turned 180 degrees and slid 120px left, so its deep curve
- * sits in the margin beside the spec list.
+ * Compute the silk threads at a moment in their sway. The upper half fans out from behind the demo window's top-right
+ * corner, and the lower half is the same bundle turned 180 degrees and slid 120px left, so its deep curve sits in the
+ * margin beside the spec list.
  * @param seconds - Time into the sway
  * @returns Path data for each bundle, in each half's own coordinates
  */

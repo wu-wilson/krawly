@@ -46,10 +46,11 @@ const classifyLinkRel = (rel: string, as: string): ResourceType | null => {
  * @returns Candidate URLs in order
  */
 const srcsetUrls = (srcset: string): string[] =>
-  Array.from(srcset.matchAll(/[\s,]*([^\s,]\S*?)(?:,+(?=\s|$)|\s[^,]*|$)/g), (match) => match[1]);
+  // This runs in linear time, so a page with a huge run of commas or spaces can't freeze the tab.
+  Array.from(srcset.matchAll(/([^\s,](?:\S*[^\s,])?)(?:\s[^,]*)?/g), (match) => match[1]);
 
 /**
- * Extract every http(s) URL an HTML document links to or loads, once each.
+ * Extract the http(s) URLs an HTML document links to or loads, once each.
  * @param html - Raw HTML string
  * @param baseUrl - URL the document was served from, for resolving relative links
  * @returns Links grouped by element type (anchors first), in document order within each group, deduplicated by normalized URL
@@ -91,7 +92,7 @@ export const parseLinks = (html: string, baseUrl: string): ParsedLink[] => {
     links.push({ href, id, element, resourceType });
   };
 
-  doc.querySelectorAll('a[href]').forEach((el) => add(el.getAttribute('href'), 'a', 'page'));
+  doc.querySelectorAll('a[href], area[href]').forEach((el) => add(el.getAttribute('href'), el.localName, 'page'));
   doc.querySelectorAll('script[src]').forEach((el) => add(el.getAttribute('src'), 'script', 'script'));
 
   doc.querySelectorAll('link[href]').forEach((el) => {

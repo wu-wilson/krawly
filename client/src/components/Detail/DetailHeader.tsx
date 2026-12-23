@@ -38,7 +38,8 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({ node, scopeHost, lay
     <div className={`border-b border-line ${sheet ? 'px-4 pb-3.5 pt-1.5' : 'px-5 py-[18px]'}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className={`break-all font-semibold tracking-[-0.01em] text-ink ${sheet ? 'text-[15px]' : 'text-[14.5px]'}`}>
+          {/* Long addresses stop at six lines, so the status below stays on screen. */}
+          <h2 title={node.url} className={`line-clamp-6 break-all font-semibold tracking-[-0.01em] text-ink ${sheet ? 'text-[15px]' : 'text-[14.5px]'}`}>
             {displayPath(node.url, scopeHost)}
           </h2>
           <p className={`mt-0.5 truncate text-ink-3 ${sheet ? 'text-[12.5px]' : 'text-xs'}`}>{hostOf(node.url)}</p>

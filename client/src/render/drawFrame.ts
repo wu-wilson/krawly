@@ -1,6 +1,6 @@
 import { MAP_COLORS } from './colors';
 import { cutCubic } from './cubic';
-import { START_RING_R } from './motion';
+import { NODE_R, START_RING_R } from './motion';
 
 import type { FrameLabel, FrameNode, GraphFrame, NodeGlyph, ViewTransform } from './frame';
 
@@ -24,8 +24,6 @@ let gridTile: { canvas: HTMLCanvasElement; size: number; radius: number } | null
  * @param ctx - 2D context of the target canvas
  * @param frame - What to draw
  * @param view - Map-to-screen transform in CSS pixels
- * @param width - Canvas width in CSS pixels
- * @param height - Canvas height in CSS pixels
  * @param dpr - Device pixel ratio the canvas backing store was sized for
  * @param uncovered - Size of the canvas left uncovered by the details, in CSS pixels; the start label stays inside it
  */
@@ -33,18 +31,15 @@ export const drawFrame = (
   ctx: CanvasRenderingContext2D,
   frame: GraphFrame,
   view: ViewTransform,
-  width: number,
-  height: number,
   dpr: number,
-  uncovered: { width: number; height: number } = { width, height },
+  uncovered: { width: number; height: number },
 ): void => {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, width * dpr, height * dpr);
-  if (frame.grid) drawGrid(ctx, view, width * dpr, height * dpr, dpr);
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  if (frame.grid) drawGrid(ctx, view, dpr);
   if (frame.alpha <= 0) return;
 
   ctx.setTransform(dpr * view.k, 0, 0, dpr * view.k, dpr * view.x, dpr * view.y);
-  ctx.lineCap = 'butt';
   ctx.lineJoin = 'miter';
 
   drawEdges(ctx, frame);
@@ -75,13 +70,13 @@ export const drawFrame = (
   for (const node of nodes) drawNode(ctx, node, frame.alpha);
 
   ctx.strokeStyle = MAP_COLORS.accent;
-  for (const { x, y, r, alpha } of frame.selectionRings) {
+  for (const { x, y, alpha } of frame.selectionRings) {
     ctx.globalAlpha = frame.alpha * alpha;
     ctx.lineWidth = 1.5;
-    strokeCircle(ctx, x, y, r + 5);
+    strokeCircle(ctx, x, y, NODE_R + 5);
     ctx.globalAlpha = frame.alpha * alpha * 0.22;
     ctx.lineWidth = 1;
-    strokeCircle(ctx, x, y, r + 11);
+    strokeCircle(ctx, x, y, NODE_R + 11);
   }
 
   const { k, x, y } = view;
@@ -94,11 +89,10 @@ export const drawFrame = (
  * in device pixels as one repeating pattern.
  * @param ctx - Canvas context, in device pixels
  * @param view - Map-to-screen transform in CSS pixels
- * @param width - Canvas width in device pixels
- * @param height - Canvas height in device pixels
  * @param dpr - Device pixel ratio
  */
-const drawGrid = (ctx: CanvasRenderingContext2D, view: ViewTransform, width: number, height: number, dpr: number): void => {
+const drawGrid = (ctx: CanvasRenderingContext2D, view: ViewTransform, dpr: number): void => {
+  const { width, height } = ctx.canvas;
   ctx.fillStyle = MAP_COLORS.canvas;
   ctx.fillRect(0, 0, width, height);
 
@@ -244,9 +238,11 @@ const inside = (inner: Box, outer: Box): boolean =>
  */
 const fitText = (ctx: CanvasRenderingContext2D, text: string, room: number): string => {
   if (ctx.measureText(text).width <= room) return text;
-  let end = text.length - 1;
-  while (end > 1 && ctx.measureText(`${text.slice(0, end)}…`).width > room) end--;
-  return `${text.slice(0, end)}…`;
+  // Cut between whole characters, since one such as an emoji takes two code units.
+  const chars = Array.from(text);
+  let end = chars.length - 1;
+  while (end > 1 && ctx.measureText(`${chars.slice(0, end).join('')}…`).width > room) end--;
+  return `${chars.slice(0, end).join('')}…`;
 };
 
 /**
@@ -258,7 +254,6 @@ const fitText = (ctx: CanvasRenderingContext2D, text: string, room: number): str
 const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: Box): void => {
   const size = frame.labelSize;
   ctx.lineJoin = 'round';
-  ctx.textBaseline = 'alphabetic';
   ctx.lineWidth = size * 0.36;
   // A hovered label draws first, then the start page's unless it's dimmed, then the rest, brightest first (ranked 0 to
   // 100). A label that would overlap one already drawn is left out, and the stable sort keeps equal ranks in order.
@@ -268,23 +263,33 @@ const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: B
     return Math.round(label.alpha * 100);
   };
   const ordered = [...frame.labels].sort((a, b) => rank(b) - rank(a));
+  const pages = frame.nodes.map(({ x, y, r }): Box => [x - r, y - r, x + r, y + r]);
   const placed: Box[] = [];
   for (const label of ordered) {
     if (label.alpha <= 0) continue;
     ctx.font = `${label.emphasis ? 600 : 500} ${size}px ${LABEL_FONT}`;
-    // The start page's label sits to its right, so it's cut short of the visible map's right edge.
-    const text = label.emphasis ? fitText(ctx, label.text, visible[2] - label.x - size * 0.6) : label.text;
+    const top = label.y - size * 0.75;
+    const bottom = label.y + size * 0.2;
+    let text = label.text;
+    if (label.emphasis) {
+      // The start page's label sits to its right, so it's cut short of the visible map's right edge, or of the first page
+      // in its way unless it may cover one.
+      const inWay = label.overPageAlpha ? [] : pages.filter((page) => overlaps(page, [label.x, top, visible[2], bottom]));
+      const end = Math.min(visible[2], ...inWay.map((page) => page[0]));
+      text = fitText(ctx, text, end - label.x - size * 0.6);
+    }
     const width = ctx.measureText(text).width;
     const left = label.anchor === 'end' ? label.x - width : label.x;
     // Roughly the label's ink; the halo pads it sideways.
-    const box: Box = [left - size * 0.2, label.y - size * 0.75, left + width + size * 0.2, label.y + size * 0.2];
+    const box: Box = [left - size * 0.2, top, left + width + size * 0.2, bottom];
     // The start page's label draws whole or not at all, so one the view has pushed past an edge is left out.
     if (label.emphasis && !inside(box, visible)) continue;
-    if (placed.some((p) => overlaps(box, p))) continue;
+    // A label over a page would hide it, so there it shows only as much as `overPageAlpha` allows.
+    const alpha = pages.some((page) => overlaps(box, page)) ? (label.overPageAlpha ?? 0) : label.alpha;
+    if (alpha <= 0 || placed.some((p) => overlaps(box, p))) continue;
     placed.push(box);
 
-    // Canvas ignores an alpha above 1 and keeps the previous one, so the product is capped.
-    ctx.globalAlpha = Math.min(1, frame.alpha * label.alpha);
+    ctx.globalAlpha = frame.alpha * alpha;
     ctx.textAlign = label.anchor === 'end' ? 'right' : 'left';
     ctx.strokeStyle = MAP_COLORS.canvas;
     ctx.strokeText(text, label.x, label.y);
@@ -293,17 +298,16 @@ const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: B
   }
 };
 
-// Circle primitives for the glyphs. A ringed node is a white disc with a colored stroke. Radii are floored at 0, since
-// arc() throws on a negative one.
+// Circle primitives for the glyphs. A ringed node is a white disc with a colored stroke.
 const fillCircle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void => {
   ctx.beginPath();
-  ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2);
+  ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.fill();
 };
 
 const strokeCircle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void => {
   ctx.beginPath();
-  ctx.arc(x, y, Math.max(0, r), 0, Math.PI * 2);
+  ctx.arc(x, y, r, 0, Math.PI * 2);
   ctx.stroke();
 };
 

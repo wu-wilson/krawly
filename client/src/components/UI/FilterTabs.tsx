@@ -30,7 +30,7 @@ interface FilterTabsProps<T extends string> {
 }
 
 /**
- * Text tabs with counts. The active tab is set in ink and the rest stay muted. There's no underline or pill.
+ * Text tabs with counts, the active one set in ink and the rest muted.
  * @param props - Tabs, current value, and change handler
  * @returns Row of filter tabs
  */
@@ -50,7 +50,7 @@ export const FilterTabs = <T extends string>({
           type="button"
           aria-pressed={active}
           onClick={() => onChange?.(tab.value)}
-          className={`flex items-baseline gap-1.5 whitespace-nowrap rounded-sm font-medium ${HOVER_TRANSITION} ${FOCUS_RING}
+          className={`flex items-baseline gap-1.5 whitespace-nowrap rounded-xs font-medium ${HOVER_TRANSITION} ${FOCUS_RING}
             ${size === 'md' ? 'text-[12.5px] coarse:py-1.5' : 'text-xs'} ${active ? 'text-ink' : 'text-ink-3 hover:text-ink'} ${tab.className ?? ''}`}
         >
           {tab.label}

@@ -40,12 +40,12 @@ export const exportCsv = (nodes: CrawlNode[]): void => {
     return [
       escapeCsvValue(node.url),
       node.status,
-      String(status.code ?? ''),
+      status.code ?? '',
       escapeCsvValue(status.reason),
-      String(responseMs(node) ?? ''),
+      responseMs(node) ?? '',
       node.resourceType,
-      String(node.depth),
-      String(node.outbound.length),
+      node.depth,
+      node.outbound.length,
       escapeCsvValue(node.redirects.map((hop) => `${hop.status} ${hop.url}`).join(' | ')),
       escapeCsvValue(node.error ?? ''),
     ];

@@ -32,9 +32,7 @@ const COPY_LABELS = { idle: 'Copy URL', copied: 'Copied', failed: 'Couldn’t co
 
 /**
  * Everything Krawly knows about one page: its status and what it means, where it sits, how to reach it from the
- * start page, what links to it, and the raw response. Everything but the actions scrolls, so a short screen keeps
- * them in reach. The sheet, and any touch screen, gets 44px buttons and 32px path-trail rows. Memoized, so dragging the sheet doesn't
- * re-render it.
+ * start page, what links to it, and the raw response. Memoized, so dragging the sheet doesn't re-render it.
  * @param props - Page, host, layout, and close handler
  * @returns Detail content
  */
@@ -42,14 +40,17 @@ export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, 
   const coarsePointer = useMediaQuery(COARSE_QUERY);
   const { copy, state: copyState } = useCopy();
   const sheet = layout === 'sheet';
+  // Gives the sheet, and any touch screen, 44px buttons and 32px path-trail rows.
   const touch = sheet || coarsePointer;
 
   const rows: Array<[string, string]> = [['Type', typeLabel(node.resourceType)], ['Depth', clicksFromStart(node.depth)]];
   if (node.contentType) rows.push(['Content type', node.contentType.split(';')[0]]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 scroll-py-1 overflow-y-auto">
+    // Everything but the actions scrolls, which keeps them in reach. On a screen too short for both, such as at 400%
+    // zoom, the body keeps 96px and the actions scroll with it.
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <div className="min-h-24 flex-1 scroll-py-1 overflow-y-auto">
         <DetailHeader node={node} scopeHost={scopeHost} layout={layout} touch={touch} onClose={onClose} />
 
         <div className={sheet ? 'px-4 pb-3 pt-0.5' : 'px-5 pb-5 pt-1'}>
@@ -106,7 +107,7 @@ export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, 
       </div>
 
       <div
-        className={`flex gap-2 border-t border-line ${sheet ? 'px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3' : 'px-5 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3.5'}`}
+        className={`flex flex-wrap gap-2 border-t border-line ${sheet ? 'px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3' : 'px-5 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3.5'}`}
       >
         <ButtonLink
           href={node.finalUrl ?? node.url}

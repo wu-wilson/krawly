@@ -23,7 +23,7 @@ export const PhoneControls: React.FC = () => {
   const stats = useCrawlStore((s) => s.stats);
   const setFilter = useCrawlStore((s) => s.setFilter);
 
-  const shown = typeFilter === 'all' ? 'pages' : TYPE_NOUNS[typeFilter];
+  const shown = TYPE_NOUNS[typeFilter];
   const hiddenFilters = typeFilter !== 'all' || search !== '';
 
   // Clearing removes the row holding the button, so its focus moves to the app's main area rather than the page.
