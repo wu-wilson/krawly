@@ -3,12 +3,7 @@ import { clientKey } from './clientKey';
 
 import type { RequestHandler } from 'express';
 
-/**
- * Create middleware capping the proxy requests one visitor can have open, answering the rest `429`.
- * @returns Configured middleware
- */
 export const createInFlightLimiter = (): RequestHandler => {
-  // Each open request can hold a large page in memory until it answers.
   const open = new Map<string, number>();
 
   return (req, res, next) => {
@@ -28,8 +23,6 @@ export const createInFlightLimiter = (): RequestHandler => {
       if (left > 0) open.set(key, left);
       else open.delete(key);
     };
-    // The response closes once it ends or the client gives up. A pipelined request still queued when its socket drops
-    // never gets a response, but its request closes, so either releases the slot.
     res.once('close', release);
     req.once('close', release);
     next();
