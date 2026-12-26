@@ -20,10 +20,10 @@ The crawl engine (`client/src/engine/`) is a queue-based, breadth-first web craw
 ## Flow
 
 1. User submits a URL → engine adds it to the queue at depth 0, keyed by its normalized form.
-2. Engine dequeues up to 6 URLs and fetches them in parallel through the server proxy.
-3. For each successful (2xx) HTML response that's still on the crawl's host after any redirects: parse all links, deduplicate them by normalized form, and enqueue new URLs at depth + 1. Error pages are never parsed, since their links belong to the site's error template.
+2. Engine dequeues URLs up to the concurrency cap and fetches them in parallel through the server proxy.
+3. For each successful (2xx) HTML response that's still on the crawl's host after any redirects: parse all links, deduplicate them by normalized form, and enqueue new URLs at depth + 1. Error pages are never parsed, since their links belong to the site's error template, and a page that redirected elsewhere isn't part of the site.
 4. URLs receive a HEAD-only check (status, no body) when any of these are true: external host, non-`page` resource type, or already at `maxDepth` (`followsLinks` in `limits.ts`). The body is only fetched for internal pages within the depth budget.
-5. As soon as any request finishes, the next queued URL takes its slot, except that a depth finishes before the next one starts. That way a page is always recorded at its shortest distance from the start, however the responses are timed. The loop runs until the queue is empty. Once 200 URLs are discovered, new links are left out; the first one left out fires `onLimitReached`, which drives the limit notice.
+5. As soon as any request finishes, the next queued URL takes its slot, except that a depth finishes before the next one starts. That way a page is always recorded at its shortest distance from the start, however the responses are timed. The loop runs until the queue is empty. Once the URL cap is reached, new links are left out; the first one left out fires `onLimitReached`, which drives the limit notice.
 
 ## Scope
 
@@ -33,7 +33,7 @@ Requests always use the address exactly as it was linked. The normalized form is
 
 ## Redirects
 
-The proxy follows up to 5 redirects manually, re-validating every hop, and returns them as `redirects: [{ url, status }]` beside the final response. A node that redirected before a successful response gets the `redirect` status; the UI shows the first hop's code ("301 Moved Permanently") and the full chain in the detail panel. A redirect that ends in an error is `broken`. A proxy reply without the expected shape is recorded as a failed request. `/fetch` returns a body only for successful (2xx) HTML pages, the only content the crawler reads.
+The proxy follows redirects up to the cap below and returns them as `redirects: [{ url, status }]` beside the final response. A node that redirected before a successful response gets the `redirect` status; the UI shows the first hop's code ("301 Moved Permanently") and the full chain in the detail panel. A redirect that ends in an error is `broken`. A proxy reply without the expected shape is recorded as a failed request.
 
 ## Node Statuses
 
@@ -42,7 +42,7 @@ The proxy follows up to 5 redirects manually, re-validating every hop, and retur
 - `healthy` — 2xx at the requested address
 - `redirect` — redirected before a 2xx, or answered a 3xx the proxy doesn't follow (no destination, or a 300 or 304)
 - `broken` — 4xx, 5xx, or no response (timeout, unknown host, private address, too many redirects)
-- `skipped` — never checked because the crawl was stopped ("Not checked" in the UI); not counted as broken
+- `skipped` — in flight (its request ends in an `AbortError`) or queued when the crawl was stopped, so never checked ("Not checked" in the UI); not counted as broken
 
 ## Hard Caps (not user-configurable, see `limits.ts`)
 
@@ -58,7 +58,5 @@ The proxy follows up to 5 redirects manually, re-validating every hop, and retur
 - Never fetch the same normalized URL twice (enforced by a visited Set).
 - A page's links to itself aren't recorded, so link counts, edges, and exports leave them out.
 - The concurrency cap is the only client-side throttle. The server's rate limit defaults to 1000 requests per IP per minute (`RATE_LIMIT_PER_MINUTE`), with at most 24 open at once (`MAX_IN_FLIGHT_PER_IP`). A proxy refusal (such as a 429 or an outage) is recorded as a failed request, not as the target's status, and its copy blames the proxy rather than the site.
-- If a request times out or fails, the node is marked as `broken` (not left pending).
 - Pausing starts no new requests; those already in flight finish, and a crawl whose queue empties while paused completes.
-- If the crawl is stopped (AbortError), in-flight and queued nodes are marked `skipped`.
 - The engine reports discoveries and updates through `CrawlerCallbacks`; `hooks/useCrawl.ts` routes them into the Zustand store in real time and calls the crawler's `pause`, `resume`, and `stop` when the store's status changes. The store records the end time, time spent paused, and whether the crawl finished or was stopped, which together drive the status sentence ("Crawled 46 pages in 4.0 seconds", "Stopped at 23 pages").
