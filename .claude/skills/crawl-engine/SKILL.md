@@ -35,6 +35,17 @@ Requests always use the address exactly as it was linked. The normalized form is
 
 The proxy follows up to 5 redirects manually, re-validating every hop, and returns them as `redirects: [{ url, status }]` beside the final response. A node that redirected before a successful response gets the `redirect` status; the UI shows the first hop's code ("301 Moved Permanently") and the full chain in the detail panel. A redirect that ends in an error is `broken`. A proxy reply without the expected shape is recorded as a failed request. `/fetch` returns a body only for successful (2xx) HTML pages, the only content the crawler reads.
 
+## Proxy Internals
+
+- `guardedLookup` checks hostnames as the socket connects. IP literals never reach a lookup, so `assertSafeUrl` checks those before each hop. It also refuses URLs with credentials first, because fetch would echo them back in its error.
+- The npm scripts raise `UV_THREADPOOL_SIZE` because each DNS lookup holds a pool thread until it answers. Node's default of 4 lets only two run at once, so a couple of dead hosts would hold up every other site.
+- A visitor is counted by `X-Real-IP`, not through Express's `trust proxy`, or by the socket's address when the header is missing, as in local dev. IPv6 is counted by its /56, since providers hand each customer a block of addresses to rotate through.
+- The cap on open requests exists because each one can hold a large page in memory. It's shared by `/fetch` and `/head`, and 24 leaves room for a few crawls of 6 at a time.
+- `responseTime` covers every hop but leaves out a HEAD that a GET then repeated, which would make a broken link look twice as slow. A 429 isn't repeated, since it asks for fewer requests.
+- Raw bytes in a `Location` header are escaped one by one, so the destination is requested as the server sent it, whatever its encoding.
+- Targets and errors are logged in quotes, so a newline in one can't start a fake log line.
+- Railway sends SIGTERM when a new deploy takes over. The proxy then closes each connection after one more reply, since one in use by a crawl would never fall idle. `drainingSeconds` in `.railway/railway.ts` has to stay above the request timeout so open requests can finish.
+
 ## Node Statuses
 
 - `queued` — discovered, waiting for a request slot

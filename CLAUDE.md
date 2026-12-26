@@ -11,7 +11,7 @@ Krawly is a visual website crawler and health scanner. The user enters a URL, th
 
 ## Commands
 
-- `./launch.sh` installs dependencies on first run and starts the proxy (port 3001) and the client (port 5173).
+- `./launch.sh` installs dependencies on first run and starts the proxy (port 3001) and the client (port 5173). Both stop on Ctrl+C or when either one ends. Each is started with `exec` so that the script's `kill` reaches npm itself.
 - `npm run build` in `client/` (tsc and Vite) and in `server/` (tsc) is the type check; there are no tests.
 
 ## Key Decisions
