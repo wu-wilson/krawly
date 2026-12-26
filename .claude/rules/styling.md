@@ -34,7 +34,7 @@ No UI component libraries (MUI, Chakra, Radix, shadcn). Build from scratch with 
 
 ## Animation
 - Animation is a first-class concern: state changes ease, and motion stays inside the product, with no page-load entrance animations.
-- Name programmatic timings as constants next to the code that uses them, and keep a timer that has to match a CSS transition in step with it (`SLIDE_MS` and `duration-300` in `components/Detail/DetailPanel.tsx`). The house easing is `ease-quart`. The design-tokens skill lists every duration and the file it lives in.
+- Name programmatic timings as constants next to the code that uses them, and keep a timer that has to match a CSS transition in step with it (`SLIDE_MS` and `duration-300` in `components/Detail/DetailPanel.tsx`). The house easing is `ease-quart`. The design-tokens skill lists the map's timings and the files they live in.
 - Prefer `transform` and `opacity` for animations — they are GPU-accelerated and won't trigger layout recalculation.
 - Use CSS `@keyframes` for continuous loops (the silk loading line) and CSS `transition` for state changes (hover, panel slide). Use `requestAnimationFrame` for Canvas and for values CSS can't animate, such as the landing silk's sway.
 - Respect `prefers-reduced-motion` (in code, `useMediaQuery(REDUCED_MOTION_QUERY)` while rendering and `prefersReducedMotion()` elsewhere): the landing demo shows its finished map, the silk holds still, the loading line stops sweeping, the map's view moves without easing or momentum, and transitions and smooth scrolling are turned off.
