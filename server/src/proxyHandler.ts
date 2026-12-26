@@ -1,3 +1,4 @@
+import { onRequestOrResponseClose } from './middleware/onRequestOrResponseClose';
 import { proxyFetch } from './security/safeFetch';
 
 import type { Request, Response } from 'express';
@@ -10,8 +11,7 @@ export const createProxyHandler = ({ headOnly }: Pick<ProxyFetchOptions, 'headOn
     const abandon = () => {
       if (!res.writableFinished) clientGone.abort();
     };
-    res.on('close', abandon);
-    req.on('close', abandon);
+    onRequestOrResponseClose(req, res, abandon);
     const result = await proxyFetch(res.locals.targetUrl, { headOnly, signal: clientGone.signal });
     res.locals.outcome = result.error ?? result.status;
     if (!clientGone.signal.aborted) res.json(result);

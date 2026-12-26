@@ -37,10 +37,11 @@ The proxy follows up to 5 redirects manually, re-validating every hop, and retur
 
 ## Proxy Internals
 
-- `guardedLookup` checks hostnames as the socket connects. IP literals never reach a lookup, so `assertSafeUrl` checks those before each hop. It also refuses URLs with credentials first, because fetch would echo them back in its error.
+- `lookupPublicAddressesOnly` checks hostnames as the socket connects. IP literals never reach a lookup, so `assertIpLiteralIsPublic` checks those before each hop. It lets every hostname through, so it's no protection on its own. `assertNoCredentials` runs first, because fetch would echo a URL's credentials back in its error.
 - The npm scripts raise `UV_THREADPOOL_SIZE` because each DNS lookup holds a pool thread until it answers. Node's default of 4 lets only two run at once, so a couple of dead hosts would hold up every other site.
 - A visitor is counted by `X-Real-IP`, not through Express's `trust proxy`, or by the socket's address when the header is missing, as in local dev. IPv6 is counted by its /56, since providers hand each customer a block of addresses to rotate through.
 - The cap on open requests exists because each one can hold a large page in memory. It's shared by `/fetch` and `/head`, and 24 leaves room for a few crawls of 6 at a time.
+- `onRequestOrResponseClose` listens to both because when a socket drops, Node 22.16 never closes the response to a pipelined request still queued on it, only the request. Node 26.15 closes both.
 - `responseTime` covers every hop but leaves out a HEAD that a GET then repeated, which would make a broken link look twice as slow. A 429 isn't repeated, since it asks for fewer requests.
 - Raw bytes in a `Location` header are escaped one by one, so the destination is requested as the server sent it, whatever its encoding.
 - Targets and errors are logged in quotes, so a newline in one can't start a fake log line.

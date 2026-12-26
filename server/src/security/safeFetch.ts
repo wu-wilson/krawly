@@ -1,7 +1,7 @@
 import { Agent, fetch } from 'undici';
 
 import { REQUEST_TIMEOUT_MS, MAX_BODY_SIZE_BYTES, USER_AGENT, MAX_REDIRECTS } from '../constants';
-import { assertSafeUrl, BlockedUrlError, guardedLookup } from './urlGuard';
+import { assertIpLiteralIsPublic, assertNoCredentials, BlockedUrlError, lookupPublicAddressesOnly } from './urlGuard';
 
 import type { Response } from 'undici';
 
@@ -26,8 +26,10 @@ export interface ProxyFetchOptions {
 }
 
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
+const META_PRESCAN_BYTES = 1024;
+const META_CHARSET_EXCEPT_UTF16 = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i;
 
-const createDispatcher = () => new Agent({ connect: { lookup: guardedLookup, timeout: REQUEST_TIMEOUT_MS } });
+const createDispatcher = () => new Agent({ connect: { lookup: lookupPublicAddressesOnly, timeout: REQUEST_TIMEOUT_MS } });
 
 // An Agent keeps a pool for every origin it has reached and never drops one, so it's replaced after this many.
 const MAX_POOLED_ORIGINS = 500;
@@ -45,16 +47,19 @@ const dispatcherFor = (url: URL): Agent => {
 };
 
 export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOptions): Promise<ProxyFetchResult> => {
-  let start = Date.now();
+  const startedAt = Date.now();
+  let repeatedHeadMs = 0;
+  const elapsed = () => Date.now() - startedAt - repeatedHeadMs;
   const redirects: RedirectHop[] = [];
 
-  const giveUp = AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]);
+  const deadlineForAllHops = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const clientGoneOrDeadline = AbortSignal.any([signal, deadlineForAllHops]);
 
   const request = (url: URL, method: 'GET' | 'HEAD'): Promise<Response> =>
     fetch(url, {
       method,
       headers: { 'User-Agent': USER_AGENT },
-      signal: giveUp,
+      signal: clientGoneOrDeadline,
       redirect: 'manual',
       dispatcher: dispatcherFor(url),
     });
@@ -62,7 +67,7 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
   const errorResult = (message: string): ProxyFetchResult => ({
     status: 0,
     headers: {},
-    responseTime: Date.now() - start,
+    responseTime: elapsed(),
     body: null,
     finalUrl: null,
     redirects,
@@ -73,12 +78,13 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
     let current = target;
 
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-      assertSafeUrl(current);
+      assertNoCredentials(current);
+      assertIpLiteralIsPublic(current);
       const sent = Date.now();
       let response = await request(current, headOnly ? 'HEAD' : 'GET');
       if (headOnly && response.status >= 400 && response.status !== 429) {
         await discardBody(response);
-        start += Date.now() - sent;
+        repeatedHeadMs += Date.now() - sent;
         response = await request(current, 'GET');
       }
 
@@ -104,7 +110,7 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
       return {
         status: response.status,
         headers,
-        responseTime: Date.now() - start,
+        responseTime: elapsed(),
         body,
         finalUrl: current.toString(),
         redirects,
@@ -117,9 +123,13 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
   }
 };
 
+const unwrapFetchFailed = (err: unknown): unknown => (err instanceof Error && err.cause instanceof Error ? err.cause : err);
+
+const firstAddressError = (err: unknown): unknown =>
+  err instanceof AggregateError && err.errors[0] instanceof Error ? err.errors[0] : err;
+
 const describeError = (err: unknown): string => {
-  const wrapped = err instanceof Error && err.cause instanceof Error ? err.cause : err;
-  const cause = wrapped instanceof AggregateError && wrapped.errors[0] instanceof Error ? wrapped.errors[0] : wrapped;
+  const cause = firstAddressError(unwrapFetchFailed(err));
   if (cause instanceof BlockedUrlError) return cause.message;
   if (cause instanceof Error && 'code' in cause && cause.code === 'ENOTFOUND') return 'Hostname could not be resolved';
   if (cause instanceof Error && 'code' in cause && cause.code === 'EAI_AGAIN') return 'Hostname lookup failed';
@@ -164,9 +174,7 @@ const bomCharset = (bytes: Uint8Array): string | undefined => {
 
 const decoderFor = (contentType: string | null, bytes: Buffer) => {
   const inHeader = /charset\s*=\s*"?([^",;\s]+)/i.exec(contentType ?? '')?.[1];
-  // Browsers look for a <meta> charset in the first 1024 bytes only, and never take UTF-16 from one:
-  // https://html.spec.whatwg.org/multipage/parsing.html#prescan-a-byte-stream-to-determine-its-encoding
-  const inPage = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i.exec(bytes.toString('latin1', 0, 1024))?.[1];
+  const inPage = META_CHARSET_EXCEPT_UTF16.exec(bytes.toString('latin1', 0, META_PRESCAN_BYTES))?.[1];
   try {
     return new TextDecoder(bomCharset(bytes) ?? inHeader ?? inPage);
   } catch {

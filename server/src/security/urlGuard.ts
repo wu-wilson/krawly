@@ -25,16 +25,18 @@ const isBlockedIp = (ip: string): boolean => {
   }
 };
 
-export const assertSafeUrl = (url: URL): void => {
+export const assertNoCredentials = (url: URL): void => {
   if (url.username || url.password) throw new BlockedUrlError('Credentials in URLs are not allowed');
+};
 
+export const assertIpLiteralIsPublic = (url: URL): void => {
   const hostname = url.hostname.replace(/^\[|\]$/g, '');
   if (isIP(hostname) && isBlockedIp(hostname)) {
     throw new BlockedUrlError('Target address is in a blocked range');
   }
 };
 
-export const guardedLookup: LookupFunction = (hostname, options, callback) => {
+export const lookupPublicAddressesOnly: LookupFunction = (hostname, options, callback) => {
   lookup(hostname, { ...options, all: true }, (err, addresses) => {
     if (err) {
       callback(err, '');

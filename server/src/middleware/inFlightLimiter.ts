@@ -1,5 +1,6 @@
 import { MAX_IN_FLIGHT_PER_IP } from '../constants';
 import { clientKey } from './clientKey';
+import { onRequestOrResponseClose } from './onRequestOrResponseClose';
 
 import type { RequestHandler } from 'express';
 
@@ -23,8 +24,7 @@ export const createInFlightLimiter = (): RequestHandler => {
       if (left > 0) open.set(key, left);
       else open.delete(key);
     };
-    res.once('close', release);
-    req.once('close', release);
+    onRequestOrResponseClose(req, res, release);
     next();
   };
 };
