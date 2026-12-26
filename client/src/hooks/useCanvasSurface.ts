@@ -18,13 +18,13 @@ export const useCanvasSurface = (
   }, [repaint]);
 
   useEffect(() => {
-    const container = containerRef.current;
+    const wrapper = containerRef.current;
     const canvas = canvasRef.current;
-    if (!container || !canvas) return;
+    if (!wrapper || !canvas) return;
 
     let size: CanvasSize = { width: 0, height: 0, dpr: 0 };
     const measure = () => {
-      const box = container.getBoundingClientRect();
+      const box = wrapper.getBoundingClientRect();
       const next = { width: box.width, height: box.height, dpr: window.devicePixelRatio };
       if (next.width !== size.width || next.height !== size.height || next.dpr !== size.dpr) {
         size = next;
@@ -46,7 +46,7 @@ export const useCanvasSurface = (
     };
 
     const observer = new ResizeObserver(measure);
-    observer.observe(container);
+    observer.observe(wrapper);
     watchDensity();
 
     let cancelled = false;
