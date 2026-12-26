@@ -3,16 +3,11 @@ import { hostOf, readableUrl } from './urlUtils';
 
 import type { CrawlNode, CrawlStatus, ResourceType } from './types';
 
-/** How a status reads at a glance: red for broken, blue for redirects, ink for success, muted while waiting or unchecked */
 export type StatusTone = 'broken' | 'redirect' | 'ok' | 'muted';
 
-/** Everything the UI says about one node's status */
 export interface StatusDescription {
-  /** The HTTP code to show, or null when there was no response */
   code: number | null;
-  /** Short reason, such as "Not Found" or "Timed out" */
   reason: string;
-  /** How the code (or, without one, the reason) is colored */
   tone: StatusTone;
 }
 
@@ -70,14 +65,9 @@ const REASONS: Record<number, string> = {
   524: 'A Timeout Occurred',
   525: 'SSL Handshake Failed',
   526: 'Invalid SSL Certificate',
-  999: 'Request Denied', // How LinkedIn turns crawlers away
+  999: 'Request Denied', // LinkedIn's own code for turning crawlers away
 };
 
-/**
- * Get the standard reason phrase for an HTTP status code.
- * @param code - HTTP status code
- * @returns Reason phrase, or a class name like "Server Error" for codes without one
- */
 export const reasonPhrase = (code: number): string => {
   if (REASONS[code]) return REASONS[code];
   if (code >= 500) return 'Server Error';
@@ -86,35 +76,19 @@ export const reasonPhrase = (code: number): string => {
   return 'Success';
 };
 
-/** Wording for a request that got no HTTP response */
 interface FailureCopy {
-  /** Short reason, such as "Timed out" */
   reason: string;
-  /** One sentence on what happened */
   explanation: string;
-  /** True when Krawly's own proxy failed, rather than the site */
   proxy?: boolean;
-  /** True when the redirect itself was the problem, rather than where it pointed */
   redirect?: boolean;
 }
 
-/**
- * Explain why a node got no HTTP response.
- * @param node - A node whose request failed
- * @returns One sentence
- */
 export const explainFailure = (node: CrawlNode): string => {
   const failure = describeFailure(node.error);
-  // The proxy keeps the redirects it met, so a failure after one, other than the redirect's own, happened where that
-  // redirect pointed.
-  return node.redirects.length > 0 && !failure.redirect ? 'This address redirects somewhere Krawly couldn’t reach.' : failure.explanation;
+  const failedPastRedirect = node.redirects.length > 0 && !failure.redirect;
+  return failedPastRedirect ? 'This address redirects somewhere Krawly couldn’t reach.' : failure.explanation;
 };
 
-/**
- * Describe a request that got no HTTP response in plain language, keyed off the error the proxy or crawler recorded.
- * @param error - Error message recorded on the node
- * @returns A short reason, a one-sentence explanation, and whether Krawly's proxy or the redirect itself was at fault
- */
 export const describeFailure = (error: string | null): FailureCopy => {
   const message = (error ?? '').toLowerCase();
   const seconds = CRAWL_LIMITS.requestTimeoutMs / 1000;
@@ -163,22 +137,12 @@ export const describeFailure = (error: string | null): FailureCopy => {
   return { reason: 'Couldn’t connect', explanation: 'Krawly couldn’t get a response from this address.' };
 };
 
-/**
- * Get the tone for an HTTP status code.
- * @param code - HTTP status code
- * @returns Broken for 4xx and 5xx, redirect for 3xx, ok otherwise
- */
 export const toneForCode = (code: number): StatusTone => {
   if (code >= 400) return 'broken';
   if (code >= 300) return 'redirect';
   return 'ok';
 };
 
-/**
- * Describe a node's status as the code, reason, and tone to show. Redirects show the first redirect's code.
- * @param node - Crawl node
- * @returns Status description
- */
 export const describeStatus = (node: CrawlNode): StatusDescription => {
   switch (node.status) {
     case 'queued':
@@ -198,19 +162,8 @@ export const describeStatus = (node: CrawlNode): StatusDescription => {
   return { code: node.httpStatus, reason: reasonPhrase(node.httpStatus), tone: toneForCode(node.httpStatus) };
 };
 
-/**
- * Get a node's response time, when it got a response worth timing.
- * @param node - Crawl node
- * @returns Time in ms, or null before a response and for failed requests
- */
 export const responseMs = (node: CrawlNode): number | null => (node.httpStatus ? node.responseTime : null);
 
-/**
- * Explain in a sentence or two what happened to a node and what Krawly could do with it.
- * @param node - Crawl node
- * @param scopeHost - Hostname the crawl is scoped to
- * @returns Explanation
- */
 export const explainNode = (node: CrawlNode, scopeHost: string): string => {
   if (node.status === 'queued') return 'This page is waiting its turn to be checked.';
   if (node.status === 'pending') return 'Krawly is checking this page now.';
@@ -228,7 +181,6 @@ export const explainNode = (node: CrawlNode, scopeHost: string): string => {
   } else if (node.status === 'redirect') {
     const hops = node.redirects.length;
     const target = node.finalUrl ? displayPath(node.finalUrl, scopeHost) : 'another address';
-    // A 3xx the proxy didn't follow counts as a redirect, though it led nowhere.
     if (hops > 1) sentence = `This address redirects ${hops} times before landing on ${target}.`;
     else if (hops === 1) sentence = `This address redirects to ${target}.`;
     else if (node.headers?.location) sentence = 'This address answered with a redirect that Krawly doesn’t follow.';
@@ -261,60 +213,23 @@ const TYPE_LABELS: Record<ResourceType, string> = {
   other: 'Other',
 };
 
-/**
- * Get the human label for a resource type.
- * @param type - Resource type
- * @returns Label such as "Stylesheet"
- */
 export const typeLabel = (type: ResourceType): string => TYPE_LABELS[type];
 
-/**
- * Describe how far a page is from the start page, in clicks.
- * @param depth - Crawl depth
- * @returns "Start page", "1 click from start", or "3 clicks from start"
- */
 export const clicksFromStart = (depth: number): string => (depth === 0 ? 'Start page' : `${plural(depth, 'click')} from start`);
 
-/**
- * Format a count with its noun, singular or plural.
- * @param count - How many
- * @param noun - Singular noun
- * @returns Text such as "1 page" or "46 pages"
- */
 export const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
-/**
- * Write what the status region announces for a crawl: its start, its pauses, then the finished status sentence.
- * @param status - Where the crawl stands
- * @param host - The crawled site's host
- * @param finished - The status sentence shown once the crawl is done
- * @returns Announcement
- */
 export const crawlAnnouncement = (status: CrawlStatus, host: string, finished: string): string => {
   if (status === 'crawling') return `Crawling ${host}`;
   if (status === 'paused') return 'Crawl paused';
   return finished;
 };
 
-/**
- * Describe a crawl map for assistive tech, such as "Crawl map of example.com with 46 pages, 3 broken and 2 redirecting".
- * @param host - The crawled site's host
- * @param counts - Pages found, and how many are broken or redirect
- * @returns Description
- */
 export const mapSummary = (host: string, counts: { total: number; broken: number; redirects: number }): string =>
   `Crawl map of ${host} with ${plural(counts.total, 'page')}, ${counts.broken} broken and ${counts.redirects} redirecting`;
 
-/** The page-limit note: one crawl checks at most `maxUrls` pages, so pages further out aren't included */
 export const LIMIT_SENTENCE = `Krawly checks up to ${CRAWL_LIMITS.maxUrls} pages in one crawl, so pages further from your start page aren’t included.`;
 
-/**
- * Describe where a crawl stands in one plain sentence, such as "Crawled 46 pages in 4.0 seconds".
- * @param stage - Whether the crawl is running, paused, stopped, or finished
- * @param pages - Pages found so far
- * @param seconds - Time spent crawling, shown once it finishes
- * @returns Status sentence
- */
 export const crawlSentence = (stage: 'crawling' | 'paused' | 'stopped' | 'finished', pages: number, seconds: number): string => {
   if (stage === 'crawling') return `Crawling, ${plural(pages, 'page')} found`;
   if (stage === 'paused') return `Paused at ${plural(pages, 'page')}`;
@@ -322,30 +237,16 @@ export const crawlSentence = (stage: 'crawling' | 'paused' | 'stopped' | 'finish
   return `Crawled ${plural(pages, 'page')} in ${seconds.toFixed(1)} seconds`;
 };
 
-// Longest map label, in characters.
 const MAX_LABEL_CHARS = 28;
 
-/**
- * Shorten a display path into a map label that fits beside a page: long paths keep only their last segment.
- * @param path - Display path from `displayPath`
- * @returns The path, or "…/last-segment" when it has more than one, trimmed to fit
- */
 export const mapLabel = (path: string): string => {
   if (path.length <= MAX_LABEL_CHARS) return path;
   const segments = path.split('/').filter(Boolean);
-  // A path with nothing before its last segment is trimmed as is, rather than marked as shortened.
   const short = segments.length > 1 ? `…/${segments[segments.length - 1]}` : path;
-  // Cut between whole characters, since one such as an emoji takes two code units.
-  const chars = Array.from(short);
-  return chars.length <= MAX_LABEL_CHARS ? short : `${chars.slice(0, MAX_LABEL_CHARS - 1).join('')}…`;
+  const wholeChars = Array.from(short);
+  return wholeChars.length <= MAX_LABEL_CHARS ? short : `${wholeChars.slice(0, MAX_LABEL_CHARS - 1).join('')}…`;
 };
 
-/**
- * Format a short address for display, keeping the host of anything outside the crawled site.
- * @param url - Full URL
- * @param scopeHost - Hostname the crawl is scoped to
- * @returns Display string such as "/docs/guides", "example.com" for the site's root, or "cdn.example.net/app.js"
- */
 export const displayPath = (url: string, scopeHost: string): string => {
   try {
     const parsed = new URL(url);

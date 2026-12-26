@@ -2,15 +2,10 @@ import { normalizeUrl } from './urlUtils';
 
 import type { ResourceType } from './types';
 
-/** A link found on a page */
 interface ParsedLink {
-  /** Absolute URL as linked, without its fragment; used for requests */
   href: string;
-  /** Normalized URL, used for deduplication */
   id: string;
-  /** HTML element that contained the link */
   element: string;
-  /** Classified resource type */
   resourceType: ResourceType;
 }
 
@@ -21,12 +16,6 @@ const PRELOAD_TYPES: Record<string, ResourceType> = {
   font: 'font',
 };
 
-/**
- * Classify a `<link>` by its rel, keeping only rels that name a resource the page loads.
- * @param rel - The link's rel attribute
- * @param as - The link's as attribute, for preloads
- * @returns Resource type, or null to skip the link
- */
 const classifyLinkRel = (rel: string, as: string): ResourceType | null => {
   const rels = rel.toLowerCase().split(/\s+/);
   if (rels.includes('stylesheet')) return 'stylesheet';
@@ -34,54 +23,41 @@ const classifyLinkRel = (rel: string, as: string): ResourceType | null => {
   if (rels.includes('modulepreload')) return 'script';
   if (rels.includes('preload')) return PRELOAD_TYPES[as.toLowerCase()] ?? 'other';
   if (rels.includes('manifest')) return 'other';
-  // Resource hints (preconnect, dns-prefetch), feeds, and endpoints like pingback aren't meant to be fetched on their
-  // own, so checking them would report false errors.
   return null;
 };
 
-/**
- * Read the image URLs from a srcset.
- * @param srcset - The srcset attribute
- * @returns Candidate URLs in order
- */
 const srcsetUrls = (srcset: string): string[] =>
-  // As in browsers, a URL runs to the next space (so it can contain commas), and its size descriptor to the next comma.
-  // This runs in linear time, so a page with a huge run of commas or spaces can't freeze the tab.
   Array.from(srcset.matchAll(/([^\s,](?:\S*[^\s,])?)(?:\s[^,]*)?/g), (match) => match[1]);
 
-/**
- * Extract the http(s) URLs an HTML document links to or loads, once each.
- * @param html - Raw HTML string
- * @param baseUrl - URL the document was served from, for resolving relative links
- * @returns Links grouped by element type (anchors first), in document order within each group, deduplicated by normalized URL
- */
-export const parseLinks = (html: string, baseUrl: string): ParsedLink[] => {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  // Relative links resolve against the page's <base href> when it declares one.
+const resolveBase = (doc: Document, pageUrl: string): string => {
   const declaredBase = doc.querySelector('base[href]')?.getAttribute('href');
-  let base = baseUrl;
+  if (!declaredBase) return pageUrl;
   try {
-    if (declaredBase) base = new URL(declaredBase, baseUrl).href;
+    return new URL(declaredBase, pageUrl).href;
   } catch {
-    // An unusable <base> is ignored, as browsers do.
+    return pageUrl;
   }
+};
+
+export const parseLinks = (html: string, pageUrl: string): ParsedLink[] => {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const base = resolveBase(doc, pageUrl);
   const seen = new Set<string>();
   const links: ParsedLink[] = [];
 
   const add = (rawUrl: string | null | undefined, element: string, resourceType: ResourceType) => {
     const trimmed = rawUrl?.trim();
-    // Without a <base>, a fragment-only link points back at the same page.
-    if (!trimmed || (trimmed.startsWith('#') && base === baseUrl)) return;
+    if (!trimmed) return;
+    const pointsAtSamePage = trimmed.startsWith('#') && base === pageUrl;
+    if (pointsAtSamePage) return;
 
     let resolved: URL;
     try {
       resolved = new URL(trimmed, base);
     } catch {
-      // An href that isn't a valid URL is skipped, as browsers do.
       return;
     }
     if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return;
-    // A link carrying a username or password can't be fetched, so it's left out.
     if (resolved.username || resolved.password) return;
 
     resolved.hash = '';
@@ -105,7 +81,6 @@ export const parseLinks = (html: string, baseUrl: string): ParsedLink[] => {
     srcsetUrls(el.getAttribute('srcset') ?? '').forEach((url) => add(url, 'img', 'image'));
   });
 
-  // Only GET forms can be checked with a plain request; posting to an endpoint with a GET reports a false error.
   doc.querySelectorAll('form[action]').forEach((el) => {
     if ((el.getAttribute('method') ?? 'get').toLowerCase() === 'get') add(el.getAttribute('action'), 'form', 'page');
   });
@@ -117,16 +92,15 @@ export const parseLinks = (html: string, baseUrl: string): ParsedLink[] => {
   });
   doc.querySelectorAll('audio[src]').forEach((el) => add(el.getAttribute('src'), 'audio', 'media'));
   doc.querySelectorAll('source[src]').forEach((el) => add(el.getAttribute('src'), 'source', 'media'));
-  // Responsive images list their candidates on <source> inside <picture>.
   doc.querySelectorAll('source[srcset]').forEach((el) => {
     srcsetUrls(el.getAttribute('srcset') ?? '').forEach((url) => add(url, 'source', 'image'));
   });
 
-  // A refresh reads as a delay, then the target, optionally prefixed with "url=". A quoted target ends at its
-  // closing quote, as browsers read it.
   doc.querySelectorAll('meta[http-equiv="refresh" i]').forEach((el) => {
     const match = (el.getAttribute('content') ?? '').match(/^\s*[\d.]+\s*[;,\s]\s*(?:url\s*=\s*)?(['"]?)(.*)/is);
-    if (match) add(match[1] ? match[2].split(match[1])[0] : match[2], 'meta', 'page');
+    if (!match) return;
+    const [, quote, target] = match;
+    add(quote ? target.split(quote)[0] : target, 'meta', 'page');
   });
 
   return links;

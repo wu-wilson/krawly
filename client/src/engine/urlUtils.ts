@@ -1,27 +1,23 @@
-// Tracking parameters to strip during normalization.
 const TRACKING_PARAMS = new Set([
   'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
   'fbclid', 'gclid', 'mc_cid', 'mc_eid',
 ]);
 
-/** Matches an http(s) scheme at the start of an address */
+const ENCODED_REPLACEMENT_CHAR = '%EF%BF%BD';
+const ENCODED_NON_ASCII = /(?:%[89a-f][0-9a-f])+/gi;
+const INVISIBLE_CHARS = /[\p{C}\p{Z}]/gu;
+
 export const HTTP_SCHEME = /^https?:\/\//i;
 
-/**
- * Normalize a URL for deduplication: no fragment, tracking parameters, or trailing slash, and a sorted query.
- * @param url - Absolute http(s) URL to normalize
- * @returns Normalized URL
- */
 export const normalizeUrl = (url: string): string => {
-  // The URL parser already lowercases the host and drops default ports.
   const parsed = new URL(url);
   parsed.hash = '';
   const params = [...parsed.searchParams]
     .filter(([key]) => !TRACKING_PARAMS.has(key))
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const search = new URLSearchParams(params).toString();
-  // Bytes that aren't UTF-8 all read as the same replacement character, so a query with any is left as written.
-  if (!search.includes('%EF%BF%BD')) parsed.search = search;
+  const isUtf8 = !search.includes(ENCODED_REPLACEMENT_CHAR);
+  if (isUtf8) parsed.search = search;
 
   if (parsed.pathname.length > 1 && parsed.pathname.endsWith('/')) {
     parsed.pathname = parsed.pathname.slice(0, -1);
@@ -29,12 +25,6 @@ export const normalizeUrl = (url: string): string => {
   return parsed.toString();
 };
 
-/**
- * Turn a typed or shared address into a crawlable URL, adding https:// when the scheme is missing.
- * @param raw - Address such as "example.com" or "http://example.com/blog"
- * @returns The URL, or null when its host isn't a dotted name such as example.com or it carries a username or
- * password (as a typed email address does)
- */
 export const toCrawlUrl = (raw: string): string | null => {
   const trimmed = raw.trim();
   if (!trimmed) return null;
@@ -49,11 +39,6 @@ export const toCrawlUrl = (raw: string): string | null => {
   }
 };
 
-/**
- * Get the hostname of a URL.
- * @param url - Any URL
- * @returns Hostname, or an empty string when the URL can't be parsed
- */
 export const hostOf = (url: string): string => {
   try {
     return new URL(url).hostname;
@@ -62,27 +47,15 @@ export const hostOf = (url: string): string => {
   }
 };
 
-/**
- * Check whether two URLs are on the same host.
- * @param url - URL to check
- * @param baseUrl - URL to compare against
- * @returns True when both parse and share a hostname
- */
 export const isSameHost = (url: string, baseUrl: string): boolean => {
   const host = hostOf(url);
   return host !== '' && host === hostOf(baseUrl);
 };
 
-/**
- * Write a URL as browsers show it, with percent-encoded letters outside ASCII decoded.
- * @param url - URL, or part of one
- * @returns Readable URL, such as `/café` for `/caf%C3%A9`
- */
 export const readableUrl = (url: string): string =>
-  // Other escapes stay as written, including invisible characters and bytes that aren't UTF-8.
-  url.replace(/(?:%[89a-f][0-9a-f])+/gi, (escaped) => {
+  url.replace(ENCODED_NON_ASCII, (escaped) => {
     try {
-      return decodeURIComponent(escaped).replace(/[\p{C}\p{Z}]/gu, encodeURIComponent);
+      return decodeURIComponent(escaped).replace(INVISIBLE_CHARS, encodeURIComponent);
     } catch {
       return escaped;
     }
