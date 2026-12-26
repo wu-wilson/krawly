@@ -16,6 +16,19 @@ Select narrowly, since `nodes` changes on every flush during a crawl. Prefer a p
 
 User-facing wording about pages lives in `engine/statusText.ts` (reason phrases, failure copy, explanations, type labels, display paths, the crawl's status sentence, announcement, and map summary, and the page-limit note) and `components/App/emptyCopy.ts` (empty and failure states). Add to those rather than writing status text inline, so the map, panel, report, and exports all say the same thing. Copy is plain sentences with no em dashes or colons, and Krawly is spelled with a K only as the product name. "Crawl" stays "crawl".
 
+## Focus and Announcements
+
+Focus never drops to the page when the control holding it goes away. `<main>` takes `tabIndex={-1}` so it can catch focus as a fallback.
+- When a crawl ends, focus on Pause or Stop follows to Share. It's read as the status changes, before those buttons unmount. Pause and Resume share one button, so it keeps focus as it toggles.
+- `EmptyState` moves focus to `<main>` when it replaces the focused control, or when its own action removes it. It uses a layout effect, whose cleanup runs while the element is still there.
+- The details take focus on their container rather than a button, so a click on the map shows no ring, and give it back on closing, or to `<main>` where that's no longer possible.
+- A menu closes when focus leaves it, and when its items change while it's open, so a tap meant for one item can't land on another. Whatever handles Escape first calls `preventDefault()`, so the same press doesn't also close the details.
+- The address field blurs on submit, so a phone's keyboard closes during the fade, before the app replaces the page.
+
+Screen readers announce changes to a `role="status"` region, not the text it mounts with, so `TopBar` starts the crawl's region empty and fills it after `ANNOUNCE_DELAY_MS`. It announces the crawl's state once per change, not every page count. The invalid address message remounts on each failed submit so it's announced again.
+
+If rendering fails, `ErrorBoundary` also stops the crawl, which runs outside React and would otherwise carry on behind the error page.
+
 ## Styling
 
 Compose conditional styles with template literals. Extract repeated style patterns into variables at the top of the file.

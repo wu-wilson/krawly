@@ -50,7 +50,7 @@ Source of truth: the `@theme` block in `client/src/index.css`, where each color 
 
 - Instrument Sans 400/500/600 from Google Fonts, loaded in `index.html`. Fallback: system-ui. No monospace; use `tabular-nums` for numbers.
 - Landing: headline `clamp(32px, 3.2vw, 46px)` 400 at -0.03em, body 17px, spec heading `clamp(24px, 2.2vw, 30px)` 400.
-- App: 12 to 15px. Status codes in the detail panel are 26px 500, and 24px in the sheet.
+- App: 12 to 15px. Status codes in the detail panel are 26px 500, and 24px in the sheet. `text-xs` and `text-sm` have fixed line heights, so text that overrides their size keeps the step's line.
 - Wordmark: "krawly" in 600 at -0.045em (21px on the landing header, 15px in the app bar).
 
 ## Logo
@@ -58,6 +58,10 @@ Source of truth: the `@theme` block in `client/src/index.css`, where each color 
 - The web-cell mark (`components/Brand/KrawlyMark.tsx`), drawn on a 48-unit grid: six spokes from a centre node, an outer ring, and an inner ring, each thread sagging toward the centre.
 - In the UI the mark is stroke 2.3 with a radius-3.2 dot. The inner ring stays at every size so the mark never reads as a cube.
 - Favicon: its own cut of the mark (stroke 3, a radius-3.4 dot, a deeper sag, and a slightly smaller inner ring) in white on a 32px ink tile with 7px corners (`public/favicon.svg`). `public/apple-touch-icon.png` is the same cut at 180px on a square tile, since iOS rounds the corners itself. Redraw both by hand when the mark changes.
+
+## Icons
+
+- `components/UI/Icon.tsx` draws every icon on a 16-unit grid at stroke 1.5 with round caps, to sit evenly beside 12 to 14px text. Share and external use 1.6, since their arrow is small inside its box, and "more" uses 2.2, since its dots are round caps on zero-length lines.
 
 ## Shadows
 
