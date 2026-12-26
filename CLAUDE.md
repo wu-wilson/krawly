@@ -36,6 +36,7 @@ Krawly is a visual website crawler and health scanner. The user enters a URL, th
 
 - Write test files or install testing libraries.
 - Use `any` or default exports.
+- Write comments or docstrings, in any file, unless something outside the repo forces one, such as a library bug or a limit in someone else's API. If code is unclear without one, rename or rewrite it, and record a decision worth keeping in the matching rule or skill.
 - Use inline styles for static values — use Tailwind classes instead. Inline `style={{...}}` is reserved for values Tailwind can't statically extract: prop-derived sizes and offsets, sizes shared with layout math (`PANEL_WIDTH`, `SHEET_HEIGHT`), and values written by animation loops.
 - Add a database or authentication to the server.
 - Allow horizontal overflow on any screen.
@@ -46,7 +47,7 @@ Krawly is a visual website crawler and health scanner. The user enters a URL, th
 
 ## Rules (path-scoped — loaded automatically when editing matching files)
 
-- `.claude/rules/code-style.md` — TypeScript, React component structure, JSDoc, import ordering, naming, error handling.
+- `.claude/rules/code-style.md` — TypeScript, React component structure, exports, import ordering, naming, error handling.
 - `.claude/rules/component-patterns.md` — State management, shared copy, conditional styles, Canvas patterns.
 - `.claude/rules/styling.md` — Theming, visual language, interactive states, animation.
 - `.claude/rules/responsive.md` — Mobile-first breakpoints and per-component responsive behavior.
