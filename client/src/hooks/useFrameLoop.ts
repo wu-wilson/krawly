@@ -47,7 +47,8 @@ export const useFrameLoop = (
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[entries.length - 1].isIntersecting) start();
+        const latestEntry = entries[entries.length - 1];
+        if (latestEntry.isIntersecting) start();
         else stop();
       },
       { rootMargin },

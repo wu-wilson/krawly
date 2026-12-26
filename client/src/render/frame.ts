@@ -12,7 +12,7 @@ export interface FrameNode {
 
 export interface FrameEdge {
   curve: Cubic;
-  stop: number;
+  childEdgeAt: number;
   grow: number;
   alpha?: number;
   trail?: number;
@@ -37,7 +37,7 @@ export interface FrameLabel {
   y: number;
   text: string;
   anchor: 'start' | 'end';
-  emphasis?: boolean;
+  isStartLabel?: boolean;
   hovered?: boolean;
   alpha: number;
   overPageAlpha?: number;

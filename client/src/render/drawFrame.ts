@@ -81,27 +81,27 @@ const drawGrid = (ctx: CanvasRenderingContext2D, view: ViewTransform, dpr: numbe
   while (spacing < GRID_MIN_SPACING * dpr) spacing *= 2;
   const radius = Math.max(0.6, Math.min(1.4, view.k)) * dpr;
 
-  const size = Math.max(1, Math.round(spacing));
-  const scale = spacing / size;
-  const tileRadius = Math.round((radius / scale) * 20) / 20;
-  if (!cachedGridTile || cachedGridTile.size !== size || cachedGridTile.radius !== tileRadius) {
+  const wholePixelTileSize = Math.max(1, Math.round(spacing));
+  const tileToSpacingScale = spacing / wholePixelTileSize;
+  const tileRadius = Math.round((radius / tileToSpacingScale) * 20) / 20;
+  if (!cachedGridTile || cachedGridTile.size !== wholePixelTileSize || cachedGridTile.radius !== tileRadius) {
     const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
+    canvas.width = wholePixelTileSize;
+    canvas.height = wholePixelTileSize;
     const tile = canvas.getContext('2d');
     if (!tile) return;
     tile.fillStyle = MAP_COLORS.grid;
     tile.beginPath();
-    tile.arc(size / 2, size / 2, tileRadius, 0, Math.PI * 2);
+    tile.arc(wholePixelTileSize / 2, wholePixelTileSize / 2, tileRadius, 0, Math.PI * 2);
     tile.fill();
-    cachedGridTile = { canvas, size, radius: tileRadius };
+    cachedGridTile = { canvas, size: wholePixelTileSize, radius: tileRadius };
   }
 
   const pattern = ctx.createPattern(cachedGridTile.canvas, 'repeat');
   if (!pattern) return;
   const offsetX = (((view.x * dpr) % spacing) + spacing) % spacing;
   const offsetY = (((view.y * dpr) % spacing) + spacing) % spacing;
-  pattern.setTransform(new DOMMatrix([scale, 0, 0, scale, offsetX - spacing / 2, offsetY - spacing / 2]));
+  pattern.setTransform(new DOMMatrix([tileToSpacingScale, 0, 0, tileToSpacingScale, offsetX - spacing / 2, offsetY - spacing / 2]));
   ctx.fillStyle = pattern;
   ctx.fillRect(0, 0, width, height);
 };
@@ -110,7 +110,7 @@ const drawEdges = (ctx: CanvasRenderingContext2D, frame: GraphFrame): void => {
   const trailLast = frame.edges.some((edge) => edge.trail) ? [...frame.edges].sort((a, b) => (a.trail ?? 0) - (b.trail ?? 0)) : frame.edges;
   for (const edge of trailLast) {
     if (edge.grow <= 0) continue;
-    const { head, tangent } = cutCubic(edge.curve, edge.grow * edge.stop);
+    const { head, tangent } = cutCubic(edge.curve, edge.grow * edge.childEdgeAt);
     const [ux, uy] = tangent;
     const endX = head[6];
     const endY = head[7];
@@ -195,7 +195,7 @@ const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: B
   ctx.lineWidth = size * 0.36;
   const drawPriority = (label: FrameLabel) => {
     if (label.hovered) return 102;
-    if (label.emphasis && label.alpha >= DIMMED_LABEL_ALPHA) return 101;
+    if (label.isStartLabel && label.alpha >= DIMMED_LABEL_ALPHA) return 101;
     return Math.round(label.alpha * 100);
   };
   const ordered = [...frame.labels].sort((a, b) => drawPriority(b) - drawPriority(a));
@@ -203,11 +203,11 @@ const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: B
   const placed: Box[] = [];
   for (const label of ordered) {
     if (label.alpha <= 0) continue;
-    ctx.font = `${label.emphasis ? 600 : 500} ${size}px ${LABEL_FONT}`;
+    ctx.font = `${label.isStartLabel ? 600 : 500} ${size}px ${LABEL_FONT}`;
     const top = label.y - size * 0.75;
     const bottom = label.y + size * 0.2;
     let text = label.text;
-    if (label.emphasis) {
+    if (label.isStartLabel) {
       const inWay = label.overPageAlpha ? [] : pages.filter((page) => overlaps(page, [label.x, top, visible[2], bottom]));
       const end = Math.min(visible[2], ...inWay.map((page) => page[0]));
       text = fitText(ctx, text, end - label.x - size * 0.6);
@@ -215,7 +215,7 @@ const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: B
     const width = ctx.measureText(text).width;
     const left = label.anchor === 'end' ? label.x - width : label.x;
     const inkBox: Box = [left - size * 0.2, top, left + width + size * 0.2, bottom];
-    if (label.emphasis && !inside(inkBox, visible)) continue;
+    if (label.isStartLabel && !inside(inkBox, visible)) continue;
     const alpha = pages.some((page) => overlaps(inkBox, page)) ? (label.overPageAlpha ?? 0) : label.alpha;
     if (alpha <= 0 || placed.some((p) => overlaps(inkBox, p))) continue;
     placed.push(inkBox);
@@ -224,7 +224,7 @@ const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: B
     ctx.textAlign = label.anchor === 'end' ? 'right' : 'left';
     ctx.strokeStyle = MAP_COLORS.canvas;
     ctx.strokeText(text, label.x, label.y);
-    ctx.fillStyle = label.emphasis ? MAP_COLORS.ink : MAP_COLORS.label;
+    ctx.fillStyle = label.isStartLabel ? MAP_COLORS.ink : MAP_COLORS.label;
     ctx.fillText(text, label.x, label.y);
   }
 };

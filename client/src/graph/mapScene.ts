@@ -81,6 +81,8 @@ const GLYPHS: Record<NodeStatus, NodeGlyph> = {
 
 const isUnresolved = (status: NodeStatus): boolean => status === 'queued' || status === 'pending';
 
+const hasFetchPulse = (node: CrawlNode): boolean => node.status === 'pending' && node.parentId !== null;
+
 const easedValue = (ease: Ease, now: number): number =>
   ease.from + (ease.to - ease.from) * easeOutCubic(clamp01((now - ease.start) / MOTION.focus));
 
@@ -205,19 +207,19 @@ export const createMapScene = (): MapScene => {
       const hover = easedValue(m.focus.hover, now);
 
       let curve: Cubic | null = null;
-      let stop = 1;
+      let childEdgeAt = 1;
       if (parent && now >= parent.appearAt) {
         const from = current(parent, now);
         curve = bowedLink(from.x, from.y, at.x, at.y);
-        stop = edgeStop(Math.hypot(at.x - from.x, at.y - from.y));
-        edges.push({ curve, stop, grow: edgeGrow(now - m.appearAt), alpha, trail: easedValue(m.focus.trail, now) });
+        childEdgeAt = edgeStop(Math.hypot(at.x - from.x, at.y - from.y));
+        edges.push({ curve, childEdgeAt, grow: edgeGrow(now - m.appearAt), alpha, trail: easedValue(m.focus.trail, now) });
       }
 
       const resolvedAge = m.resolvedAt === null ? null : now - m.resolvedAt;
       nodes.push({ x: at.x, y: at.y, r: nodeRadius(now - m.appearAt, resolvedAge), glyph: GLYPHS[node.status], alpha });
 
       if (node.status === 'pending' && curve && m.fetchStart !== null) {
-        const [x, y] = pointOnCubic(curve, easeInOutQuad(((now - m.fetchStart) % PULSE_MS) / PULSE_MS) * stop);
+        const [x, y] = pointOnCubic(curve, easeInOutQuad(((now - m.fetchStart) % PULSE_MS) / PULSE_MS) * childEdgeAt);
         pulses.push({ x, y, alpha });
       }
 
@@ -232,7 +234,7 @@ export const createMapScene = (): MapScene => {
         labels.push({
           ...startLabelPlacement(at.x, at.y, focus.labelSize),
           text: focus.labelFor(node),
-          emphasis: true,
+          isStartLabel: true,
           hovered: node.id === focus.hoveredId,
           alpha: labelAlpha * Math.max(alpha, hover),
           overPageAlpha: labelAlpha * Math.max(crawling ? alpha : 0, hover),
@@ -259,7 +261,7 @@ export const createMapScene = (): MapScene => {
 
   const isAnimating = (now: number): boolean => {
     for (const m of motions.values()) {
-      if (m.node.status === 'pending' && m.node.parentId !== null) return true;
+      if (hasFetchPulse(m.node)) return true;
       if (now - m.moveStart < MOVE_MS || now < m.appearAt + Math.max(MOTION.grow, MOTION.pop)) return true;
       if (m.resolvedAt !== null) {
         const ripples = m.node.status === 'broken' || m.node.status === 'redirect';

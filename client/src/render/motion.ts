@@ -19,6 +19,9 @@ export const MOTION = {
 
 export const MAX_STEP_MS = 64;
 
+const WAITING_SCALE = 0.85;
+const SETTLE_GROWTH = 0.15;
+
 const RIPPLE_ALPHA: Record<FrameRipple['tone'], number[]> = {
   broken: [0.55, 0.4, 0.27, 0.15, 0.06, 0],
   redirect: [0.5, 0.36, 0.24, 0.13, 0.05, 0],
@@ -34,7 +37,7 @@ const easeBack = (p: number): number => 1 + 2.70158 * Math.pow(p - 1, 3) + 1.701
 
 export const nodeRadius = (appearAge: number, resolvedAge: number | null): number => {
   const pop = easeBack(clamp01(appearAge / MOTION.pop));
-  const settle = resolvedAge === null ? 0.85 : 0.85 + 0.15 * easeBack(clamp01(resolvedAge / MOTION.settle));
+  const settle = resolvedAge === null ? WAITING_SCALE : WAITING_SCALE + SETTLE_GROWTH * easeBack(clamp01(resolvedAge / MOTION.settle));
   return NODE_R * pop * settle;
 };
 
@@ -48,7 +51,8 @@ export const rippleAt = (x: number, y: number, age: number, tone: FrameRipple['t
   if (age < 0 || age >= MOTION.ripple) return null;
   const p = age / MOTION.ripple;
   const steps = RIPPLE_ALPHA[tone];
-  const i = Math.min(steps.length - 2, Math.floor(p * 5));
-  const alpha = steps[i] + (steps[i + 1] - steps[i]) * (p * 5 - i);
+  const lastStep = steps.length - 1;
+  const i = Math.min(lastStep - 1, Math.floor(p * lastStep));
+  const alpha = steps[i] + (steps[i + 1] - steps[i]) * (p * lastStep - i);
   return { x, y, r: NODE_R + 3 + p * 18, tone, alpha };
 };

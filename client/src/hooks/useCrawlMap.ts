@@ -250,7 +250,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
       motion.jumpTo(view);
       requestDraw();
     },
-    onPress: () => motion.stopCoasting(),
+    catchCoasting: () => motion.catchCoasting(),
     onFling: (vx, vy) => {
       if (!activeRef.current || prefersReducedMotion()) return;
       motion.fling(vx, vy);

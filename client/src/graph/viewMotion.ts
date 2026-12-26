@@ -9,7 +9,7 @@ interface ViewMotion {
   jumpTo: (view: ViewTransform) => void;
   animateTo: (view: ViewTransform, duration: number, now: number) => void;
   fling: (vx: number, vy: number) => void;
-  stopCoasting: () => boolean;
+  catchCoasting: () => boolean;
   step: (now: number, stepMs: number) => boolean;
 }
 
@@ -46,10 +46,10 @@ export const createViewMotion = (): ViewMotion => {
       animation = null;
       velocity = { x: vx, y: vy };
     },
-    stopCoasting: () => {
-      const wasMoving = speed() > VISIBLE_SPEED_PX_PER_MS;
+    catchCoasting: () => {
+      const caught = speed() > VISIBLE_SPEED_PX_PER_MS;
       velocity = { x: 0, y: 0 };
-      return wasMoving;
+      return caught;
     },
     step: (now, stepMs) => {
       if (animation) {

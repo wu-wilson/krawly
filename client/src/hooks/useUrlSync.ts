@@ -9,7 +9,7 @@ export const useUrlSync = (): void => {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const write = () => {
+    const writeUnlessThrottled = () => {
       const search = selectUrlSearch(useCrawlStore.getState());
       try {
         window.history.replaceState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`);
@@ -19,7 +19,7 @@ export const useUrlSync = (): void => {
     const unsubscribe = useCrawlStore.subscribe((state, prev) => {
       if (state.startUrl === prev.startUrl && state.view === prev.view && state.filter === prev.filter) return;
       clearTimeout(timer);
-      timer = setTimeout(write, WRITE_DELAY_MS);
+      timer = setTimeout(writeUnlessThrottled, WRITE_DELAY_MS);
     });
 
     return () => {

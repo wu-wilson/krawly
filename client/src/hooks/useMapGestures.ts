@@ -7,7 +7,7 @@ import type { ViewTransform } from '../render/frame';
 interface MapGestureCallbacks {
   getView: () => ViewTransform;
   moveView: (view: ViewTransform) => void;
-  onPress: () => boolean;
+  catchCoasting: () => boolean;
   onFling: (vx: number, vy: number) => void;
   onTap: (clientX: number, clientY: number, pointerType: string) => void;
   onHover: (point: { clientX: number; clientY: number } | null) => void;
@@ -73,7 +73,8 @@ export const useMapGestures = (
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
       if (e.ctrlKey) pinchWheelAt = e.timeStamp;
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const mostlySideways = Math.abs(e.deltaY) <= Math.abs(e.deltaX);
+      if (mostlySideways) return;
       const rect = canvas.getBoundingClientRect();
       const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE_PX : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? rect.height : 1;
       const step = -e.deltaY * unit * WHEEL_SENSITIVITY * (e.ctrlKey ? PINCH_WHEEL_BOOST : 1);
@@ -87,7 +88,9 @@ export const useMapGestures = (
       const scale = 'scale' in e && typeof e.scale === 'number' ? e.scale : 1;
       const previous = gestureScale;
       gestureScale = scale;
-      if (e.type === 'gesturestart' || gestureRef.current.pointers.size > 0 || e.timeStamp - pinchWheelAt < PINCH_WHEEL_OVERLAP_MS) return;
+      const handledByPointers = gestureRef.current.pointers.size > 0;
+      const handledByCtrlWheel = e.timeStamp - pinchWheelAt < PINCH_WHEEL_OVERLAP_MS;
+      if (e.type === 'gesturestart' || handledByPointers || handledByCtrlWheel) return;
       const rect = canvas.getBoundingClientRect();
       const x = 'clientX' in e && typeof e.clientX === 'number' ? e.clientX - rect.left : rect.width / 2;
       const y = 'clientY' in e && typeof e.clientY === 'number' ? e.clientY - rect.top : rect.height / 2;
@@ -110,13 +113,17 @@ export const useMapGestures = (
     callbacksRef.current.onHover(null);
   };
 
+  const stopViewAnimation = () => {
+    const { getView, moveView } = callbacksRef.current;
+    moveView(getView());
+  };
+
   const startPinch = (canvas: HTMLCanvasElement) => {
+    stopViewAnimation();
     const gesture = gestureRef.current;
     const [a, b] = Array.from(gesture.pointers.values());
     const rect = canvas.getBoundingClientRect();
-    const { getView, moveView } = callbacksRef.current;
-    const view = getView();
-    moveView(view);
+    const view = callbacksRef.current.getView();
     gesture.pinched = true;
     gesture.pinchDist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
     gesture.pinchK = view.k;
@@ -142,7 +149,7 @@ export const useMapGestures = (
       gesture.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       gesture.velocity = { x: 0, y: 0 };
       gesture.lastMove = e.timeStamp;
-      const caught = callbacksRef.current.onPress();
+      const caught = callbacksRef.current.catchCoasting();
       if (gesture.pointers.size === 1) {
         gesture.start = { x: e.clientX, y: e.clientY };
         gesture.anchor = gesture.start;
