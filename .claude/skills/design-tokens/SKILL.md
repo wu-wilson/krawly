@@ -44,7 +44,7 @@ Source of truth: the `@theme` block in `client/src/index.css`, where each color 
 
 ## Silk
 
-- Gradient `#D9DDE3 → #8C94A1 → #2A2F3B → #0B0D12` (`--silk-1` to `--silk-4`): threads fading from light silver into the ink black of the logo and buttons. The landing silk draws its main bundle at 85% opacity and its back bundle at 40%. Used for the landing silk and the app's 2px loading line (`.loader-sweep`, one 1200px sweep every 2.4s at 85% opacity).
+- Gradient `#D9DDE3 → #8C94A1 → #2A2F3B → #0B0D12` (`--silk-1` to `--silk-4`): threads fading from light silver into the ink black of the logo and buttons. The landing silk draws its main bundle at 85% opacity and its back bundle at 40%. Used only for the landing silk, the share image (`public/og.png`), and the 2px loading line (`.loader-sweep`, one 1200px sweep every 2.4s at 85% opacity).
 
 ## Typography
 
