@@ -20,7 +20,7 @@ export const SHEET_HEIGHT = 344;
 export const PANEL_WIDTH = 340;
 
 const SLIDE_MS = 300;
-const FOCUS_DELAY_MS = 150;
+const FOCUS_AFTER_SLIDE_STARTS_MS = 150;
 const DISMISS_DRAG_PX = 80;
 
 const flushLayout = (element: HTMLElement | null): void => {
@@ -53,15 +53,15 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
     if (!selectedId) return;
     const active = document.activeElement;
     if (active instanceof HTMLElement && !containerRef.current?.contains(active)) returnFocusRef.current = active;
-    const timer = setTimeout(() => containerRef.current?.focus({ preventScroll: true }), FOCUS_DELAY_MS);
+    const timer = setTimeout(() => containerRef.current?.focus({ preventScroll: true }), FOCUS_AFTER_SLIDE_STARTS_MS);
     return () => clearTimeout(timer);
   }, [selectedId, focusRequest]);
 
   const handleClose = useCallback(() => {
-    const container = containerRef.current;
-    if (container?.contains(document.activeElement)) {
+    const panel = containerRef.current;
+    if (panel?.contains(document.activeElement)) {
       returnFocusRef.current?.focus({ preventScroll: true });
-      if (container.contains(document.activeElement)) container.closest('main')?.focus({ preventScroll: true });
+      if (panel.contains(document.activeElement)) panel.closest('main')?.focus({ preventScroll: true });
     }
     returnFocusRef.current = null;
     selectNode(null);

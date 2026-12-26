@@ -16,6 +16,8 @@ import { useMediaQuery } from './hooks/useMediaQuery';
 import { useUrlSync } from './hooks/useUrlSync';
 import { selectRootFailed, useCrawlStore } from './store/crawlStore';
 
+const ASSUMED_SCHEME = /^https:\/\//i;
+
 export const App: React.FC = () => {
   const view = useCrawlStore((s) => s.view);
   const setView = useCrawlStore((s) => s.setView);
@@ -30,7 +32,7 @@ export const App: React.FC = () => {
   useUrlSync();
 
   const handleChangeAddress = () => {
-    goHome(useCrawlStore.getState().startUrl?.replace(/^https:\/\//i, ''));
+    goHome(useCrawlStore.getState().startUrl?.replace(ASSUMED_SCHEME, ''));
   };
 
   const handleRetry = () => {

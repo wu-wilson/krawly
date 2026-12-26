@@ -33,8 +33,8 @@ export const DemoWindow: React.FC = () => {
   const loaderRef = useRef<HTMLSpanElement>(null);
   const sizeRef = useRef<CanvasSize>({ width: 0, height: 0, dpr: 1 });
   const timeRef = useRef(0);
-  const [readout, setReadout] = useState<DemoReadout>({ stats: EMPTY_STATS, crawling: true, seconds: 0 });
-  const summary = useMemo(() => snapshotAt(crawl, crawl.end, LABEL_PX).stats, [crawl]);
+  const [readout, setReadout] = useState<DemoReadout>({ stats: EMPTY_STATS, crawling: true, crawlSeconds: 0 });
+  const summary = useMemo(() => snapshotAt(crawl, crawl.endMs, LABEL_PX).stats, [crawl]);
 
   const paint = useCallback(
     (t: number) => {
@@ -53,7 +53,7 @@ export const DemoWindow: React.FC = () => {
         const same = STATUS_OPTIONS.every(({ count }) => prev.stats[count] === snapshot.stats[count]);
         return same && prev.crawling === snapshot.crawling
           ? prev
-          : { stats: snapshot.stats, crawling: snapshot.crawling, seconds: snapshot.seconds };
+          : { stats: snapshot.stats, crawling: snapshot.crawling, crawlSeconds: snapshot.crawlSeconds };
       });
     },
     [crawl],
@@ -61,19 +61,19 @@ export const DemoWindow: React.FC = () => {
 
   const handleResize = (size: CanvasSize) => {
     sizeRef.current = size;
-    paint(reducedMotion ? crawl.restFrom : timeRef.current);
+    paint(reducedMotion ? crawl.restFromMs : timeRef.current);
   };
 
   useCanvasSurface(mapRef, canvasRef, handleResize);
 
   useEffect(() => {
-    if (reducedMotion) paint(crawl.restFrom);
-  }, [reducedMotion, paint, crawl.restFrom]);
+    if (reducedMotion) paint(crawl.restFromMs);
+  }, [reducedMotion, paint, crawl.restFromMs]);
 
   const handleFrame = (stepMs: number) => {
-    const resting = (t: number) => t >= crawl.restFrom && t < crawl.restUntil;
+    const resting = (t: number) => t >= crawl.restFromMs && t < crawl.restUntilMs;
     const previous = timeRef.current;
-    timeRef.current = (previous + stepMs) % crawl.period;
+    timeRef.current = (previous + stepMs) % crawl.loopMs;
     if (!(resting(previous) && resting(timeRef.current))) paint(timeRef.current);
   };
 

@@ -19,9 +19,9 @@ interface DemoNode {
   responseMs: number;
   children: DemoNode[];
   inEdge: DemoEdge | null;
-  appear: number;
-  fetch: number;
-  resolve: number;
+  appearAtMs: number;
+  fetchAtMs: number;
+  resolveAtMs: number;
 }
 
 interface DemoEdge {
@@ -42,17 +42,17 @@ interface DemoCrawl {
   labels: DemoLabel[];
   root: DemoNode;
   extent: { width: number; height: number };
-  end: number;
-  period: number;
-  restFrom: number;
-  restUntil: number;
+  endMs: number;
+  loopMs: number;
+  restFromMs: number;
+  restUntilMs: number;
 }
 
 export interface DemoSnapshot {
   frame: GraphFrame;
   stats: CrawlStats;
   crawling: boolean;
-  seconds: number;
+  crawlSeconds: number;
   loaderOpacity: number;
 }
 
@@ -66,16 +66,59 @@ const HOLD_MS = 7000;
 const FADE_MS = 700;
 const LOADER_FADE_MS = 600;
 
-const HUBS: Array<{ key: string; leafCounts: number[]; status?: Record<string, DemoStatus> }> = [
-  { key: 'changelog', leafCounts: [2, 0, 1], status: { k0: 'redirect' } },
-  { key: 'api', leafCounts: [1, 2, 1, 0], status: { k3: 'broken' } },
-  { key: 'pricing', leafCounts: [1, 1], status: { k0: 'redirect' } },
-  { key: 'about', leafCounts: [0, 1, 1] },
-  { key: 'docs', leafCounts: [2, 1, 2, 1], status: { k2l1: 'broken' } },
-  { key: 'blog', leafCounts: [1, 2, 0], status: { k2: 'broken' } },
+const HUBS: Array<{ key: string; pages: Array<{ status?: DemoStatus; leaves: DemoStatus[] }> }> = [
+  {
+    key: 'changelog',
+    pages: [
+      { status: 'redirect', leaves: ['healthy', 'healthy'] },
+      { leaves: [] },
+      { leaves: ['healthy'] },
+    ],
+  },
+  {
+    key: 'api',
+    pages: [
+      { leaves: ['healthy'] },
+      { leaves: ['healthy', 'healthy'] },
+      { leaves: ['healthy'] },
+      { status: 'broken', leaves: [] },
+    ],
+  },
+  {
+    key: 'pricing',
+    pages: [
+      { status: 'redirect', leaves: ['healthy'] },
+      { leaves: ['healthy'] },
+    ],
+  },
+  {
+    key: 'about',
+    pages: [
+      { leaves: [] },
+      { leaves: ['healthy'] },
+      { leaves: ['healthy'] },
+    ],
+  },
+  {
+    key: 'docs',
+    pages: [
+      { leaves: ['healthy', 'healthy'] },
+      { leaves: ['healthy'] },
+      { leaves: ['healthy', 'broken'] },
+      { leaves: ['healthy'] },
+    ],
+  },
+  {
+    key: 'blog',
+    pages: [
+      { leaves: ['healthy'] },
+      { leaves: ['healthy', 'healthy'] },
+      { status: 'broken', leaves: [] },
+    ],
+  },
 ];
 
-const KID_GAP_DEG = 14;
+const PAGE_GAP_DEG = 14;
 const LEAF_GAP_DEG = 6;
 
 export const buildDemoCrawl = (compact: boolean): DemoCrawl => {
@@ -95,7 +138,7 @@ export const buildDemoCrawl = (compact: boolean): DemoCrawl => {
   const nodes: DemoNode[] = [];
   const edges: DemoEdge[] = [];
   const add = (x: number, y: number, status: DemoStatus, paceMs: number): DemoNode => {
-    const node: DemoNode = { x, y, status, paceMs, responseMs: paceMs * 2, children: [], inEdge: null, appear: 0, fetch: 0, resolve: 0 };
+    const node: DemoNode = { x, y, status, paceMs, responseMs: paceMs * 2, children: [], inEdge: null, appearAtMs: 0, fetchAtMs: 0, resolveAtMs: 0 };
     nodes.push(node);
     return node;
   };
@@ -116,21 +159,21 @@ export const buildDemoCrawl = (compact: boolean): DemoCrawl => {
     link(root, hubNode);
     labels.push({ text: `/${hub.key}`, node: hubNode, angle: rad(hubDeg) });
 
-    hub.leafCounts.forEach((leafCount, j) => {
-      const kidDeg = hubDeg + (j - (hub.leafCounts.length - 1) / 2) * KID_GAP_DEG;
-      const kp = polar(kidDeg, 2);
-      const kid = add(kp.x, kp.y, hub.status?.[`k${j}`] ?? 'healthy', randomMs());
-      link(hubNode, kid);
+    hub.pages.forEach((page, j) => {
+      const pageDeg = hubDeg + (j - (hub.pages.length - 1) / 2) * PAGE_GAP_DEG;
+      const pp = polar(pageDeg, 2);
+      const pageNode = add(pp.x, pp.y, page.status ?? 'healthy', randomMs());
+      link(hubNode, pageNode);
       if (compact) return;
-      for (let k = 0; k < leafCount; k++) {
-        const lp = polar(kidDeg + (k - (leafCount - 1) / 2) * LEAF_GAP_DEG, 3);
-        link(kid, add(lp.x, lp.y, hub.status?.[`k${j}l${k}`] ?? 'healthy', randomMs()));
-      }
+      page.leaves.forEach((leafStatus, k) => {
+        const lp = polar(pageDeg + (k - (page.leaves.length - 1) / 2) * LEAF_GAP_DEG, 3);
+        link(pageNode, add(lp.x, lp.y, leafStatus, randomMs()));
+      });
     });
   });
 
-  root.appear = 150;
-  const waiting: Array<{ node: DemoNode; ready: number }> = [{ node: root, ready: root.appear }];
+  root.appearAtMs = 150;
+  const waiting: Array<{ node: DemoNode; ready: number }> = [{ node: root, ready: root.appearAtMs }];
   const lanes: number[] = new Array(CRAWL_LIMITS.maxConcurrent).fill(0);
   while (waiting.length > 0) {
     waiting.sort((a, b) => a.ready - b.ready);
@@ -138,26 +181,26 @@ export const buildDemoCrawl = (compact: boolean): DemoCrawl => {
     if (!next) break;
     lanes.sort((a, b) => a - b);
     const node = next.node;
-    node.fetch = Math.max(lanes[0], next.ready);
-    node.resolve = node.fetch + 260 + node.paceMs * 0.35;
-    lanes[0] = node.resolve;
+    node.fetchAtMs = Math.max(lanes[0], next.ready);
+    node.resolveAtMs = node.fetchAtMs + 260 + node.paceMs * 0.35;
+    lanes[0] = node.resolveAtMs;
     node.children.forEach((child, k) => {
-      child.appear = node.resolve + 40 + k * 60;
-      waiting.push({ node: child, ready: child.appear + MOTION.grow });
+      child.appearAtMs = node.resolveAtMs + 40 + k * 60;
+      waiting.push({ node: child, ready: child.appearAtMs + MOTION.grow });
     });
   }
 
-  const end = nodes.reduce((latest, node) => Math.max(latest, node.resolve), 0);
-  const period = end + HOLD_MS;
-  const restFrom = end + Math.max(MOTION.ripple, MOTION.settle, MOTION.labelFade, LOADER_FADE_MS);
+  const endMs = nodes.reduce((latest, node) => Math.max(latest, node.resolveAtMs), 0);
+  const loopMs = endMs + HOLD_MS;
+  const restFromMs = endMs + Math.max(MOTION.ripple, MOTION.settle, MOTION.labelFade, LOADER_FADE_MS);
   const extent = compact ? { width: COMPACT_EXTENT, height: COMPACT_EXTENT } : { width: DEMO_VIEW.width, height: DEMO_VIEW.height };
-  return { nodes, edges, labels, root, extent, end, period, restFrom, restUntil: period - FADE_MS };
+  return { nodes, edges, labels, root, extent, endMs, loopMs, restFromMs, restUntilMs: loopMs - FADE_MS };
 };
 
 export const snapshotAt = (crawl: DemoCrawl, t: number, labelSize: number): DemoSnapshot => {
   const edges: FrameEdge[] = [];
   for (const edge of crawl.edges) {
-    if (t >= edge.child.appear) edges.push({ curve: edge.curve, stop: edge.stop, grow: edgeGrow(t - edge.child.appear) });
+    if (t >= edge.child.appearAtMs) edges.push({ curve: edge.curve, stop: edge.stop, grow: edgeGrow(t - edge.child.appearAtMs) });
   }
 
   const nodes: FrameNode[] = [];
@@ -166,14 +209,14 @@ export const snapshotAt = (crawl: DemoCrawl, t: number, labelSize: number): Demo
   const stats: CrawlStats = { ...EMPTY_STATS };
 
   for (const node of crawl.nodes) {
-    if (t < node.appear) continue;
+    if (t < node.appearAtMs) continue;
     stats.total += 1;
 
-    if (t < node.resolve) {
-      const fetching = t >= node.fetch;
-      nodes.push({ x: node.x, y: node.y, r: nodeRadius(t - node.appear, null), glyph: fetching ? 'fetching' : 'queued' });
+    if (t < node.resolveAtMs) {
+      const fetching = t >= node.fetchAtMs;
+      nodes.push({ x: node.x, y: node.y, r: nodeRadius(t - node.appearAtMs, null), glyph: fetching ? 'fetching' : 'queued' });
       if (fetching && node.inEdge) {
-        const progress = easeInOutQuad(clamp01((t - node.fetch) / (node.resolve - node.fetch)));
+        const progress = easeInOutQuad(clamp01((t - node.fetchAtMs) / (node.resolveAtMs - node.fetchAtMs)));
         const [x, y] = pointOnCubic(node.inEdge.curve, progress * node.inEdge.stop);
         pulses.push({ x, y });
       }
@@ -183,9 +226,9 @@ export const snapshotAt = (crawl: DemoCrawl, t: number, labelSize: number): Demo
     if (node.responseMs >= SLOW_RESPONSE_MS) stats.slow += 1;
     if (node.status === 'broken') stats.broken += 1;
     if (node.status === 'redirect') stats.redirects += 1;
-    nodes.push({ x: node.x, y: node.y, r: nodeRadius(t - node.appear, t - node.resolve), glyph: node.status });
+    nodes.push({ x: node.x, y: node.y, r: nodeRadius(t - node.appearAtMs, t - node.resolveAtMs), glyph: node.status });
     if (node.status !== 'healthy') {
-      const ripple = rippleAt(node.x, node.y, t - node.resolve, node.status);
+      const ripple = rippleAt(node.x, node.y, t - node.resolveAtMs, node.status);
       if (ripple) ripples.push(ripple);
     }
   }
@@ -194,11 +237,11 @@ export const snapshotAt = (crawl: DemoCrawl, t: number, labelSize: number): Demo
     ...(angle === null ? startLabelPlacement(node.x, node.y, labelSize) : labelPlacement(node.x, node.y, angle, labelSize)),
     text,
     emphasis: angle === null,
-    alpha: labelFade(t - node.resolve),
+    alpha: labelFade(t - node.resolveAtMs),
   }));
 
-  const crawling = t < crawl.end;
-  const alpha = t > crawl.restUntil ? (crawl.period - t) / FADE_MS : 1;
+  const crawling = t < crawl.endMs;
+  const alpha = t > crawl.restUntilMs ? (crawl.loopMs - t) / FADE_MS : 1;
 
   return {
     frame: {
@@ -207,7 +250,7 @@ export const snapshotAt = (crawl: DemoCrawl, t: number, labelSize: number): Demo
       pulses,
       ripples,
       labels,
-      startRing: { x: crawl.root.x, y: crawl.root.y, alpha: labelFade(t - crawl.root.resolve) },
+      startRing: { x: crawl.root.x, y: crawl.root.y, alpha: labelFade(t - crawl.root.resolveAtMs) },
       selectionRings: [],
       grid: false,
       labelSize,
@@ -215,7 +258,7 @@ export const snapshotAt = (crawl: DemoCrawl, t: number, labelSize: number): Demo
     },
     stats,
     crawling,
-    seconds: crawl.end / 1000,
-    loaderOpacity: (crawling ? 1 : 1 - clamp01((t - crawl.end) / LOADER_FADE_MS)) * 0.85,
+    crawlSeconds: crawl.endMs / 1000,
+    loaderOpacity: (crawling ? 1 : 1 - clamp01((t - crawl.endMs) / LOADER_FADE_MS)) * 0.85,
   };
 };

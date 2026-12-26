@@ -12,7 +12,7 @@ import { DEMO_HOST } from './demoCrawl';
 
 import type { DemoSnapshot } from './demoCrawl';
 
-export type DemoReadout = Pick<DemoSnapshot, 'stats' | 'crawling' | 'seconds'>;
+export type DemoReadout = Pick<DemoSnapshot, 'stats' | 'crawling' | 'crawlSeconds'>;
 
 interface DemoChromeProps {
   readout: DemoReadout;
@@ -20,7 +20,7 @@ interface DemoChromeProps {
 }
 
 export const DemoChrome: React.FC<DemoChromeProps> = ({ readout, loaderRef }) => {
-  const statusLine = crawlSentence(readout.crawling ? 'crawling' : 'finished', readout.stats.total, readout.seconds);
+  const statusLine = crawlSentence(readout.crawling ? 'crawling' : 'finished', readout.stats.total, readout.crawlSeconds);
 
   return (
     <>

@@ -17,8 +17,8 @@ export const PhoneControls: React.FC = () => {
   const stats = useCrawlStore((s) => s.stats);
   const setFilter = useCrawlStore((s) => s.setFilter);
 
-  const shown = TYPE_NOUNS[typeFilter];
-  const hiddenFilters = typeFilter !== 'all' || search !== '';
+  const shownTypeNoun = TYPE_NOUNS[typeFilter];
+  const hasFiltersWithoutControls = typeFilter !== 'all' || search !== '';
 
   const handleClear = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (e.currentTarget === document.activeElement) document.querySelector('main')?.focus({ preventScroll: true });
@@ -37,9 +37,9 @@ export const PhoneControls: React.FC = () => {
           options={STATUS_OPTIONS.map((option) => ({ value: option.value, label: `${option.label} ${stats[option.count]}` }))}
         />
       </div>
-      {hiddenFilters && (
+      {hasFiltersWithoutControls && (
         <div className="flex items-center justify-between gap-3 border-b border-line bg-wash-row py-1 pl-4 pr-1 text-[13px] text-ink-2">
-          <span className="truncate">{search ? `Showing ${shown} matching “${search}”` : `Showing ${shown} only`}</span>
+          <span className="truncate">{search ? `Showing ${shownTypeNoun} matching “${search}”` : `Showing ${shownTypeNoun} only`}</span>
           <Button variant="ghost" size="touch" onClick={handleClear}>
             Clear
           </Button>

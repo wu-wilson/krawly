@@ -1,6 +1,5 @@
 @import 'tailwindcss' source(none);
 @source './**/*.{ts,tsx}';
-/* Tailwind reads a variable named `container` as its `.container` class, which nothing uses. */
 @source not inline('container');
 
 @custom-variant hover {
