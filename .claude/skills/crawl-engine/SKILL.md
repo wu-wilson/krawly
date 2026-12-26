@@ -35,6 +35,18 @@ Requests always use the address exactly as it was linked. The normalized form is
 
 The proxy returns every redirect it received, in order, as `redirects: [{ url, status }]` beside the final response. That includes the one that goes past the cap below, which it doesn't follow. For a `redirect` node, the UI shows the first hop's code ("301 Moved Permanently") and the full chain in the detail panel.
 
+## Proxy Internals
+
+- IP literals never reach a lookup, so `assertIpLiteralIsPublic` checks them separately. It lets every hostname through and leaves those to `lookupPublicAddressesOnly`, so it's no protection on its own. `assertNoCredentials` runs first, because fetch would echo a URL's credentials back in its error.
+- The npm scripts raise `UV_THREADPOOL_SIZE` because each DNS lookup holds a pool thread until it answers. Node's default of 4 lets only two run at once, so a couple of dead hosts would hold up every other site.
+- A visitor is counted by `X-Real-IP`, not through Express's `trust proxy`, or by the socket's address when the header is missing, as in local dev. IPv6 is counted by a whole block (`IPV6_CLIENT_PREFIX_LENGTH`), since providers hand each customer a block of addresses to rotate through.
+- Open requests are capped because each one can hold a large page in memory. `/fetch` and `/head` share the cap, which leaves room for a few crawls at a time.
+- `onRequestOrResponseClose` listens to both because when a socket drops, Node 22.16 never closes the response to a pipelined request still queued on it, only the request. Node 26.15 closes both.
+- `responseTime` covers every hop but leaves out a HEAD that a GET then repeated, which would make a broken link look twice as slow. A 429 is never repeated because it's asking for fewer requests.
+- Raw bytes in a `Location` header are escaped one by one, so the destination is requested as the server sent it, whatever its encoding.
+- Targets and errors are logged in quotes, so a newline in one can't start a fake log line.
+- Railway sends SIGTERM when a new deploy takes over. The proxy then closes each connection after one more reply, since one in use by a crawl would never fall idle. `drainingSeconds` in `.railway/railway.ts` has to stay above the request timeout so open requests can finish.
+
 ## Node Statuses
 
 - `queued` — discovered, waiting for a request slot
