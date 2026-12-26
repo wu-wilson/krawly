@@ -11,34 +11,20 @@ import { sheetCover } from '../../graph/viewMath';
 import type { DetailLayout } from './DetailContent';
 
 interface DetailPanelProps {
-  /** Side panel or bottom sheet, chosen with `PANEL_QUERY` */
   layout: DetailLayout;
-  /** Changes to move focus into the details again, such as when a report row opens the page they already show */
   focusRequest: number;
 }
 
-/** Screens that show the details as a side panel: wide ones, and short landscape ones the sheet would cover */
 export const PANEL_QUERY = `${WIDE_QUERY}, (min-width: 540px) and (max-height: 639.98px)`;
-/** Height of the detail sheet, which the map leaves clear; on short screens it stops at `MAX_SHEET_SHARE` of the map */
 export const SHEET_HEIGHT = 344;
-/** Width of the detail side panel, which the map leaves clear */
 export const PANEL_WIDTH = 340;
 
-// Matches the `duration-300` slide, so the last page stays on screen until it's out of view.
 const SLIDE_MS = 300;
-// Focus moves in once the details have started to slide into view.
 const FOCUS_DELAY_MS = 150;
-// Dragging the sheet's handle down this far closes it.
 const DISMISS_DRAG_PX = 80;
 
-/**
- * Details for the selected page: a panel from the right, or a sheet from the bottom on phones and upright tablets.
- * @param props - Which layout to use, and the focus request
- * @returns Detail panel or sheet, or nothing while no page is shown
- */
 export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }) => {
   const selectedId = useCrawlStore((s) => s.selectedNodeId);
-  // The page on screen: the selected one, or the last one while the panel slides away.
   const [shownId, setShownId] = useState(selectedId);
   if (selectedId && shownId !== selectedId) setShownId(selectedId);
   const shown = useCrawlStore((s) => (shownId ? s.nodes.get(shownId) : undefined));
@@ -48,11 +34,9 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
   const containerRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
-  // Where a drag on the sheet's handle started, and how far down it has moved.
   const [dragStart, setDragStart] = useState<number | null>(null);
   const [drag, setDrag] = useState(0);
 
-  // Reading the box places the new element out of view first, so opening it has somewhere to slide from.
   useLayoutEffect(() => {
     containerRef.current?.getBoundingClientRect();
     setOpen(selectedId !== null);
@@ -61,8 +45,6 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
     return () => clearTimeout(timer);
   }, [selectedId]);
 
-  // Move focus into the details when a page opens or focus is requested, and give it back to where it was when they
-  // close. The container takes focus rather than a button, so no focus ring appears after a click on the map.
   useEffect(() => {
     if (!selectedId) return;
     const active = document.activeElement;
@@ -75,18 +57,15 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
     const container = containerRef.current;
     if (container?.contains(document.activeElement)) {
       returnFocusRef.current?.focus({ preventScroll: true });
-      // Where focus came from can't always take it back, such as a report row now behind the map, so `main` does.
       if (container.contains(document.activeElement)) container.closest('main')?.focus({ preventScroll: true });
     }
     returnFocusRef.current = null;
     selectNode(null);
   }, [selectNode]);
 
-  // Escape closes the details only while they're showing; the report keeps them for when the map comes back.
   useEffect(() => {
     if (!open || !graphShown) return;
     const handleKey = (e: KeyboardEvent) => {
-      // A menu that handled Escape first marks it, so it closes the menu and not the panel.
       if (e.key === 'Escape' && !e.defaultPrevented) handleClose();
     };
     document.addEventListener('keydown', handleKey);
@@ -102,8 +81,6 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
     if (dismiss) handleClose();
   };
 
-  // One container for both layouts, so turning a tablet or resizing across the breakpoint keeps focus, scroll, and
-  // open disclosures in place.
   return (
     <section
       ref={containerRef}
@@ -131,7 +108,6 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
           onPointerMove={(e) => {
             if (dragStart !== null) setDrag(Math.max(0, e.clientY - dragStart));
           }}
-          // Measured from the release itself, since a quick flick can end before its last move has rendered.
           onPointerUp={(e) => endDrag(dragStart !== null && e.clientY - dragStart > DISMISS_DRAG_PX)}
           onPointerCancel={() => endDrag(false)}
           className="flex h-6 flex-none cursor-grab touch-none items-center justify-center"
@@ -139,7 +115,6 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
           <span className="h-1 w-9 rounded-xs bg-line-strong" />
         </div>
       )}
-      {/* Memoized, so dragging the sheet doesn't re-render it. */}
       <DetailContent key={shown.id} node={shown} scopeHost={scopeHost} layout={layout} onClose={handleClose} />
     </section>
   );

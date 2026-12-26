@@ -5,37 +5,22 @@ import { FOCUS_RING_INSET, HOVER_TRANSITION } from './styles';
 
 import type { IconName } from './Icon';
 
-/** One action in a menu */
 export interface MenuItem {
-  /** Visible label */
   label: string;
-  /** Runs when the item is chosen; the menu has already closed */
   onSelect: () => void;
 }
 
 interface MenuProps {
-  /** The ghost button that opens the menu */
   trigger: {
-    /** Visible label; leave out for an icon button */
     label?: string;
-    /** Icon before the label, or on its own */
     icon: IconName;
-    /** Accessible name, required when there's no label */
     ariaLabel?: string;
-    /** `md` in toolbars, `touch` for phones */
     size?: 'md' | 'touch';
   };
-  /** Actions in display order */
   items: MenuItem[];
-  /** Additional classes for the wrapper */
   className?: string;
 }
 
-/**
- * A button that opens a short list of actions, with arrow keys, Home, and End to move between them.
- * @param props - Trigger and items
- * @returns Menu button with its popover
- */
 export const Menu: React.FC<MenuProps> = ({ trigger, items, className = '' }) => {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -59,7 +44,6 @@ export const Menu: React.FC<MenuProps> = ({ trigger, items, className = '' }) =>
     return () => document.removeEventListener('pointerdown', handlePointer);
   }, [open, close]);
 
-  // A menu whose items change while it's open closes, so a tap meant for one item can't land on another.
   const itemsKey = items.map((item) => item.label).join('\n');
   const itemsKeyRef = useRef(itemsKey);
   useEffect(() => {
@@ -71,7 +55,6 @@ export const Menu: React.FC<MenuProps> = ({ trigger, items, className = '' }) =>
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Tab') return close(false);
     if (e.key === 'Escape') {
-      // Marked handled, so other Escape listeners (the detail panel) leave it alone.
       e.preventDefault();
       return close(true);
     }
@@ -86,12 +69,11 @@ export const Menu: React.FC<MenuProps> = ({ trigger, items, className = '' }) =>
   return (
     <div
       ref={wrapRef}
-      // A press inside an open menu keeps focus where it is. Safari and Firefox on macOS don't focus a pressed button,
-      // so the press would otherwise blur the menu and close it before the click lands.
+      // Safari doesn't focus a button when it's pressed (https://bugs.webkit.org/show_bug.cgi?id=22261), so without this
+      // the open menu would lose focus and close before the click lands.
       onMouseDown={(e) => {
         if (open) e.preventDefault();
       }}
-      // Focus leaving by any route closes the menu, such as a keyboard shortcut that jumps elsewhere.
       onBlur={(e) => {
         if (open && !e.currentTarget.contains(e.relatedTarget)) close(false);
       }}

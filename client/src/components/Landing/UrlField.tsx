@@ -5,24 +5,15 @@ import { Button } from '../UI/Button';
 import { HTTP_SCHEME, toCrawlUrl } from '../../engine/urlUtils';
 
 interface UrlFieldProps {
-  /** Called with a full http(s) URL once the address passes validation; https is added when no scheme is typed */
   onSubmit: (url: string) => void;
-  /** Address to start the field with, selected for editing after a failed crawl */
   initialValue: string | undefined;
-  /** Additional classes, typically spacing and width */
   className: string;
 }
 
 const INVALID_MESSAGE = 'That doesn’t look like a web address. Try something like example.com.';
 
-/**
- * The landing page's address field, with its submit button inside.
- * @param props - Submit handler, initial address, and classes
- * @returns Address form
- */
 export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, className }) => {
   const [value, setValue] = useState(initialValue ?? '');
-  // Failed submits since the address was last valid, counted so the same error is announced again each time.
   const [failures, setFailures] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
@@ -36,7 +27,6 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, clas
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setValue(e.target.value);
-    // Once an error is showing, clear it as soon as the address becomes valid.
     if (toCrawlUrl(e.target.value)) setFailures(0);
   };
 
@@ -52,7 +42,6 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, clas
       inputRef.current?.focus();
       return;
     }
-    // Closes a phone's on-screen keyboard now, during the fade, so the page settles before the app replaces it.
     inputRef.current?.blur();
     onSubmit(url);
   };
@@ -69,7 +58,6 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, clas
             ? 'border-broken focus-within:shadow-error'
             : 'border-line-strong focus-within:border-ink focus-within:shadow-focus hover:not-focus-within:border-ink-4'}`}
       >
-        {/* The label and input fill the field's height, so a press anywhere beside the button starts typing. */}
         <label htmlFor={inputId} className="flex items-center self-stretch pl-[15px]">
           <span className="sr-only">Website address</span>
           {showPrefix && (

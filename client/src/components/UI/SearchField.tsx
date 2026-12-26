@@ -3,27 +3,15 @@ import React from 'react';
 import { Icon } from './Icon';
 
 interface SearchFieldProps {
-  /** Current text; leave undefined for an uncontrolled field */
   value?: string;
-  /** Called with the new text */
   onChange?: (value: string) => void;
-  /** Placeholder and accessible name */
   placeholder: string;
-  /** Key shown as a shortcut hint at the end of the field */
   shortcut: string;
-  /** `sm` for the landing demo, `md` for the app */
   size?: 'sm' | 'md';
-  /** Additional classes, typically a width */
   className: string;
-  /** The input, for moving focus to it */
   ref?: React.Ref<HTMLInputElement>;
 }
 
-/**
- * Compact search field on a recessed well that lifts to white while focused.
- * @param props - Value, change handler, placeholder, shortcut hint, size, classes, and the input's ref
- * @returns Search field
- */
 export const SearchField: React.FC<SearchFieldProps> = ({ value, onChange, placeholder, shortcut, size = 'sm', className, ref }) => (
   <label
     className={`flex items-center gap-2 rounded-md border border-transparent bg-wash-well pl-2.5 pr-[5px] text-ink-3

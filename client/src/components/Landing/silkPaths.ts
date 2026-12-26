@@ -1,31 +1,18 @@
 import type { Cubic } from '../../render/frame';
 
-/** SVG path data for the four bundles of silk threads */
 export interface SilkPaths {
-  /** Upper half, main bundle */
   upperMain: string;
-  /** Upper half, faint back bundle */
   upperBack: string;
-  /** Lower half, main bundle */
   lowerMain: string;
-  /** Lower half, faint back bundle */
   lowerBack: string;
 }
 
 const MAIN_THREADS = 34;
 const BACK_THREADS = 14;
-// One slow sway cycle, in seconds.
 const SWAY_SECONDS = 9;
 
 const round = (v: number): number => Math.round(v * 10) / 10;
 
-/**
- * Write threads as SVG path data, optionally turned 180 degrees and shifted.
- * @param threads - Thread curves
- * @param k - 1 as drawn, -1 to turn the bundle 180 degrees
- * @param dx - Horizontal shift after turning
- * @returns Path data
- */
 const toPath = (threads: Cubic[], k: number, dx: number): string =>
   threads
     .map((c) => {
@@ -34,13 +21,7 @@ const toPath = (threads: Cubic[], k: number, dx: number): string =>
     })
     .join('');
 
-/**
- * Compute the silk threads at a moment in their sway.
- * @param seconds - Time into the sway
- * @returns Path data for each bundle, in each half's own coordinates
- */
 export const silkPaths = (seconds: number): SilkPaths => {
-  // Each thread runs a little behind the one before, so the twist drifts.
   const w = (Math.PI * 2 * seconds) / SWAY_SECONDS;
   const sway = (phase: number): [number, number, number, number] => [
     5.5 * Math.sin(w + phase),
@@ -63,8 +44,6 @@ export const silkPaths = (seconds: number): SilkPaths => {
     back.push([-1120 + 400 * t, 376, -670 + 100 * t, 236 - 120 * t + d[0], -140 + 120 * (t - 0.5) + d[1], -144 + 220 * (0.5 - t) + d[2], 280, -324 + 380 * t + d[3]]);
   }
 
-  // The lower half is the upper one turned 180 degrees and slid 120px left, so its deep curve sits in the margin beside
-  // the spec list.
   return {
     upperMain: toPath(main, 1, 0),
     upperBack: toPath(back, 1, 0),

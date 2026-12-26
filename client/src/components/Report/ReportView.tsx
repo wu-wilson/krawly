@@ -14,25 +14,16 @@ import { buildReportRows } from './reportRows';
 import type { SortField, SortState } from './reportRows';
 
 interface ReportViewProps {
-  /** Whether the report is the view on screen; it stops following the crawl while hidden */
   active: boolean;
-  /** Select a page and show it on the map */
   onShowInGraph: (id: string) => void;
 }
 
-/**
- * Every page Krawly found, problems first: a sortable table on wide screens and a two-line list on smaller ones.
- * @param props - Whether the report is showing, and the handler for opening a page on the map
- * @returns Report view
- */
 export const ReportView: React.FC<ReportViewProps> = ({ active, onShowInGraph }) => {
   const filter = useCrawlStore((s) => s.filter);
   const selectedId = useCrawlStore((s) => s.selectedNodeId);
   const { scopeHost } = useCrawlHosts();
   const wide = useMediaQuery(WIDE_QUERY);
   const [sort, setSort] = useState<SortState>({ field: 'status', dir: 'asc' });
-  // Follow the crawl only while showing. A hidden report keeps the pages it last had, so it doesn't re-sort and
-  // re-render on every update.
   const latest = useCrawlStore((s) => (active ? s.nodes : null));
   const [nodes, setNodes] = useState(() => useCrawlStore.getState().nodes);
   if (latest && latest !== nodes) setNodes(latest);

@@ -10,21 +10,12 @@ import { displayPath } from '../../engine/statusText';
 import type { CrawlNode } from '../../engine/types';
 
 interface PathTrailProps {
-  /** The selected page */
   node: CrawlNode;
-  /** Host that paths are shown relative to */
   scopeHost: string;
-  /** Use 32px rows for touch */
   touch: boolean;
 }
 
-/**
- * The chain of pages from the start page to this one, drawn as a thin tree line. Earlier steps select their page.
- * @param props - Selected page, the host for display paths, and touch sizing
- * @returns Trail list
- */
 export const PathTrail: React.FC<PathTrailProps> = ({ node, scopeHost, touch }) => {
-  // Only the pages on the trail, so it re-renders when one of them changes rather than on every crawl update.
   const trail = useCrawlStore(
     useShallow((s) => {
       const steps: CrawlNode[] = [];

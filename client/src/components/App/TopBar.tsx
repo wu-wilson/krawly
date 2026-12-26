@@ -16,19 +16,12 @@ import { noMatchCopy } from './emptyCopy';
 import { VIEW_OPTIONS } from './options';
 
 interface TopBarProps {
-  /** Leave the crawl and return to the landing page */
   onHome: () => void;
 }
 
 const COPY_RESULTS = { copied: 'Link copied', failed: 'Couldn’t copy the link' } as const;
-// A status region announces changes, not the text it mounts with, so the crawl's region starts empty for this long.
 const ANNOUNCE_DELAY_MS = 100;
 
-/**
- * The app's top bar: logo, site, a status sentence, the view switch, the crawl's actions, and a loading line.
- * @param props - Home handler
- * @returns App header
- */
 export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
   const status = useCrawlStore((s) => s.status);
   const view = useCrawlStore((s) => s.view);
@@ -46,7 +39,6 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
     return () => clearTimeout(timer);
   }, []);
 
-  // Shared links rerun the crawl, so they carry the start URL plus the current view and filters.
   const handleShare = () => {
     const search = selectUrlSearch(useCrawlStore.getState());
     copy(`${window.location.origin}${window.location.pathname}?${search}`);
@@ -68,24 +60,19 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
               max-sm:justify-center sm:-ml-0.5 sm:coarse:h-9 sm:@max-safe-md:coarse:-ml-[9px] sm:@max-safe-md:coarse:-mr-[7px]
               sm:@max-safe-md:coarse:w-9 sm:@max-safe-md:coarse:justify-center ${HOVER_TRANSITION} ${FOCUS_RING}`}
           >
-            {/* From `sm` up on touch screens the mark's button is 36px wide, its margins keeping the mark in place. */}
             <KrawlyMark size={22} className="@safe-md:hidden" />
             <KrawlyLogo size="sm" className="@max-safe-md:hidden" />
           </button>
           <span aria-hidden="true" className={`${DIVIDER} max-sm:hidden`} />
-          {/* The host gives way first when space runs out, so the status sentence stays readable. */}
           <div className="flex min-w-0 flex-col overflow-hidden @safe-md:flex-row @safe-md:items-baseline @safe-md:gap-3.5">
             <h1 className="truncate text-sm font-semibold tracking-[-0.01em] sm:text-[13px]">{host}</h1>
             <span className={`shrink-0 truncate text-xs tabular-nums text-ink-3 sm:text-[12.5px] ${copyResult ? 'max-sm:hidden' : ''}`}>
               {statusLine}
             </span>
-            {/* On phones, where Share sits in a menu, a copied link is confirmed in place of the status sentence. */}
             {copyResult && (
               <span className={`text-xs sm:hidden ${copyState === 'failed' ? 'text-broken' : 'text-ink-3'}`}>{copyResult}</span>
             )}
           </div>
-          {/* Announce the crawl's state once per change rather than on every page count, plus reaching the page limit,
-              how a copy went, and filters that match nothing. */}
           <span role="status" className="sr-only">
             {announcing ? crawlState : ''}
           </span>
@@ -108,7 +95,6 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
         </div>
       </div>
 
-      {/* The sweep pauses whenever the crawl isn't running, so the faded line stops repainting. */}
       <span
         aria-hidden="true"
         className={`loader-sweep absolute inset-x-0 -bottom-px h-0.5 transition-opacity duration-700 ease-quart

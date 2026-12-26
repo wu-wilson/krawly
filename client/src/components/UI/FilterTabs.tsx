@@ -2,38 +2,22 @@ import React from 'react';
 
 import { FOCUS_RING, HOVER_TRANSITION } from './styles';
 
-/** One status filter with its live count */
 interface FilterTab<T extends string> {
-  /** Value reported when this tab is chosen */
   value: T;
-  /** Visible label */
   label: string;
-  /** Number of results this filter would show */
   count: number;
-  /** Draws the count in the broken color when it's above zero */
   alarm: boolean;
-  /** Additional classes, for example to hide a tab on phones */
   className?: string;
 }
 
 interface FilterTabsProps<T extends string> {
-  /** Tabs in display order */
   tabs: FilterTab<T>[];
-  /** Currently selected value */
   value: T;
-  /** Called with the chosen value */
   onChange?: (value: T) => void;
-  /** Accessible name for the group */
   label: string;
-  /** `sm` for the landing demo, `md` for the app */
   size?: 'sm' | 'md';
 }
 
-/**
- * Text tabs with counts, the active one set in ink and the rest muted.
- * @param props - Tabs, current value, and change handler
- * @returns Row of filter tabs
- */
 export const FilterTabs = <T extends string>({
   tabs,
   value,

@@ -5,7 +5,6 @@ import { EmptyState } from './EmptyState';
 import { useCrawlStore } from '../../store/crawlStore';
 
 interface ErrorBoundaryProps {
-  /** What to guard */
   children: React.ReactNode;
 }
 
@@ -13,11 +12,6 @@ interface ErrorBoundaryState {
   failed: boolean;
 }
 
-/**
- * A way back, instead of a blank page, when a component throws while rendering. A class, since React has no hook for it.
- * @param props - What to guard
- * @returns The guarded components, or the error page once one has thrown
- */
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { failed: false };
 
@@ -25,7 +19,6 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     return { failed: true };
   }
 
-  // The crawl runs outside React, so it would carry on behind the error page.
   componentDidCatch(): void {
     useCrawlStore.getState().stopCrawl();
   }

@@ -3,10 +3,6 @@ import React from 'react';
 import { TEXT_LINK } from '../UI/styles';
 import { COLUMN, INSET } from './layout';
 
-/**
- * A footer bar the same height as the header. Where its two lines don't fit side by side they stack, and it grows.
- * @returns Site footer
- */
 export const SiteFooter: React.FC = () => (
   <footer
     className={`${COLUMN} ${INSET} relative z-1 mt-24 flex min-h-[65px] flex-wrap items-center justify-between gap-x-6 gap-y-2

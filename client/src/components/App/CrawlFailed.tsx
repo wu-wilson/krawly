@@ -9,17 +9,10 @@ import { selectRoot, useCrawlStore } from '../../store/crawlStore';
 import { rootFailedCopy } from './emptyCopy';
 
 interface CrawlFailedProps {
-  /** Crawl the same address again */
   onRetry: () => void;
-  /** Return to the landing page with the address ready to edit */
   onChangeAddress: () => void;
 }
 
-/**
- * The failure state that replaces the map and report when the start page itself failed, so there was nothing to crawl.
- * @param props - Retry and change-address handlers
- * @returns Failure state, or nothing before the start page exists
- */
 export const CrawlFailed: React.FC<CrawlFailedProps> = ({ onRetry, onChangeAddress }) => {
   const root = useCrawlStore(selectRoot);
   const { host } = useCrawlHosts();

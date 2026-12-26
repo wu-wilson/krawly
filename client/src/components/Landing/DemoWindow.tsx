@@ -21,17 +21,11 @@ import { buildDemoCrawl, DEMO_HOST, DEMO_VIEW, snapshotAt } from './demoCrawl';
 import type { CanvasSize } from '../../hooks/useCanvasSurface';
 import type { DemoReadout } from './DemoChrome';
 
-// Labels render at about 10.4px on screen.
 const LABEL_PX = 10.4;
 
-/**
- * A product window playing a scripted crawl of example.com on a loop, built from the same parts as the app.
- * @returns The landing page's live demo with its silk
- */
 export const DemoWindow: React.FC = () => {
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const phone = useMediaQuery(PHONE_QUERY);
-  // Phones play a compact crawl, which fits their square window whole at the app's fit floor.
   const crawl = useMemo(() => buildDemoCrawl(phone), [phone]);
   const windowRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
@@ -55,7 +49,6 @@ export const DemoWindow: React.FC = () => {
       drawFrame(ctx, snapshot.frame, view, dpr, { width, height });
       if (loaderRef.current) loaderRef.current.style.opacity = String(snapshot.loaderOpacity);
 
-      // Re-render the chrome only when a count or the crawl's state changes.
       setReadout((prev) => {
         const same = STATUS_OPTIONS.every(({ count }) => prev.stats[count] === snapshot.stats[count]);
         return same && prev.crawling === snapshot.crawling
@@ -73,12 +66,10 @@ export const DemoWindow: React.FC = () => {
 
   useCanvasSurface(mapRef, canvasRef, handleResize);
 
-  // Settle on the finished map if motion gets turned off mid-loop.
   useEffect(() => {
     if (reducedMotion) paint(crawl.restFrom);
   }, [reducedMotion, paint, crawl.restFrom]);
 
-  // The finished map holds still for a few seconds each loop, so it's painted once and left alone until the fade.
   const handleFrame = (stepMs: number) => {
     const resting = (t: number) => t >= crawl.restFrom && t < crawl.restUntil;
     const previous = timeRef.current;
@@ -92,7 +83,6 @@ export const DemoWindow: React.FC = () => {
     <div className={`relative mt-20 ${WINDOW_INSET}`}>
       <Silk />
       <p className="sr-only">{`${mapSummary(DEMO_HOST, summary)}, from a sample crawl.`}</p>
-      {/* The demo is decoration, so keyboard focus and screen readers stay out of it and get the line above. */}
       <div ref={windowRef} inert className="select-none overflow-hidden rounded-lg border border-line bg-surface shadow-window">
         <DemoChrome readout={readout} loaderRef={loaderRef} />
 

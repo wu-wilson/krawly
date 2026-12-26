@@ -2,28 +2,19 @@ import React from 'react';
 
 import { FOCUS_RING_INSET } from './styles';
 
-/** One choice in a segmented control */
 interface SegmentOption<T extends string> {
-  /** Value reported when this segment is chosen */
   value: T;
-  /** Visible label */
   label: string;
 }
 
 type SegmentSize = 'sm' | 'md' | 'lg';
 
 interface SegmentedControlProps<T extends string> {
-  /** Segments in display order */
   options: SegmentOption<T>[];
-  /** Currently selected value */
   value: T;
-  /** Called with the chosen value */
   onChange?: (value: T) => void;
-  /** Accessible name for the group */
   label: string;
-  /** `sm` for the landing demo, `md` for the app bar, `lg` for phones */
   size?: SegmentSize;
-  /** Additional classes for the track */
   className?: string;
 }
 
@@ -33,11 +24,6 @@ const SIZES: Record<SegmentSize, string> = {
   lg: 'h-[30px] px-[11px] text-[13px]',
 };
 
-/**
- * Two or more mutually exclusive choices on a recessed track. The chosen segment lifts onto a white chip.
- * @param props - Options, current value, and change handler
- * @returns Segmented control
- */
 export const SegmentedControl = <T extends string>({
   options,
   value,
