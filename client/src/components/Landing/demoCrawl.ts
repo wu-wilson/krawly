@@ -15,7 +15,7 @@ interface DemoNode {
   x: number;
   y: number;
   status: DemoStatus;
-  ms: number;
+  paceMs: number;
   responseMs: number;
   children: DemoNode[];
   inEdge: DemoEdge | null;
@@ -66,17 +66,17 @@ const HOLD_MS = 7000;
 const FADE_MS = 700;
 const LOADER_FADE_MS = 600;
 
-const HUBS: Array<{ key: string; kids: number[]; status?: Record<string, 'b' | 'r'> }> = [
-  { key: 'changelog', kids: [2, 0, 1], status: { k0: 'r' } },
-  { key: 'api', kids: [1, 2, 1, 0], status: { k3: 'b' } },
-  { key: 'pricing', kids: [1, 1], status: { k0: 'r' } },
-  { key: 'about', kids: [0, 1, 1] },
-  { key: 'docs', kids: [2, 1, 2, 1], status: { k2l1: 'b' } },
-  { key: 'blog', kids: [1, 2, 0], status: { k2: 'b' } },
+const HUBS: Array<{ key: string; leafCounts: number[]; status?: Record<string, DemoStatus> }> = [
+  { key: 'changelog', leafCounts: [2, 0, 1], status: { k0: 'redirect' } },
+  { key: 'api', leafCounts: [1, 2, 1, 0], status: { k3: 'broken' } },
+  { key: 'pricing', leafCounts: [1, 1], status: { k0: 'redirect' } },
+  { key: 'about', leafCounts: [0, 1, 1] },
+  { key: 'docs', leafCounts: [2, 1, 2, 1], status: { k2l1: 'broken' } },
+  { key: 'blog', leafCounts: [1, 2, 0], status: { k2: 'broken' } },
 ];
 
-const KID_GAP = 14;
-const LEAF_GAP = 6;
+const KID_GAP_DEG = 14;
+const LEAF_GAP_DEG = 6;
 
 export const buildDemoCrawl = (compact: boolean): DemoCrawl => {
   const stretch = compact ? 1 : MAX_STRETCH;
@@ -94,8 +94,8 @@ export const buildDemoCrawl = (compact: boolean): DemoCrawl => {
 
   const nodes: DemoNode[] = [];
   const edges: DemoEdge[] = [];
-  const add = (x: number, y: number, status: DemoStatus, ms: number): DemoNode => {
-    const node: DemoNode = { x, y, status, ms, responseMs: ms * 2, children: [], inEdge: null, appear: 0, fetch: 0, resolve: 0 };
+  const add = (x: number, y: number, status: DemoStatus, paceMs: number): DemoNode => {
+    const node: DemoNode = { x, y, status, paceMs, responseMs: paceMs * 2, children: [], inEdge: null, appear: 0, fetch: 0, resolve: 0 };
     nodes.push(node);
     return node;
   };
@@ -105,7 +105,6 @@ export const buildDemoCrawl = (compact: boolean): DemoCrawl => {
     b.inEdge = edge;
     a.children.push(b);
   };
-  const statusOf = (code: 'b' | 'r' | undefined): DemoStatus => (code === 'b' ? 'broken' : code === 'r' ? 'redirect' : 'healthy');
 
   const root = add(DEMO_VIEW.cx, DEMO_VIEW.cy, 'healthy', 182);
   const labels: DemoLabel[] = [{ text: DEMO_HOST, node: root, angle: null }];
@@ -117,15 +116,15 @@ export const buildDemoCrawl = (compact: boolean): DemoCrawl => {
     link(root, hubNode);
     labels.push({ text: `/${hub.key}`, node: hubNode, angle: rad(hubDeg) });
 
-    hub.kids.forEach((leafCount, j) => {
-      const kidDeg = hubDeg + (j - (hub.kids.length - 1) / 2) * KID_GAP;
+    hub.leafCounts.forEach((leafCount, j) => {
+      const kidDeg = hubDeg + (j - (hub.leafCounts.length - 1) / 2) * KID_GAP_DEG;
       const kp = polar(kidDeg, 2);
-      const kid = add(kp.x, kp.y, statusOf(hub.status?.[`k${j}`]), randomMs());
+      const kid = add(kp.x, kp.y, hub.status?.[`k${j}`] ?? 'healthy', randomMs());
       link(hubNode, kid);
       if (compact) return;
       for (let k = 0; k < leafCount; k++) {
-        const lp = polar(kidDeg + (k - (leafCount - 1) / 2) * LEAF_GAP, 3);
-        link(kid, add(lp.x, lp.y, statusOf(hub.status?.[`k${j}l${k}`]), randomMs()));
+        const lp = polar(kidDeg + (k - (leafCount - 1) / 2) * LEAF_GAP_DEG, 3);
+        link(kid, add(lp.x, lp.y, hub.status?.[`k${j}l${k}`] ?? 'healthy', randomMs()));
       }
     });
   });
@@ -140,7 +139,7 @@ export const buildDemoCrawl = (compact: boolean): DemoCrawl => {
     lanes.sort((a, b) => a - b);
     const node = next.node;
     node.fetch = Math.max(lanes[0], next.ready);
-    node.resolve = node.fetch + 260 + node.ms * 0.35;
+    node.resolve = node.fetch + 260 + node.paceMs * 0.35;
     lanes[0] = node.resolve;
     node.children.forEach((child, k) => {
       child.appear = node.resolve + 40 + k * 60;

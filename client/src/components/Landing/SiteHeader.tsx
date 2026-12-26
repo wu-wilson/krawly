@@ -20,7 +20,8 @@ export const SiteHeader: React.FC = () => (
 );
 
 const handleHomeClick = (e: React.MouseEvent<HTMLAnchorElement>): void => {
-  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const opensElsewhere = e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+  if (opensElsewhere) return;
   e.preventDefault();
   window.scrollTo({ top: 0 });
 };

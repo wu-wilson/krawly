@@ -38,11 +38,11 @@ export const App: React.FC = () => {
     if (startUrl) startCrawl(startUrl);
   };
 
-  const [detailsFocus, setDetailsFocus] = useState(0);
+  const [focusRequest, setFocusRequest] = useState(0);
   const handleShowInGraph = (id: string) => {
     selectNode(id);
     setView('graph');
-    setDetailsFocus((n) => n + 1);
+    setFocusRequest((n) => n + 1);
   };
 
   if (showLanding) {
@@ -80,7 +80,7 @@ export const App: React.FC = () => {
               <ReportView active={view === 'report'} onShowInGraph={handleShowInGraph} />
             </div>
             <div className={view === 'graph' ? undefined : 'hidden'}>
-              <DetailPanel layout={detailLayout} focusRequest={detailsFocus} />
+              <DetailPanel layout={detailLayout} focusRequest={focusRequest} />
             </div>
           </>
         )}

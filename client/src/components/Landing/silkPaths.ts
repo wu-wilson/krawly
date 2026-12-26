@@ -10,13 +10,16 @@ export interface SilkPaths {
 const MAIN_THREADS = 34;
 const BACK_THREADS = 14;
 const SWAY_SECONDS = 9;
+const AS_DRAWN = 1;
+const HALF_TURN = -1;
+const LOWER_SHIFT_X = -120;
 
 const round = (v: number): number => Math.round(v * 10) / 10;
 
-const toPath = (threads: Cubic[], k: number, dx: number): string =>
+const toPath = (threads: Cubic[], turn: number, shiftX: number): string =>
   threads
     .map((c) => {
-      const pt = (x: number, y: number) => `${round(x * k + dx)},${round(y * k)}`;
+      const pt = (x: number, y: number) => `${round(x * turn + shiftX)},${round(y * turn)}`;
       return `M${pt(c[0], c[1])}C${pt(c[2], c[3])} ${pt(c[4], c[5])} ${pt(c[6], c[7])}`;
     })
     .join('');
@@ -45,9 +48,9 @@ export const silkPaths = (seconds: number): SilkPaths => {
   }
 
   return {
-    upperMain: toPath(main, 1, 0),
-    upperBack: toPath(back, 1, 0),
-    lowerMain: toPath(main, -1, -120),
-    lowerBack: toPath(back, -1, -120),
+    upperMain: toPath(main, AS_DRAWN, 0),
+    upperBack: toPath(back, AS_DRAWN, 0),
+    lowerMain: toPath(main, HALF_TURN, LOWER_SHIFT_X),
+    lowerBack: toPath(back, HALF_TURN, LOWER_SHIFT_X),
   };
 };

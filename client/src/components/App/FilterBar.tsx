@@ -19,7 +19,8 @@ export const FilterBar: React.FC = () => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
       const search = searchRef.current;
-      if (!search?.offsetParent) return;
+      const barHidden = !search?.offsetParent;
+      if (barHidden) return;
       const target = e.target;
       if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
       e.preventDefault();

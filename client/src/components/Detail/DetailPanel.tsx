@@ -23,6 +23,10 @@ const SLIDE_MS = 300;
 const FOCUS_DELAY_MS = 150;
 const DISMISS_DRAG_PX = 80;
 
+const flushLayout = (element: HTMLElement | null): void => {
+  element?.getBoundingClientRect();
+};
+
 export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }) => {
   const selectedId = useCrawlStore((s) => s.selectedNodeId);
   const [shownId, setShownId] = useState(selectedId);
@@ -34,11 +38,11 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
   const containerRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
-  const [dragStart, setDragStart] = useState<number | null>(null);
-  const [drag, setDrag] = useState(0);
+  const [dragStartY, setDragStartY] = useState<number | null>(null);
+  const [dragOffset, setDragOffset] = useState(0);
 
   useLayoutEffect(() => {
-    containerRef.current?.getBoundingClientRect();
+    flushLayout(containerRef.current);
     setOpen(selectedId !== null);
     if (selectedId) return;
     const timer = setTimeout(() => setShownId(null), SLIDE_MS);
@@ -76,8 +80,8 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
 
   const sheet = layout === 'sheet';
   const endDrag = (dismiss: boolean) => {
-    setDragStart(null);
-    setDrag(0);
+    setDragStartY(null);
+    setDragOffset(0);
     if (dismiss) handleClose();
   };
 
@@ -88,12 +92,12 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
       aria-label="Page details"
       style={
         sheet
-          ? { height: sheetCover(SHEET_HEIGHT), transform: open ? `translateY(${drag}px)` : 'translateY(100%)' }
+          ? { height: sheetCover(SHEET_HEIGHT), transform: open ? `translateY(${dragOffset}px)` : 'translateY(100%)' }
           : { width: PANEL_WIDTH }
       }
       className={`absolute z-20 flex flex-col border-line bg-surface outline-none ${
         sheet
-          ? `inset-x-0 bottom-0 rounded-t-xl border-t shadow-sheet ${dragStart === null ? 'transition-transform duration-300 ease-quart' : ''}`
+          ? `inset-x-0 bottom-0 rounded-t-xl border-t shadow-sheet ${dragStartY === null ? 'transition-transform duration-300 ease-quart' : ''}`
           : `inset-y-0 right-0 border-l shadow-panel transition-transform duration-300 ease-quart ${open ? 'translate-x-0' : 'translate-x-full'}`
       }`}
     >
@@ -102,13 +106,13 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
           aria-hidden="true"
           onPointerDown={(e) => {
             if (e.button !== 0) return;
-            setDragStart(e.clientY);
+            setDragStartY(e.clientY);
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
           onPointerMove={(e) => {
-            if (dragStart !== null) setDrag(Math.max(0, e.clientY - dragStart));
+            if (dragStartY !== null) setDragOffset(Math.max(0, e.clientY - dragStartY));
           }}
-          onPointerUp={(e) => endDrag(dragStart !== null && e.clientY - dragStart > DISMISS_DRAG_PX)}
+          onPointerUp={(e) => endDrag(dragStartY !== null && e.clientY - dragStartY > DISMISS_DRAG_PX)}
           onPointerCancel={() => endDrag(false)}
           className="flex h-6 flex-none cursor-grab touch-none items-center justify-center"
         >

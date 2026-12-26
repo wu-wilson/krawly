@@ -26,7 +26,7 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onShare, copyState }
   const stopCrawl = useCrawlStore((s) => s.stopCrawl);
   const groupRef = useRef<HTMLDivElement>(null);
   const shareRef = useRef<HTMLButtonElement>(null);
-  const refocusRef = useRef(false);
+  const controlsHadFocusRef = useRef(false);
 
   const running = status === 'crawling';
   const paused = status === 'paused';
@@ -36,14 +36,14 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onShare, copyState }
     () =>
       useCrawlStore.subscribe((state, prev) => {
         if (state.status === prev.status) return;
-        refocusRef.current = state.status === 'complete' && !!groupRef.current?.contains(document.activeElement);
+        controlsHadFocusRef.current = state.status === 'complete' && !!groupRef.current?.contains(document.activeElement);
       }),
     [],
   );
 
   useEffect(() => {
-    if (!done || !refocusRef.current) return;
-    refocusRef.current = false;
+    if (!done || !controlsHadFocusRef.current) return;
+    controlsHadFocusRef.current = false;
     shareRef.current?.focus();
   }, [done]);
 

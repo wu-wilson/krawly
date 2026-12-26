@@ -14,7 +14,7 @@ const INVALID_MESSAGE = 'That doesn’t look like a web address. Try something l
 
 export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, className }) => {
   const [value, setValue] = useState(initialValue ?? '');
-  const [failures, setFailures] = useState(0);
+  const [failedSubmits, setFailedSubmits] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const errorId = useId();
@@ -27,7 +27,7 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, clas
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setValue(e.target.value);
-    if (toCrawlUrl(e.target.value)) setFailures(0);
+    if (toCrawlUrl(e.target.value)) setFailedSubmits(0);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -38,7 +38,7 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, clas
     }
     const url = toCrawlUrl(value);
     if (!url) {
-      setFailures((n) => n + 1);
+      setFailedSubmits((n) => n + 1);
       inputRef.current?.focus();
       return;
     }
@@ -46,7 +46,7 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, clas
     onSubmit(url);
   };
 
-  const invalid = failures > 0;
+  const invalid = failedSubmits > 0;
   const showPrefix = !HTTP_SCHEME.test(value.trim());
 
   return (
@@ -87,7 +87,7 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, clas
         </Button>
       </div>
       {invalid && (
-        <p key={failures} id={errorId} role="alert" className="mt-2.5 text-[13px] text-broken">
+        <p key={failedSubmits} id={errorId} role="alert" className="mt-2.5 text-[13px] text-broken">
           {INVALID_MESSAGE}
         </p>
       )}
