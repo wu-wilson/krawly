@@ -26,8 +26,10 @@ const classifyLinkRel = (rel: string, as: string): ResourceType | null => {
   return null;
 };
 
+const LINEAR_TIME_SRCSET_CANDIDATE = /([^\s,](?:\S*[^\s,])?)(?:\s[^,]*)?/g;
+
 const srcsetUrls = (srcset: string): string[] =>
-  Array.from(srcset.matchAll(/([^\s,](?:\S*[^\s,])?)(?:\s[^,]*)?/g), (match) => match[1]);
+  Array.from(srcset.matchAll(LINEAR_TIME_SRCSET_CANDIDATE), (match) => match[1]);
 
 const resolveBase = (doc: Document, pageUrl: string): string => {
   const declaredBase = doc.querySelector('base[href]')?.getAttribute('href');

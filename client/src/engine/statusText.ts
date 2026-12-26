@@ -79,13 +79,13 @@ export const reasonPhrase = (code: number): string => {
 interface FailureCopy {
   reason: string;
   explanation: string;
-  proxy?: boolean;
-  redirect?: boolean;
+  proxyAtFault?: boolean;
+  redirectAtFault?: boolean;
 }
 
 export const explainFailure = (node: CrawlNode): string => {
   const failure = describeFailure(node.error);
-  const failedPastRedirect = node.redirects.length > 0 && !failure.redirect;
+  const failedPastRedirect = node.redirects.length > 0 && !failure.redirectAtFault;
   return failedPastRedirect ? 'This address redirects somewhere Krawly couldn’t reach.' : failure.explanation;
 };
 
@@ -108,31 +108,31 @@ export const describeFailure = (error: string | null): FailureCopy => {
     return {
       reason: 'Too many redirects',
       explanation: `This address redirects more than ${CRAWL_LIMITS.maxRedirects} times, so Krawly stopped following it.`,
-      redirect: true,
+      redirectAtFault: true,
     };
   }
   if (message.includes('credentials')) {
     return {
       reason: 'Bad redirect',
       explanation: 'This address redirects to one with a username or password, which Krawly doesn’t follow.',
-      redirect: true,
+      redirectAtFault: true,
     };
   }
   if (message.includes('invalid redirect')) {
     return {
       reason: 'Bad redirect',
       explanation: 'This address redirects somewhere that isn’t a valid web address.',
-      redirect: true,
+      redirectAtFault: true,
     };
   }
   if (message.includes('rate limit')) {
-    return { reason: 'Rate limited', explanation: 'Krawly’s proxy is busy, so this page wasn’t checked.', proxy: true };
+    return { reason: 'Rate limited', explanation: 'Krawly’s proxy is busy, so this page wasn’t checked.', proxyAtFault: true };
   }
   if (message.includes('proxy unreachable')) {
-    return { reason: 'Proxy unavailable', explanation: 'Krawly couldn’t reach its own proxy, so this page wasn’t checked.', proxy: true };
+    return { reason: 'Proxy unavailable', explanation: 'Krawly couldn’t reach its own proxy, so this page wasn’t checked.', proxyAtFault: true };
   }
   if (message.startsWith('proxy')) {
-    return { reason: 'Proxy error', explanation: 'Krawly’s proxy couldn’t handle this request, so this page wasn’t checked.', proxy: true };
+    return { reason: 'Proxy error', explanation: 'Krawly’s proxy couldn’t handle this request, so this page wasn’t checked.', proxyAtFault: true };
   }
   return { reason: 'Couldn’t connect', explanation: 'Krawly couldn’t get a response from this address.' };
 };

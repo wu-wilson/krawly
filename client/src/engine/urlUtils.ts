@@ -16,8 +16,8 @@ export const normalizeUrl = (url: string): string => {
     .filter(([key]) => !TRACKING_PARAMS.has(key))
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const search = new URLSearchParams(params).toString();
-  const isUtf8 = !search.includes(ENCODED_REPLACEMENT_CHAR);
-  if (isUtf8) parsed.search = search;
+  const mayHaveLostBytes = search.includes(ENCODED_REPLACEMENT_CHAR);
+  if (!mayHaveLostBytes) parsed.search = search;
 
   if (parsed.pathname.length > 1 && parsed.pathname.endsWith('/')) {
     parsed.pathname = parsed.pathname.slice(0, -1);

@@ -28,7 +28,8 @@ interface QueueItem {
 
 const SKIPPED: Partial<CrawlNode> = { status: 'skipped' };
 
-const CLIENT_TIMEOUT_MS = CRAWL_LIMITS.requestTimeoutMs + 2000;
+const PROXY_REPLY_HEAD_START_MS = 2000;
+const CLIENT_TIMEOUT_MS = CRAWL_LIMITS.requestTimeoutMs + PROXY_REPLY_HEAD_START_MS;
 
 const classifyStatus = (httpStatus: number, redirected: boolean): NodeStatus => {
   if (httpStatus >= 200 && httpStatus < 300) return redirected ? 'redirect' : 'healthy';
@@ -70,7 +71,7 @@ const createNode = (id: string, url: string, resourceType: ResourceType, depth: 
 export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks): Crawler => {
   let status: CrawlStatus = 'idle';
   const visited = new Set<string>();
-  const aliases = new Map<string, string>();
+  const nodeIdByAlias = new Map<string, string>();
   const queue: QueueItem[] = [];
   const abortController = new AbortController();
   let limitReached = false;
@@ -78,7 +79,7 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
   let scopeUrl = '';
 
   const isStopped = () => status === 'complete';
-  const resolveId = (id: string) => aliases.get(id) ?? id;
+  const resolveId = (id: string) => nodeIdByAlias.get(id) ?? id;
 
   const failure = (message: string): ProxyResponse => ({
     status: 0,
@@ -110,7 +111,8 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
       return failure(response.status === 429 ? 'Proxy rate limit' : `Proxy error ${response.status}`);
     } catch (err: unknown) {
       abortController.signal.throwIfAborted();
-      return failure(err instanceof Error && err.name === 'AbortError' ? 'Proxy did not respond' : 'Proxy unreachable');
+      const clientTimedOut = err instanceof Error && err.name === 'AbortError';
+      return failure(clientTimedOut ? 'Proxy did not respond' : 'Proxy unreachable');
     } finally {
       clearTimeout(timeoutId);
       abortController.signal.removeEventListener('abort', onCrawlAbort);
@@ -150,7 +152,7 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
       if (depth === 0 && redirected && response.finalUrl) {
         scopeUrl = response.finalUrl;
         const finalId = normalizeUrl(response.finalUrl);
-        aliases.set(finalId, id);
+        nodeIdByAlias.set(finalId, id);
       }
 
       callbacks.onNodeUpdated(id, {
@@ -184,21 +186,23 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
   };
 
   const processQueue = async (): Promise<void> => {
-    const inFlight = new Map<Promise<void>, number>();
+    const inFlightDepths = new Map<Promise<void>, number>();
 
-    while (!isStopped() && (queue.length > 0 || inFlight.size > 0)) {
-      while (status === 'crawling' && inFlight.size < CRAWL_LIMITS.maxConcurrent) {
+    while (!isStopped() && (queue.length > 0 || inFlightDepths.size > 0)) {
+      while (status === 'crawling' && inFlightDepths.size < CRAWL_LIMITS.maxConcurrent) {
         const next = queue[0];
-        if (!next || (inFlight.size > 0 && next.depth > Math.min(...inFlight.values()))) break;
+        if (!next) break;
+        const shallowerPageInFlight = [...inFlightDepths.values()].some((depth) => depth < next.depth);
+        if (shallowerPageInFlight) break;
         queue.shift();
-        const task: Promise<void> = processUrl(next).finally(() => inFlight.delete(task));
-        inFlight.set(task, next.depth);
+        const task: Promise<void> = processUrl(next).finally(() => inFlightDepths.delete(task));
+        inFlightDepths.set(task, next.depth);
       }
 
       const wake = new Promise<void>((resolve) => {
         wakeQueue = resolve;
       });
-      await Promise.race([...inFlight.keys(), wake]);
+      await Promise.race([...inFlightDepths.keys(), wake]);
       wakeQueue = null;
     }
 

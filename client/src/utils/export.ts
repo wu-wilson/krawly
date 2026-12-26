@@ -12,8 +12,8 @@ const triggerDownload = (filename: string, content: string, mimeType: string): v
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  const revokeOnceDownloadStarts = () => URL.revokeObjectURL(url);
-  setTimeout(revokeOnceDownloadStarts, 0);
+  const revokeAfterClickHandled = () => URL.revokeObjectURL(url);
+  setTimeout(revokeAfterClickHandled, 0);
 };
 
 const escapeCsvValue = (value: string): string =>
