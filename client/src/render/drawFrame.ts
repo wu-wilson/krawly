@@ -8,24 +8,13 @@ const ARROW = 5;
 const PULSE_R = 2.2;
 const PULSE_HALO_R = 5;
 const GRID_SPACING = 22;
-// Below this many pixels apart the grid would crowd into a texture, so it thins to every other dot.
 const GRID_MIN_SPACING = 14;
 const LABEL_FONT = '"Instrument Sans", system-ui, -apple-system, sans-serif';
 
-// Problems paint last so they're never covered by a neighbour.
-const GLYPH_ORDER: Record<NodeGlyph, number> = { skipped: 0, queued: 1, fetching: 2, healthy: 3, redirect: 4, broken: 5 };
+const PAINT_ORDER: Record<NodeGlyph, number> = { skipped: 0, queued: 1, fetching: 2, healthy: 3, redirect: 4, broken: 5 };
 
-// One grid dot, drawn once and repeated as a pattern. Rebuilt only when the dot's size changes.
-let gridTile: { canvas: HTMLCanvasElement; size: number; radius: number } | null = null;
+let cachedGridTile: { canvas: HTMLCanvasElement; size: number; radius: number } | null = null;
 
-/**
- * Draw one frame of a crawl map, clearing the canvas first.
- * @param ctx - 2D context of the target canvas
- * @param frame - What to draw
- * @param view - Map-to-screen transform in CSS pixels
- * @param dpr - Device pixel ratio the canvas backing store was sized for
- * @param uncovered - Size of the canvas left uncovered by the details, in CSS pixels; the start label stays inside it
- */
 export const drawFrame = (
   ctx: CanvasRenderingContext2D,
   frame: GraphFrame,
@@ -65,7 +54,7 @@ export const drawFrame = (
     strokeCircle(ctx, frame.startRing.x, frame.startRing.y, START_RING_R);
   }
 
-  const nodes = [...frame.nodes].sort((a, b) => GLYPH_ORDER[a.glyph] - GLYPH_ORDER[b.glyph]);
+  const nodes = [...frame.nodes].sort((a, b) => PAINT_ORDER[a.glyph] - PAINT_ORDER[b.glyph]);
   for (const node of nodes) drawNode(ctx, node, frame.alpha);
 
   ctx.strokeStyle = MAP_COLORS.accent;
@@ -83,12 +72,6 @@ export const drawFrame = (
   ctx.globalAlpha = 1;
 };
 
-/**
- * Paint the canvas color and a dot grid that pans and zooms with the map, as one repeating pattern.
- * @param ctx - Canvas context, in device pixels
- * @param view - Map-to-screen transform in CSS pixels
- * @param dpr - Device pixel ratio
- */
 const drawGrid = (ctx: CanvasRenderingContext2D, view: ViewTransform, dpr: number): void => {
   const { width, height } = ctx.canvas;
   ctx.fillStyle = MAP_COLORS.canvas;
@@ -98,11 +81,10 @@ const drawGrid = (ctx: CanvasRenderingContext2D, view: ViewTransform, dpr: numbe
   while (spacing < GRID_MIN_SPACING * dpr) spacing *= 2;
   const radius = Math.max(0.6, Math.min(1.4, view.k)) * dpr;
 
-  // The tile is a whole number of pixels; the pattern's scale makes up the fraction so dots stay on the grid.
   const size = Math.max(1, Math.round(spacing));
   const scale = spacing / size;
   const tileRadius = Math.round((radius / scale) * 20) / 20;
-  if (!gridTile || gridTile.size !== size || gridTile.radius !== tileRadius) {
+  if (!cachedGridTile || cachedGridTile.size !== size || cachedGridTile.radius !== tileRadius) {
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
@@ -112,10 +94,10 @@ const drawGrid = (ctx: CanvasRenderingContext2D, view: ViewTransform, dpr: numbe
     tile.beginPath();
     tile.arc(size / 2, size / 2, tileRadius, 0, Math.PI * 2);
     tile.fill();
-    gridTile = { canvas, size, radius: tileRadius };
+    cachedGridTile = { canvas, size, radius: tileRadius };
   }
 
-  const pattern = ctx.createPattern(gridTile.canvas, 'repeat');
+  const pattern = ctx.createPattern(cachedGridTile.canvas, 'repeat');
   if (!pattern) return;
   const offsetX = (((view.x * dpr) % spacing) + spacing) % spacing;
   const offsetY = (((view.y * dpr) % spacing) + spacing) % spacing;
@@ -124,15 +106,9 @@ const drawGrid = (ctx: CanvasRenderingContext2D, view: ViewTransform, dpr: numbe
   ctx.fillRect(0, 0, width, height);
 };
 
-/**
- * Draw links growing from their parents, each finished with a solid arrowhead it stops under.
- * @param ctx - Canvas context, in map units
- * @param frame - Frame to draw
- */
 const drawEdges = (ctx: CanvasRenderingContext2D, frame: GraphFrame): void => {
-  // Trail lines go last so the selected path sits on top of everything it crosses.
-  const ordered = frame.edges.some((edge) => edge.trail) ? [...frame.edges].sort((a, b) => (a.trail ?? 0) - (b.trail ?? 0)) : frame.edges;
-  for (const edge of ordered) {
+  const trailLast = frame.edges.some((edge) => edge.trail) ? [...frame.edges].sort((a, b) => (a.trail ?? 0) - (b.trail ?? 0)) : frame.edges;
+  for (const edge of trailLast) {
     if (edge.grow <= 0) continue;
     const { head, tangent } = cutCubic(edge.curve, edge.grow * edge.stop);
     const [ux, uy] = tangent;
@@ -164,7 +140,6 @@ const drawEdges = (ctx: CanvasRenderingContext2D, frame: GraphFrame): void => {
       ctx.fill();
     };
 
-    // The wider accent line covers the plain one, so the plain one only shows while the accent fades.
     if (trail < 1) strokeLine(MAP_COLORS.edge, 1, alpha);
     if (trail > 0) strokeLine(MAP_COLORS.accent, 1.5, alpha * trail);
     if (!grown) continue;
@@ -173,12 +148,6 @@ const drawEdges = (ctx: CanvasRenderingContext2D, frame: GraphFrame): void => {
   }
 };
 
-/**
- * Draw a node: healthy and broken pages are solid; redirects, unresolved, and skipped pages are white with a colored ring.
- * @param ctx - Canvas context, in map units
- * @param node - Node to draw
- * @param frameAlpha - The whole frame's opacity
- */
 const drawNode = (ctx: CanvasRenderingContext2D, node: FrameNode, frameAlpha: number): void => {
   if (node.r <= 0) return;
   ctx.globalAlpha = frameAlpha * (node.alpha ?? 1);
@@ -203,63 +172,33 @@ const drawNode = (ctx: CanvasRenderingContext2D, node: FrameNode, frameAlpha: nu
   }
 };
 
-// Once a filter dims the start page's label below this, it gives way to brighter labels.
 const DIMMED_LABEL_ALPHA = 0.5;
 
-// An extent in map units: left, top, right, bottom.
-type Box = [number, number, number, number];
+type Box = [left: number, top: number, right: number, bottom: number];
 
-/**
- * Check whether two boxes overlap.
- * @param a - One box
- * @param b - The other box
- * @returns True when they share any area
- */
 const overlaps = (a: Box, b: Box): boolean => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
-/**
- * Check whether one box lies wholly inside another.
- * @param inner - The box that should fit
- * @param outer - The box it should fit in
- * @returns True when no edge of `inner` passes `outer`
- */
 const inside = (inner: Box, outer: Box): boolean =>
   inner[0] >= outer[0] && inner[1] >= outer[1] && inner[2] <= outer[2] && inner[3] <= outer[3];
 
-/**
- * Shorten text with an ellipsis until it fits.
- * @param ctx - Canvas context, with the label's font set
- * @param text - Label text
- * @param room - Width available, in map units
- * @returns The text, or as much of it as fits followed by "…"
- */
 const fitText = (ctx: CanvasRenderingContext2D, text: string, room: number): string => {
   if (ctx.measureText(text).width <= room) return text;
-  // Cut between whole characters, since one such as an emoji takes two code units.
-  const chars = Array.from(text);
-  let end = chars.length - 1;
-  while (end > 1 && ctx.measureText(`${chars.slice(0, end).join('')}…`).width > room) end--;
-  return `${chars.slice(0, end).join('')}…`;
+  const wholeCharacters = Array.from(text);
+  let end = wholeCharacters.length - 1;
+  while (end > 1 && ctx.measureText(`${wholeCharacters.slice(0, end).join('')}…`).width > room) end--;
+  return `${wholeCharacters.slice(0, end).join('')}…`;
 };
 
-/**
- * Draw labels on a halo of the canvas color, so they stay legible where they cross a line.
- * @param ctx - Canvas context, in map units
- * @param frame - Frame whose labels to draw
- * @param visible - The visible map, in map units
- */
 const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: Box): void => {
   const size = frame.labelSize;
   ctx.lineJoin = 'round';
   ctx.lineWidth = size * 0.36;
-  // A hovered label draws first, then the start page's unless it's dimmed, then the rest, brightest first (ranked 0 to
-  // 100). A label that would overlap one already drawn is left out, and the stable sort keeps equal ranks in order.
-  const rank = (label: FrameLabel) => {
+  const drawPriority = (label: FrameLabel) => {
     if (label.hovered) return 102;
     if (label.emphasis && label.alpha >= DIMMED_LABEL_ALPHA) return 101;
     return Math.round(label.alpha * 100);
   };
-  const ordered = [...frame.labels].sort((a, b) => rank(b) - rank(a));
+  const ordered = [...frame.labels].sort((a, b) => drawPriority(b) - drawPriority(a));
   const pages = frame.nodes.map(({ x, y, r }): Box => [x - r, y - r, x + r, y + r]);
   const placed: Box[] = [];
   for (const label of ordered) {
@@ -269,22 +208,17 @@ const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: B
     const bottom = label.y + size * 0.2;
     let text = label.text;
     if (label.emphasis) {
-      // The start page's label sits to its right, so it's cut short of the visible map's right edge, or of the first page
-      // in its way unless it may cover one.
       const inWay = label.overPageAlpha ? [] : pages.filter((page) => overlaps(page, [label.x, top, visible[2], bottom]));
       const end = Math.min(visible[2], ...inWay.map((page) => page[0]));
       text = fitText(ctx, text, end - label.x - size * 0.6);
     }
     const width = ctx.measureText(text).width;
     const left = label.anchor === 'end' ? label.x - width : label.x;
-    // Roughly the label's ink; the halo pads it sideways.
-    const box: Box = [left - size * 0.2, top, left + width + size * 0.2, bottom];
-    // The start page's label draws whole or not at all, so one the view has pushed past an edge is left out.
-    if (label.emphasis && !inside(box, visible)) continue;
-    // A label over a page would hide it, so there it shows only as much as `overPageAlpha` allows.
-    const alpha = pages.some((page) => overlaps(box, page)) ? (label.overPageAlpha ?? 0) : label.alpha;
-    if (alpha <= 0 || placed.some((p) => overlaps(box, p))) continue;
-    placed.push(box);
+    const inkBox: Box = [left - size * 0.2, top, left + width + size * 0.2, bottom];
+    if (label.emphasis && !inside(inkBox, visible)) continue;
+    const alpha = pages.some((page) => overlaps(inkBox, page)) ? (label.overPageAlpha ?? 0) : label.alpha;
+    if (alpha <= 0 || placed.some((p) => overlaps(inkBox, p))) continue;
+    placed.push(inkBox);
 
     ctx.globalAlpha = frame.alpha * alpha;
     ctx.textAlign = label.anchor === 'end' ? 'right' : 'left';
@@ -295,7 +229,6 @@ const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: B
   }
 };
 
-// Circle primitives for the glyphs. A ringed node is a white disc with a colored stroke.
 const fillCircle = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void => {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);

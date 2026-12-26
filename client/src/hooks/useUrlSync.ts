@@ -5,9 +5,6 @@ import { selectUrlSearch, useCrawlStore } from '../store/crawlStore';
 // Writes wait for a pause in typing, since browsers limit how often a page can rewrite its history.
 const WRITE_DELAY_MS = 300;
 
-/**
- * Mirror the crawl, view, and filters into the page URL, so the address can be shared or reloaded.
- */
 export const useUrlSync = (): void => {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -16,9 +13,7 @@ export const useUrlSync = (): void => {
       const search = selectUrlSearch(useCrawlStore.getState());
       try {
         window.history.replaceState(null, '', `${window.location.pathname}${search ? `?${search}` : ''}${window.location.hash}`);
-      } catch {
-        // A throttled write is safe to drop; the next change writes the whole state again.
-      }
+      } catch {}
     };
 
     const unsubscribe = useCrawlStore.subscribe((state, prev) => {
