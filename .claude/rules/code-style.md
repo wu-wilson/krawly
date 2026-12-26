@@ -9,7 +9,7 @@ paths:
 
 ## TypeScript
 
-- Strict mode enabled in both client and server. No `any` — use `unknown` with type narrowing or define an explicit type. Prefer `interface` for object shapes, `type` for unions and intersections.
+- Strict mode enabled in both client and server. Prefer `interface` for object shapes, `type` for unions and intersections.
 
 ## React Components
 
@@ -22,10 +22,6 @@ paths:
 ## Naming & Files
 
 - PascalCase for component files, camelCase for utility and hook files.
-
-## Exports
-
-- Named exports only. The exceptions are `vite.config.ts` and `.railway/railway.ts`, which must default-export.
 
 ## Imports
 
