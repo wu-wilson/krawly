@@ -9,7 +9,7 @@ paths:
 
 ## TypeScript
 
-- Strict mode enabled in both client and server. No `any` — use `unknown` with type narrowing or define an explicit type. Prefer `interface` for object shapes, `type` for unions and intersections.
+- Strict mode enabled in both client and server. Prefer `interface` for object shapes, `type` for unions and intersections.
 
 ## React Components
 
@@ -23,12 +23,6 @@ paths:
 
 - PascalCase for component files, camelCase for utility and hook files.
 
-## Exports & Docstrings
-
-- Named exports only. The exceptions are `vite.config.ts` and `.railway/railway.ts`, which must default-export.
-- Every exported function, hook, and component gets a JSDoc: a one-line imperative overview (a noun phrase for components), `@param name - …` for each parameter (`@param props - …` for components, one `@param options - …` for a destructured options object), and `@returns …` when it returns a value. Anything the overview has no room for goes in those descriptions or in a comment beside the code it explains. Private helpers with a docstring follow the same format.
-- Props and exported interfaces get a one-line JSDoc on each field whose meaning isn't obvious from its name, and exported constants get a one-line JSDoc. Private constants get a `//` comment only when their meaning isn't obvious.
-
 ## Imports
 
 - Group with blank lines between groups: React and third-party libraries → Components → Hooks and stores → Utils and engine modules → Types (using `import type`).
@@ -36,4 +30,4 @@ paths:
 ## Code Patterns
 
 - Prefer pure functions. Use early returns instead of deeply nested conditionals.
-- Wrap async operations in try/catch with meaningful error messages, and surface errors that affect the visitor in the UI. An error you deliberately ignore gets a comment saying why.
+- Wrap async operations in try/catch with meaningful error messages, and surface errors that affect the visitor in the UI.
