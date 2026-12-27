@@ -278,7 +278,7 @@ export const recheckSentence = (stage: Stage, { pages, answered, fixed, proxyFai
   if (proxyFailed === pages) return pages === 1 ? 'The page couldn’t be checked' : `${pages} pages couldn’t be checked`;
   const work = fixed === 1 ? 'works' : 'work';
   if (proxyFailed > 0) {
-    const answers = fixed === 0 ? `${answered} still broken` : `${fixed} of ${pages} now ${work}`;
+    const answers = fixed === 0 ? `${answered} still broken` : `${fixed} of ${pages} ${work}`;
     return `${answers}, ${proxyFailed} couldn’t be checked`;
   }
   if (fixed === 0) return pages === 1 ? 'The page is still broken' : `${pages} pages are still broken`;
