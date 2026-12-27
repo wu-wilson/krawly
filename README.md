@@ -1,6 +1,6 @@
 ## ⚡ Overview
 
-[**Krawly**](https://krawly.dev) crawls any website and draws it as a live map, with one ring per click from your start page. Broken links and redirects stand out right away, and a report lists every page with its status, response time and depth, and says which pages link to each broken one.
+[**Krawly**](https://krawly.dev) crawls any website and draws it as a live map, with one ring per click from your start page. Broken links and redirects stand out right away, and a report lists every page with its status, response time and depth.
 
 ## 🔭 Architecture
 
