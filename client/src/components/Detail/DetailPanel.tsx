@@ -25,10 +25,6 @@ const SLIDE_MS = 300;
 const FOCUS_AFTER_SLIDE_STARTS_MS = 150;
 const DISMISS_DRAG_PX = 80;
 
-const flushLayout = (element: HTMLElement | null): void => {
-  element?.getBoundingClientRect();
-};
-
 export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, onCheckAgain }) => {
   const selectedId = useCrawlStore((s) => s.selectedNodeId);
   const [shownId, setShownId] = useState(selectedId);
@@ -44,7 +40,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
   const [dragOffset, setDragOffset] = useState(0);
 
   useLayoutEffect(() => {
-    flushLayout(containerRef.current);
+    containerRef.current?.getBoundingClientRect();
     setOpen(selectedId !== null);
     if (selectedId) return;
     const timer = setTimeout(() => setShownId(null), SLIDE_MS);
