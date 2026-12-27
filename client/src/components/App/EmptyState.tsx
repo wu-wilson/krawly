@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef } from 'react';
 
 import { Button } from '../UI/Button';
+import { FOCUS_RING_INSET } from '../UI/styles';
 
 import { TOUCH_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
@@ -34,7 +35,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ title, body, actions, cl
   }, []);
 
   return (
-    <div ref={rootRef} className={`absolute inset-0 z-10 flex overflow-y-auto p-6 text-center ${className}`}>
+    <div ref={rootRef} className={`absolute inset-0 z-10 flex overflow-y-auto p-6 text-center ${FOCUS_RING_INSET} ${className}`}>
       <div className="m-auto flex flex-col items-center gap-2">
         <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink wrap-anywhere">{title}</h2>
         <p className="max-w-[38ch] text-pretty text-[13px] text-ink-2 wrap-anywhere">{body}</p>
