@@ -1,6 +1,6 @@
 import { isSameHost, toCrawlUrl } from '../engine/urlUtils';
 
-interface RecentCrawl {
+export interface RecentCrawl {
   url: string;
   startedAt: number;
 }
@@ -34,7 +34,7 @@ const newestPerSiteUpToMax = (crawls: RecentCrawl[]): RecentCrawl[] => {
   return newest;
 };
 
-const readRecentCrawls = (): RecentCrawl[] => {
+export const readRecentCrawls = (): RecentCrawl[] => {
   const saved = readUnlessBlockedOrCorrupt();
   if (!Array.isArray(saved)) return [];
   return newestPerSiteUpToMax(saved.map(toRecentCrawl).filter((crawl) => crawl !== null));
@@ -48,3 +48,8 @@ const writeUnlessBlockedOrFull = (crawls: RecentCrawl[]): void => {
 
 export const rememberCrawl = (crawl: RecentCrawl): void =>
   writeUnlessBlockedOrFull(newestPerSiteUpToMax([crawl, ...readRecentCrawls()]));
+
+export const forgetCrawl = (crawl: RecentCrawl): void =>
+  writeUnlessBlockedOrFull(readRecentCrawls().filter(({ url }) => !isSameHost(url, crawl.url)));
+
+export const forgetAllCrawls = (): void => writeUnlessBlockedOrFull([]);
