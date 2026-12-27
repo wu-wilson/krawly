@@ -16,6 +16,7 @@ interface MenuProps {
     icon: IconName;
     ariaLabel?: string;
     size?: 'md' | 'touch';
+    iconOnlyBelowLg?: boolean;
   };
   items: MenuItem[];
   className?: string;
@@ -85,6 +86,7 @@ export const Menu: React.FC<MenuProps> = ({ trigger, items, className = '' }) =>
         variant="ghost"
         size={trigger.size ?? 'md'}
         icon={trigger.icon}
+        iconOnlyBelowLg={trigger.iconOnlyBelowLg}
         aria-label={trigger.ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}

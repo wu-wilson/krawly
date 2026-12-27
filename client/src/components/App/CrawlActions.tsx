@@ -96,11 +96,11 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onCheckBroken, onSha
         {done && (
           <>
             {canCheckBroken && (
-              <Button ref={checkRef} variant="ghost" icon="refresh" title={CHECK_BROKEN_LABEL} onClick={handleCheckBroken}>
-                <span className="max-lg:sr-only">{CHECK_BROKEN_LABEL}</span>
+              <Button ref={checkRef} variant="ghost" icon="refresh" iconOnlyBelowLg title={CHECK_BROKEN_LABEL} onClick={handleCheckBroken}>
+                {CHECK_BROKEN_LABEL}
               </Button>
             )}
-            <Menu trigger={{ label: 'Export', icon: 'download' }} items={exports} />
+            <Menu trigger={{ label: 'Export', icon: 'download', iconOnlyBelowLg: canCheckBroken }} items={exports} />
             <Button ref={shareRef} variant="primary" icon={copyState === 'copied' ? 'check' : 'share'} onClick={onShare}>
               {SHARE_LABELS[copyState]}
             </Button>

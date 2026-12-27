@@ -14,6 +14,7 @@ interface ButtonLook {
   icon?: IconName;
   trailingIcon?: IconName;
   iconSize?: number;
+  iconOnlyBelowLg?: boolean;
 }
 
 interface ButtonProps extends ButtonLook, React.ComponentProps<'button'> {}
@@ -44,9 +45,22 @@ const PADDING: Record<ButtonSize, Record<ButtonVariant, string>> = {
   touch: { primary: 'px-3', secondary: 'px-3', ghost: 'px-3' },
 };
 
-export const Button: React.FC<ButtonProps> = ({ variant, size, icon, trailingIcon, iconSize, className = '', type = 'button', children, ...rest }) => (
-  <button type={type} className={lookClasses({ variant, size }, children, className)} {...rest}>
-    <LookContent look={{ size, icon, trailingIcon, iconSize }}>{children}</LookContent>
+const ICON_ONLY_BELOW_LG = 'max-lg:w-7 max-lg:px-0 coarse:max-lg:w-9';
+
+export const Button: React.FC<ButtonProps> = ({
+  variant,
+  size,
+  icon,
+  trailingIcon,
+  iconSize,
+  iconOnlyBelowLg,
+  className = '',
+  type = 'button',
+  children,
+  ...rest
+}) => (
+  <button type={type} className={lookClasses({ variant, size, iconOnlyBelowLg }, children, className)} {...rest}>
+    <LookContent look={{ size, icon, trailingIcon, iconSize, iconOnlyBelowLg }}>{children}</LookContent>
   </button>
 );
 
@@ -56,11 +70,11 @@ export const ButtonLink: React.FC<ButtonLinkProps> = ({ variant, size, icon, tra
   </a>
 );
 
-const lookClasses = ({ variant = 'primary', size = 'md' }: ButtonLook, children: React.ReactNode, className: string): string => {
+const lookClasses = ({ variant = 'primary', size = 'md', iconOnlyBelowLg }: ButtonLook, children: React.ReactNode, className: string): string => {
   const spec = SIZES[size];
   const iconOnly = children === undefined || children === null || children === false;
   return `inline-flex shrink-0 items-center justify-center whitespace-nowrap font-medium ${VARIANTS[variant]} ${spec.box}
-    ${iconOnly ? spec.square : PADDING[size][variant]} ${HOVER_TRANSITION} ${FOCUS_RING} ${className}`;
+    ${iconOnly ? spec.square : PADDING[size][variant]} ${iconOnlyBelowLg ? ICON_ONLY_BELOW_LG : ''} ${HOVER_TRANSITION} ${FOCUS_RING} ${className}`;
 };
 
 interface LookContentProps {
@@ -68,12 +82,12 @@ interface LookContentProps {
   children: React.ReactNode;
 }
 
-const LookContent: React.FC<LookContentProps> = ({ look: { size = 'md', icon, trailingIcon, iconSize }, children }) => {
+const LookContent: React.FC<LookContentProps> = ({ look: { size = 'md', icon, trailingIcon, iconSize, iconOnlyBelowLg }, children }) => {
   const glyph = iconSize ?? SIZES[size].icon;
   return (
     <>
       {icon && <Icon name={icon} size={glyph} />}
-      {children}
+      {iconOnlyBelowLg ? <span className="max-lg:sr-only">{children}</span> : children}
       {trailingIcon && <Icon name={trailingIcon} size={glyph} />}
     </>
   );
