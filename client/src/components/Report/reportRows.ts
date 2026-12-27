@@ -31,13 +31,13 @@ const COMPARE: Record<SortField, (a: ReportRow, b: ReportRow) => number> = {
   links: (a, b) => a.node.outbound.length - b.node.outbound.length || byPath(a, b),
 };
 
-export const buildReportRows = (shown: CrawlNode[], nodes: Map<string, CrawlNode>, scopeHost: string, sort: SortState): ReportRow[] => {
-  const rows = shown.map((node) => ({
+export const buildReportRows = (filtered: CrawlNode[], allNodes: Map<string, CrawlNode>, scopeHost: string, sort: SortState): ReportRow[] => {
+  const rows = filtered.map((node) => ({
     node,
     path: displayPath(node.url, scopeHost),
     status: describeStatus(node),
     type: typeLabel(node.resourceType),
-    linkedFrom: node.status === 'broken' ? describeInbound(node, nodes, scopeHost) : null,
+    linkedFrom: node.status === 'broken' ? describeInbound(node, allNodes, scopeHost) : null,
   }));
   const compare = COMPARE[sort.field];
   const untimed = (row: ReportRow) => Number(sort.field === 'response' && responseMs(row.node) === null);
