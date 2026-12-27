@@ -26,7 +26,7 @@ Base styles target the smallest screen, and responsive overrides layer on top. T
 
 - **Column:** content sits in a 1200px column (`COLUMN` in `components/Landing/layout.ts`). From `sm` up, text is inset (`INSET`) to line up with the demo window's edges, and the header logo is nudged left so its ink, not its viewBox, aligns. The header holds only the logo, since the hero carries the call to action.
 - **Address field:** on phones it drops its "https://" prefix, keeps the button inside, and grows so the button is a 44px target. The input and its label fill the field's height, so a press anywhere beside the button starts typing.
-- **Recent crawls:** a menu as wide as the address field, which covers what's below it without moving the page. A long address is cut short before the time or the x is. The rows sit over the lower edge of Clear all's touch area, so a tap at the top of the first x can't clear the list.
+- **Recent crawls:** a menu as wide as the address field, which covers what's below it without moving the page. A long address is cut short before the time or the x is. On phones and touch screens, Clear all is 44px tall like the rows, since the first row sits right under it and would cover part of a `tap-area`.
 - **Footer:** a bar the same height as the header. Where its sentence and link don't fit on one line, they stack and the bar grows.
 
 ### Demo Window
@@ -99,7 +99,7 @@ Touch screens wider than a phone (tablets, and phones held sideways) keep the de
 
 - Zoom controls, menu items, and the buttons in empty states grow to 44px, as they do on phones.
 - Labeled controls in the top bar and filter bar grow to 30 to 32px, and the home button to 36px.
-- Where a control stays smaller than 44px but its bar has the room, `tap-area` (in `index.css`) stretches its touch area to 44px tall without changing how it looks. The view switch, the top bar's buttons, the report's column headers, and the landing page's Crawl site button, Clear all, and footer link use it.
+- Where a control stays smaller than 44px but its bar has the room, `tap-area` (in `index.css`) stretches its touch area to 44px tall without changing how it looks. The view switch, the top bar's buttons, the report's column headers, and the landing page's Crawl site button and footer link use it.
 
 ## The Page
 
