@@ -149,9 +149,10 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
     try {
       const response = await fetchViaProxy(url, !fetchBody);
       const redirected = response.redirects.length > 0;
-      const answered = response.status > 0 || redirected;
+      const finalPageAnswered = response.status > 0;
+      const siteAnswered = finalPageAnswered || redirected;
 
-      if (depth === 0 && answered) callbacks.onStartPageAnswered();
+      if (depth === 0 && siteAnswered) callbacks.onStartPageAnswered();
 
       if (depth === 0 && redirected && response.finalUrl) {
         scopeUrl = response.finalUrl;
