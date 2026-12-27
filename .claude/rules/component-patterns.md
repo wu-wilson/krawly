@@ -29,13 +29,15 @@ On load, the store restores the view and filters from the URL (`utils/urlState.t
 
 Changing the value of a view or filter, such as `styles` for stylesheets, breaks links people already have.
 
-Copy text to the clipboard with `useCopy`. It falls back to `execCommand`, because `navigator.clipboard` is missing in older browsers and on insecure origins.
-
 ## Copy
 
 Wording about pages lives in `engine/statusText.ts`, and wording for empty and failed screens in `components/App/emptyCopy.ts`. Add to those rather than writing it inline, so the map, details, report, and exports all say the same thing.
 
 Copy is plain sentences with no em dashes or colons. Krawly is spelled with a K only as the product name, so "crawl" stays "crawl".
+
+## Clipboard
+
+Copy text to the clipboard with `useCopy`. It falls back to `execCommand`, because `navigator.clipboard` is missing in older browsers and on insecure origins.
 
 ## Announcements
 

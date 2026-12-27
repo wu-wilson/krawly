@@ -1,14 +1,14 @@
 ---
 name: design-tokens
-description: Exact color hex values, typography, map glyphs, the web-cell logo, shadows, and animation constants for Krawly's light system.
+description: Exact color hex values, typography, map glyphs, the web-cell logo, and animation constants for Krawly's light system.
 user-invocable: true
 ---
 
 # Design Tokens
 
-Exact values, for reference. `.claude/rules/styling.md` covers how to apply them.
+The exact colors, type, and timings, and how the map and logo are drawn. `.claude/rules/styling.md` covers how to apply them.
 
-The source of truth is the `@theme` block in `client/src/index.css`. Each color there is a hex `--color-*` token that Tailwind turns into utilities (`--color-accent` gives `bg-accent`, and `bg-accent/10` at 10%). The dot grid's `--graph-grid` and the silk's `--silk-*` have no utilities, so they sit on `:root` and are read with `var()`.
+The source of truth for colors is the `@theme` block in `client/src/index.css`. Each color there is a hex `--color-*` token that Tailwind turns into utilities (`--color-accent` gives `bg-accent`, and `bg-accent/10` at 10%). The dot grid's `--graph-grid` and the silk's `--silk-*` have no utilities, so they sit on `:root` and are read with `var()`.
 
 Canvas can't read CSS variables, so the map's colors are hex in `client/src/render/colors.ts`. The ones it shares with `index.css` have to change with it. The greys for nodes, waiting nodes, links, and arrowheads live only there.
 
@@ -100,10 +100,6 @@ Where labels compete for room:
 - The mark (`components/Brand/KrawlyMark.tsx`) is a hexagonal web on a 48-unit grid: six spokes from a centre node, an outer ring, and an inner ring, each thread sagging toward the centre. The inner ring stays at every size, so the mark never reads as a cube.
 - The favicon (`public/favicon.svg`) is its own cut of the mark, heavier and with a deeper sag, in white on a rounded ink tile. `public/apple-touch-icon.png` is the same cut on a square tile, since iOS rounds the corners itself. Redraw both by hand when the mark changes.
 - Icons (`components/UI/Icon.tsx`) are drawn on a 16-unit grid at stroke 1.5, except share, external, and more, whose small shapes read better heavier.
-
-## Shadows
-
-The `--shadow-*` tokens are all tinted with ink, except focus (accent) and error (broken).
 
 ## Animation
 

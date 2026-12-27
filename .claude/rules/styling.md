@@ -27,7 +27,7 @@ Reach for the primitives in `components/UI/` (`Button` and `ButtonLink`, `Segmen
 ## Visual Language
 
 - The look is editorial and quiet. Hairline (1px) borders separate regions, and shadows are soft and rare.
-- Each shadow has one job: `shadow-window` (the landing demo), `shadow-menu` (dropdowns), `shadow-panel` and `shadow-sheet` (the details), `shadow-field` (the landing address field), `shadow-segment` (the chosen segment), and `shadow-focus` and `shadow-error` (the glow around a focused text field, red while it's invalid).
+- Each shadow has one job: `shadow-window` (the landing demo), `shadow-menu` (dropdowns), `shadow-panel` and `shadow-sheet` (the details), `shadow-field` (the landing address field), `shadow-segment` (the chosen segment), and `shadow-focus` and `shadow-error` (the glow around a focused text field, red while it's invalid). All but those last two are tinted with ink.
 - Corners stay small. Buttons and fields are 6px, smaller controls and the button inside the landing address field 5px, and the demo window, menus, and 44px touch buttons 8px, which is the most anything gets apart from the detail sheet's 12px top corners. The segmented track and boxed select sit between at 7px.
 - No pills, `rounded-full` controls, heavily rounded floating cards, or glassmorphism.
 - App text runs 12 to 15px, apart from the larger status codes in the details. Nothing primary goes below 12px, though a secondary hint such as a keyboard shortcut can.

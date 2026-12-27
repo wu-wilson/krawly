@@ -20,10 +20,10 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 ## Flow
 
 1. The start URL joins the queue at depth 0.
-2. The engine takes URLs off the queue up to the concurrency cap and requests them through the proxy. A page on the crawl's host that's short of the maximum depth goes to `/fetch`. Everything else (external links, files, and pages at the maximum depth) goes to `/head`, since its links won't be read (`followsLinks` in `limits.ts`).
-3. The links in each successful (2xx) HTML page join the queue one level deeper. Error pages are never read, since their links belong to the site's error template. Neither is a page that redirected to another host, since it isn't part of the site.
+2. The engine takes URLs off the queue up to the concurrency cap and requests them through the proxy. A page on the crawl's host that's short of the maximum depth goes to `/fetch`. Everything else (external links, anything linked as a file, like a script or an image, and pages at the maximum depth) goes to `/head`, since its links won't be read (`followsLinks` in `limits.ts`).
+3. When `/fetch` returns a successful (2xx) HTML page, the new links on it join the queue one level deeper. Error pages are never read, since their links belong to the site's error template. Neither is a page that redirected off the crawl's host, since it isn't part of the site. The start page is the exception, because the crawl's host moves with it (see Scope).
 4. As soon as a request finishes, the next URL takes its slot, except that a depth finishes before the next one starts. That way a page is always recorded at its shortest distance from the start, however the responses are timed.
-5. The crawl ends when the queue is empty and nothing is in flight.
+5. The crawl ends when the queue is empty and nothing is in flight, or when it's stopped.
 
 Once the crawl reaches its URL limit, new links are left out, though they still count in their page's `outbound`. The first one left out fires `onLimitReached`, which brings up the limit notice.
 
@@ -31,7 +31,7 @@ Pausing starts no new requests, but those in flight still finish. A crawl whose 
 
 ## Scope
 
-The crawl's host starts as the start URL's host. If the start page redirects to another host (example.com to www.example.com), the scope follows the final URL, so the rest of the site isn't treated as external. The final URL also becomes an alias of the start page, so links back to it join the start node instead of adding a duplicate.
+The crawl's host starts as the start URL's host. If the start page redirects to another host (example.com to www.example.com), the scope follows the final URL, so the rest of the site isn't treated as external. After any redirect, the final URL also becomes an alias of the start page, so links back to it join the start node instead of adding a duplicate.
 
 ## Addresses
 
@@ -47,21 +47,22 @@ The parser skips anything where a check would report a false error:
 
 - `<link>` tags count only for rels that load a resource, such as stylesheets, icons, and preloads. Hints like `preconnect` and `dns-prefetch`, feeds, and endpoints like pingback don't.
 - Forms count only when they submit with GET.
-- Links carrying a username or password are left out entirely, with no node, edge, or check.
-- A page's links to itself aren't recorded, so link counts, edges, and exports leave them out.
 
-It reads the rest the way a browser would:
+For everything else:
 
 - Relative links resolve against the page's `<base href>`.
 - `srcset` can hold commas inside a URL. It's matched in linear time, so a huge run of commas or spaces can't freeze the tab.
 - A `<meta http-equiv="refresh">` target counts as a page link, and a quoted one ends at its closing quote.
 - Image map areas and iframes count as page links. Images include `<picture>` sources and video posters.
+- Links carrying a username or password are left out entirely, with no node, edge, or check.
+
+The parser returns a page's links to itself, but the crawler drops them (`discoverLinks` in `crawler.ts`), so link counts, edges, and exports leave them out.
 
 ## Redirects
 
 The proxy returns every redirect it received, in order, as `redirects: [{ url, status }]` beside the final response. That includes the one that goes past the redirect cap, which it doesn't follow.
 
-A `redirect` node shows its first hop's code ("301 Moved Permanently"). The details list the full chain for any page that redirected, including one that ended up broken.
+A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its own when there was no hop to follow. The details list the full chain for any page that redirected, including one that ended up broken.
 
 ## Node Statuses
 
@@ -83,7 +84,7 @@ These aren't user-configurable. The proxy enforces the timeout and the redirect 
 - 200 URLs in all.
 - 10 seconds per request. The client aborts 2 seconds later, so the proxy's own timeout reply arrives first. When the client's clock does run out, the proxy never answered.
 - 5 redirects followed per URL.
-- One attempt per URL, with no retries.
+- One attempt per URL, with no retries. The proxy may still repeat a HEAD as a GET (see Making the Request).
 
 ## The Store
 
@@ -101,16 +102,16 @@ The store also records when the crawl ended, how long it was paused, and whether
 ### Making the Request
 
 - A HEAD that gets an error is repeated as a GET, since some servers only answer a GET properly. A 429 isn't, because it's asking for fewer requests.
-- `responseTime` covers every hop but leaves out a HEAD that was repeated, which would make a broken link look twice as slow.
+- `responseTime` covers every hop but leaves out a HEAD that was repeated, since counting both would make a broken link look twice as slow.
 - Raw bytes in a `Location` header are escaped one by one, so the destination is requested as the server sent it, whatever its encoding.
 - Pages are decoded by their byte-order mark, then the charset in their Content-Type, then a `<meta>` near the top, and UTF-8 otherwise. That way links in a legacy encoding resolve as they would in a browser.
-- A request the browser abandons is abandoned upstream too. `onRequestOrResponseClose` listens to both because when a socket drops, Node 22.16 never closes the response to a pipelined request still queued on it, only the request. Node 26.15 closes both.
+- A request the browser abandons is abandoned upstream too. `onRequestOrResponseClose` listens for `close` on both the request and the response because when a socket drops, Node 22.16 never closes the response to a pipelined request still queued on it, only the request. Node 26.15 closes both.
 - The npm scripts raise `UV_THREADPOOL_SIZE` because each DNS lookup holds a pool thread until it answers. Node's default of 4 lets only two run at once, so a couple of dead hosts would hold up every other site.
 
 ### Limiting Visitors
 
 - Each visitor has a rate limit (`RATE_LIMIT_PER_MINUTE`) and a cap on open requests (`MAX_IN_FLIGHT_PER_IP`), whose defaults are in the README. The cap is there because each open request can hold a large page in memory. `/fetch` and `/head` share it, and it leaves room for a few crawls at a time.
-- A visitor is counted by `X-Real-IP`, not through Express's `trust proxy`, or by the socket's address when the header is missing, as in local dev. IPv6 is counted by a whole block (`IPV6_CLIENT_PREFIX_LENGTH`), since providers hand each customer a block of addresses to rotate through.
+- A visitor is counted by `X-Real-IP` rather than through Express's `trust proxy`. When the header is missing, as in local dev, the socket's address is used. IPv6 is counted by a whole block (`IPV6_CLIENT_PREFIX_LENGTH`), since providers hand each customer a block of addresses to rotate through.
 
 ### Running It
 

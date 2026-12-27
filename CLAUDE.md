@@ -39,7 +39,7 @@ The proxy is guarded against SSRF, in `src/security/`. Every address a hostname 
 These load automatically when you edit a file they cover.
 
 - `.claude/rules/code-style.md`: TypeScript, React components, naming, imports, error handling.
-- `.claude/rules/component-patterns.md`: state, the URL, shared copy, screen reader announcements, the map's canvas and gestures.
+- `.claude/rules/component-patterns.md`: state, the URL, shared copy, the clipboard, screen reader announcements, conditional styles, the map's canvas and gestures, animation loops.
 - `.claude/rules/styling.md`: theming, visual language, interactive states, focus, animation.
 - `.claude/rules/responsive.md`: breakpoints, how each screen adapts, touch screens, safe areas.
 
