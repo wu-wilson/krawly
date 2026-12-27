@@ -1,4 +1,4 @@
-import { selectRoot, useCrawlStore } from '../store/crawlStore';
+import { selectScopeUrl, useCrawlStore } from '../store/crawlStore';
 
 import { hostOf } from '../engine/urlUtils';
 
@@ -9,8 +9,7 @@ interface UseCrawlHostsReturn {
 
 export const useCrawlHosts = (): UseCrawlHostsReturn => {
   const startUrl = useCrawlStore((s) => s.startUrl);
-  const finalUrl = useCrawlStore((s) => selectRoot(s)?.finalUrl ?? null);
-  const host = hostOf(startUrl ?? '');
+  const scopeUrl = useCrawlStore(selectScopeUrl);
 
-  return { host, scopeHost: hostOf(finalUrl ?? '') || host };
+  return { host: hostOf(startUrl ?? ''), scopeHost: hostOf(scopeUrl) };
 };

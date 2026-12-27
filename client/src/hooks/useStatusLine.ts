@@ -1,6 +1,8 @@
-import { selectRoot, selectRootFailed, useCrawlStore } from '../store/crawlStore';
+import { useShallow } from 'zustand/react/shallow';
 
-import { crawlSentence, describeStatus } from '../engine/statusText';
+import { selectRecheck, selectRoot, selectRootFailed, useCrawlStore } from '../store/crawlStore';
+
+import { crawlSentence, describeStatus, recheckSentence } from '../engine/statusText';
 
 export const useStatusLine = (): string => {
   const status = useCrawlStore((s) => s.status);
@@ -11,13 +13,16 @@ export const useStatusLine = (): string => {
   const endTime = useCrawlStore((s) => s.endTime);
   const pausedMs = useCrawlStore((s) => s.pausedMs);
   const endReason = useCrawlStore((s) => s.endReason);
+  const recheck = useCrawlStore(useShallow(selectRecheck));
 
-  if (status === 'crawling' || status === 'paused') return crawlSentence(status, total, 0);
-  if (status !== 'complete') return '';
+  if (status === 'idle') return '';
+  const ending = endReason === 'stopped' ? 'stopped' : 'finished';
+  const stage = status === 'complete' ? ending : status;
+  if (recheck) return recheckSentence(stage, recheck);
   if (rootFailed && root) {
     const { code, reason } = describeStatus(root);
     return code ? `${code} ${reason}` : reason;
   }
   const seconds = startTime && endTime ? Math.max(0, (endTime - startTime - pausedMs) / 1000) : 0;
-  return crawlSentence(endReason === 'stopped' ? 'stopped' : 'finished', total, seconds);
+  return crawlSentence(stage, total, seconds);
 };
