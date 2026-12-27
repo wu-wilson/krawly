@@ -9,6 +9,10 @@ const INVISIBLE_CHARS = /[\p{C}\p{Z}]/gu;
 
 export const HTTP_SCHEME = /^https?:\/\//i;
 
+const ASSUMED_SCHEME = /^https:\/\//i;
+
+export const withoutAssumedScheme = (url: string): string => url.replace(ASSUMED_SCHEME, '');
+
 export const normalizeUrl = (url: string): string => {
   const parsed = new URL(url);
   parsed.hash = '';
