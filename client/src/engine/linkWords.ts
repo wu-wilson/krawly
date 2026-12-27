@@ -1,5 +1,3 @@
-import { withoutTagNumbers } from './tagNumbers';
-
 const MAX_LENGTH = 200;
 const VISIBLE_CHAR = /[^\s\p{C}\p{Z}]/u;
 
@@ -12,7 +10,7 @@ const SET_APART = `address, article, aside, blockquote, br, button, caption, cen
 const graphemes = new Intl.Segmenter();
 
 const tidy = (raw: string | null | undefined): string | null => {
-  const words = withoutTagNumbers(raw ?? '').replace(/\s+/g, ' ').trim();
+  const words = (raw ?? '').replace(/\s+/g, ' ').trim();
   if (!VISIBLE_CHAR.test(words)) return null;
   if (words.length <= MAX_LENGTH) return words;
   const wholeChars = Array.from(graphemes.segment(words.slice(0, MAX_LENGTH)), ({ segment }) => segment).slice(0, -1);

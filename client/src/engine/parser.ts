@@ -1,4 +1,3 @@
-import { numberTags, withoutTagNumbers } from './tagNumbers';
 import { normalizeUrl } from './urlUtils';
 
 import type { ResourceType } from './types';
@@ -8,6 +7,7 @@ interface ParsedLink {
   id: string;
   resourceType: ResourceType;
   elements: Set<Element>;
+  count: number;
 }
 
 const PRELOAD_TYPES: Record<string, ResourceType> = {
@@ -32,6 +32,8 @@ const LINEAR_TIME_SRCSET_CANDIDATE = /([^\s,](?:\S*[^\s,])?)(?:\s[^,]*)?/g;
 const srcsetUrls = (srcset: string): string[] =>
   Array.from(srcset.matchAll(LINEAR_TIME_SRCSET_CANDIDATE), (match) => match[1]);
 
+const A_TAG_NAME = /<(\/?)a(?=[\s/>])/gi;
+
 const parseWithoutOverrides = (html: string): Document => {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const strip = (attribute: string, selector: string) =>
@@ -45,38 +47,54 @@ const resolveBase = (doc: Document, pageUrl: string): string => {
   const declaredBase = doc.querySelector('base[href]')?.getAttribute('href');
   if (!declaredBase) return pageUrl;
   try {
-    return new URL(withoutTagNumbers(declaredBase), pageUrl).href;
+    return new URL(declaredBase, pageUrl).href;
   } catch {
     return pageUrl;
   }
 };
 
+const resolveLink = (rawUrl: string | null, base: string, pageUrl: string): Pick<ParsedLink, 'href' | 'id'> | null => {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) return null;
+  const pointsAtSamePage = trimmed.startsWith('#') && base === pageUrl;
+  if (pointsAtSamePage) return null;
+
+  let resolved: URL;
+  try {
+    resolved = new URL(trimmed, base);
+  } catch {
+    return null;
+  }
+  if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return null;
+  if (resolved.username || resolved.password) return null;
+
+  resolved.hash = '';
+  const href = resolved.toString();
+  return { href, id: normalizeUrl(href) };
+};
+
+const countATags = (html: string, base: string, pageUrl: string): Map<string, number> => {
+  const doc = parseWithoutOverrides(html.replace(A_TAG_NAME, '<$1param'));
+  const counts = new Map<string, number>();
+  doc.querySelectorAll('param[href]').forEach((el) => {
+    const address = resolveLink(el.getAttribute('href'), base, pageUrl);
+    if (address && !el.closest('selectedcontent')) counts.set(address.id, (counts.get(address.id) ?? 0) + 1);
+  });
+  doc.replaceChildren();
+  return counts;
+};
+
 export const parseLinks = (html: string, pageUrl: string): ParsedLink[] => {
-  const doc = parseWithoutOverrides(numberTags(html));
+  const doc = parseWithoutOverrides(html);
   const base = resolveBase(doc, pageUrl);
-  const links = new Map<string, ParsedLink>();
+  const links = new Map<string, Omit<ParsedLink, 'count'>>();
 
   const add = (el: Element, rawUrl: string | null, resourceType: ResourceType) => {
-    const trimmed = rawUrl && withoutTagNumbers(rawUrl).trim();
-    if (!trimmed) return;
-    const pointsAtSamePage = trimmed.startsWith('#') && base === pageUrl;
-    if (pointsAtSamePage) return;
-
-    let resolved: URL;
-    try {
-      resolved = new URL(trimmed, base);
-    } catch {
-      return;
-    }
-    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return;
-    if (resolved.username || resolved.password) return;
-
-    resolved.hash = '';
-    const href = resolved.toString();
-    const id = normalizeUrl(href);
-    const known = links.get(id);
+    const address = resolveLink(rawUrl, base, pageUrl);
+    if (!address) return;
+    const known = links.get(address.id);
     if (known) known.elements.add(el);
-    else links.set(id, { href, id, resourceType, elements: new Set([el]) });
+    else links.set(address.id, { ...address, resourceType, elements: new Set([el]) });
   };
 
   doc.querySelectorAll('a[href], area[href]').forEach((el) => add(el, el.getAttribute('href'), 'page'));
@@ -114,5 +132,9 @@ export const parseLinks = (html: string, pageUrl: string): ParsedLink[] => {
     add(el, quote ? target.split(quote)[0] : target, 'page');
   });
 
-  return Array.from(links.values());
+  const aTagCounts = countATags(html, base, pageUrl);
+  return Array.from(links.values(), (link) => {
+    const others = Array.from(link.elements).filter((el) => el.localName !== 'a' && !el.closest('selectedcontent'));
+    return { ...link, count: (aTagCounts.get(link.id) ?? 0) + others.length || link.elements.size };
+  });
 };
