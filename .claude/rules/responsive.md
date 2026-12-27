@@ -79,6 +79,8 @@ The details are a side panel from `lg` up, and on short landscape screens where 
 
 From `lg` up it's a sortable table (Page, Status, Type, Response, Depth, Links found) with problems first by default, capped at 1600px and centred on ultrawide. Pages without a response time sort after the rest in either direction. Below `lg` it's a two-line list, with address and code on top, reason and time beneath. Rows open the page on the map.
 
+A broken page's row is one line taller, naming the first page found that links to it and counting the rest ("Linked from /pricing and 2 more"). A long address there is cut short before the count is. In the table the line sits under the page's name, and the other columns stay level with the name.
+
 The table's header stays pinned, and the rows' `scroll-mt-*` matches its height so a focused row scrolls clear of it. Change both together, including their `coarse:` sizes.
 
 ### Empty and Failed Screens
