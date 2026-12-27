@@ -1,10 +1,6 @@
-/* Tailwind reads its classes from the app's source alone. */
 @import 'tailwindcss' source(none);
 @source './**/*.{ts,tsx}';
-/* Nothing uses `.container`, and the word in comments would pull it into the build. */
-@source not inline('container');
 
-/* Hover styles apply only where a fine pointer can hover, like a mouse, so a tap never leaves a control looking hovered. */
 @custom-variant hover {
   @media (hover: hover) and (pointer: fine) {
     &:hover {
@@ -13,58 +9,49 @@
   }
 }
 
-/* Sizes controls up for touch screens. It comes after the breakpoints, so where one sets the same property, limit this to
-   the widths it's for, as in `sm:coarse:`. */
 @custom-variant coarse (@media (pointer: coarse));
 
-/* The design's tokens. The map can't read them, so `render/colors.ts` repeats the ones it draws with. */
 @theme {
-  /* In px, so they switch exactly where the queries in `hooks/useMediaQuery.ts` do. */
   --breakpoint-*: initial;
   --breakpoint-sm: 640px;
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
 
-  /* `@safe-md:` and `@max-safe-md:` switch at `md` by the width left inside the app's safe-area insets rather than the
-     screen's, so a notched phone held sideways counts as narrower than `md`. */
   --container-safe-md: 768px;
 
   --color-*: initial;
-  --color-ground: #f6f7f9; /* page */
-  --color-surface: #ffffff; /* windows, panels, fields */
-  --color-canvas: #fbfbfc; /* map backdrop */
+  --color-ground: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-canvas: #fbfbfc;
 
   --color-ink: #0b0d12;
-  --color-ink-hover: #2a2f3b; /* primary button hover */
+  --color-ink-hover: #2a2f3b;
   --color-ink-2: #454c59;
   --color-ink-3: #687182;
-  --color-ink-4: #7f8899; /* second line of two-tone headings */
+  --color-ink-4: #7f8899;
 
   --color-line: #e4e7ec;
   --color-line-soft: #f0f2f5;
   --color-line-strong: #cfd4dc;
 
-  --color-wash-row: #f7f8fa; /* row hover */
-  --color-wash-well: #f4f5f7; /* search field, segmented control track */
-  --color-wash-hover: #f3f4f6; /* ghost button hover */
+  --color-wash-row: #f7f8fa;
+  --color-wash-well: #f4f5f7;
+  --color-wash-hover: #f3f4f6;
 
-  --color-accent: #5b4fd6; /* focus, selection, fetching */
+  --color-accent: #5b4fd6;
   --color-broken: #cf3a1d;
   --color-redirect: #2e66e6;
 
   --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  /* Fixed line heights, so text that sets a size of its own keeps the line of the step it's based on. */
   --text-xs--line-height: 1rem;
   --text-sm--line-height: 1.25rem;
 
-  /* Product window on the landing page: a hairline lift plus two long, faint falloffs. */
   --shadow-window:
     0 1px 2px --alpha(var(--color-ink) / 3%), 0 12px 32px -16px --alpha(var(--color-ink) / 8%),
     0 32px 64px -40px --alpha(var(--color-ink) / 10%);
   --shadow-field: 0 1px 2px --alpha(var(--color-ink) / 5%);
   --shadow-segment: 0 0 0 1px --alpha(var(--color-ink) / 6%), 0 1px 2px --alpha(var(--color-ink) / 6%);
-  /* Soft glows around a focused text field, red while it's invalid. */
   --shadow-focus: 0 0 0 3px --alpha(var(--color-accent) / 14%);
   --shadow-error: 0 0 0 3px --alpha(var(--color-broken) / 10%);
   --shadow-menu: 0 1px 2px --alpha(var(--color-ink) / 4%), 0 10px 28px -10px --alpha(var(--color-ink) / 18%);
@@ -87,22 +74,19 @@
 }
 
 :root {
-  --graph-grid: #dde1e7; /* map dot grid */
+  --graph-grid: #dde1e7;
 
-  --silk-1: #d9dde3; /* light silver */
+  --silk-1: #d9dde3;
   --silk-2: #8c94a1;
   --silk-3: #2a2f3b;
-  --silk-4: #0b0d12; /* the ink */
+  --silk-4: #0b0d12;
 }
 
-/* Base styles */
 @layer base {
   html {
     overflow-x: hidden;
-    /* Blocks pull-to-refresh and swipe-back. Browsers read it from the root element, not `body`. */
     overscroll-behavior: none;
     scroll-behavior: smooth;
-    /* Room for a focus ring when Tab scrolls a control to the screen's edge */
     scroll-padding-block: 4px;
   }
 
@@ -112,11 +96,9 @@
 
   button {
     cursor: pointer;
-    /* Whether a button inherits `tabular-nums` is left to the browser. */
     font-variant-numeric: revert;
   }
 
-  /* An open list keeps the browser's own spacing. */
   option {
     padding: revert;
   }
@@ -130,7 +112,6 @@
   }
 }
 
-/* Grows a control's touch area to 44px tall on touch screens, without changing how it looks. */
 @utility tap-area {
   @variant coarse {
     position: relative;
@@ -143,8 +124,6 @@
   }
 }
 
-/* Loading line: the silk gradient sweeping along the bottom of the top bar while a crawl runs. A component, so utilities
-   such as the paused play state can override it. */
 @layer components {
   .loader-sweep {
     background-image: linear-gradient(
@@ -166,9 +145,6 @@
   to { background-position: 1200px 0; }
 }
 
-/* Landing silk. Below 1132px each half fades out as it nears the demo window, so thread ends never show as
-   fragments in the narrow margins beside it. Where the page is narrower than md inside its safe-area insets, the whole
-   thing is drawn at 60% scale, so it stays clear of the hero's text. */
 @media (max-width: 1131.98px) {
   .silk-upper {
     mask-image: linear-gradient(to bottom, #000 280px, transparent 340px);
@@ -179,8 +155,6 @@
 }
 
 @container (max-width: 767.98px) {
-  /* The upper half also sits 28px lower, so it clears the end of the sample line where that wraps on a phone. Its fade
-     moves up by as much, so it still ends at the window's top edge. */
   .silk-upper {
     transform: translateY(28px) scale(0.6);
     transform-origin: calc(100% - 320px) 340px;
@@ -192,14 +166,12 @@
   }
 }
 
-/* Forced colors drop the background and ink that set a pressed control apart, so it's underlined there instead. */
 @media (forced-colors: active) {
   [aria-pressed='true'] {
     text-decoration: underline;
   }
 }
 
-/* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

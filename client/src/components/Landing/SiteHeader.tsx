@@ -4,14 +4,9 @@ import { KrawlyLogo } from '../Brand/KrawlyLogo';
 import { FOCUS_RING, HOVER_TRANSITION } from '../UI/styles';
 import { COLUMN, INSET } from './layout';
 
-/**
- * The landing page's header. It holds only the logo, since the hero already carries the call to action.
- * @returns Site header
- */
 export const SiteHeader: React.FC = () => (
   <header className="relative z-2 border-b border-line pt-[env(safe-area-inset-top)]">
     <div className={`${COLUMN} ${INSET} flex h-16 items-center`}>
-      {/* Nudged left so the mark's ink, not its viewBox, lines up with the text below. */}
       <a
         href="/"
         onClick={handleHomeClick}
@@ -24,13 +19,9 @@ export const SiteHeader: React.FC = () => (
   </header>
 );
 
-/**
- * Scroll back to the top in place on a plain click, so the address doesn't gain a #fragment or a history entry.
- * @param e - Click on the logo
- */
 const handleHomeClick = (e: React.MouseEvent<HTMLAnchorElement>): void => {
-  // Modified clicks still open the home page as a link would.
-  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const opensElsewhere = e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
+  if (opensElsewhere) return;
   e.preventDefault();
   window.scrollTo({ top: 0 });
 };

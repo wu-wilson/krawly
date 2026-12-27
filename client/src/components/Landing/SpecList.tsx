@@ -11,10 +11,6 @@ const SPECS = [
   { label: 'Timeout per page', value: `${CRAWL_LIMITS.requestTimeoutMs / 1000} seconds` },
 ];
 
-/**
- * A two-tone statement beside the crawler's limits, read straight from the engine so they never drift.
- * @returns Spec section
- */
 export const SpecList: React.FC = () => (
   <section
     className={`${COLUMN} ${INSET} relative z-1 mt-[104px] grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-start gap-x-16 gap-y-10`}

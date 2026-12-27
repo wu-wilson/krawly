@@ -4,17 +4,10 @@ import { Icon } from './Icon';
 import { BLEED_ROW, FOCUS_RING, HOVER_TRANSITION } from './styles';
 
 interface DisclosureProps {
-  /** Always-visible heading that toggles the content */
   title: string;
-  /** Revealed content */
   children: React.ReactNode;
 }
 
-/**
- * A row that reveals more detail below it, for long lists most people won't need.
- * @param props - Heading and content
- * @returns Disclosure
- */
 export const Disclosure: React.FC<DisclosureProps> = ({ title, children }) => {
   const [open, setOpen] = useState(false);
   const contentId = useId();

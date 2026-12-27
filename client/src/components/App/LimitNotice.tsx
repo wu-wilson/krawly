@@ -4,10 +4,6 @@ import { Icon } from '../UI/Icon';
 
 import { LIMIT_SENTENCE } from '../../engine/statusText';
 
-/**
- * A quiet note under the filters once a crawl has hit its page limit.
- * @returns Limit note
- */
 export const LimitNotice: React.FC = () => (
   <div
     role="note"

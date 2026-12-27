@@ -8,10 +8,6 @@ import { useCrawlStore } from '../../store/crawlStore';
 
 import { STATUS_OPTIONS, TYPE_NOUNS, VIEW_OPTIONS } from './options';
 
-/**
- * The phone's second row: the Graph/Report switch, and the status filter with counts in one native picker.
- * @returns Phone control rows
- */
 export const PhoneControls: React.FC = () => {
   const view = useCrawlStore((s) => s.view);
   const setView = useCrawlStore((s) => s.setView);
@@ -21,12 +17,9 @@ export const PhoneControls: React.FC = () => {
   const stats = useCrawlStore((s) => s.stats);
   const setFilter = useCrawlStore((s) => s.setFilter);
 
-  // Phones have no type or search controls, so when a shared link brings those filters along, a row below names them
-  // and offers to clear them.
-  const shown = TYPE_NOUNS[typeFilter];
-  const hiddenFilters = typeFilter !== 'all' || search !== '';
+  const shownTypeNoun = TYPE_NOUNS[typeFilter];
+  const hasFiltersWithoutControls = typeFilter !== 'all' || search !== '';
 
-  // Clearing removes the row holding the button, so its focus moves to the app's main area rather than the page.
   const handleClear = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (e.currentTarget === document.activeElement) document.querySelector('main')?.focus({ preventScroll: true });
     setFilter({ typeFilter: 'all', search: '' });
@@ -44,9 +37,9 @@ export const PhoneControls: React.FC = () => {
           options={STATUS_OPTIONS.map((option) => ({ value: option.value, label: `${option.label} ${stats[option.count]}` }))}
         />
       </div>
-      {hiddenFilters && (
+      {hasFiltersWithoutControls && (
         <div className="flex items-center justify-between gap-3 border-b border-line bg-wash-row py-1 pl-4 pr-1 text-[13px] text-ink-2">
-          <span className="truncate">{search ? `Showing ${shown} matching “${search}”` : `Showing ${shown} only`}</span>
+          <span className="truncate">{search ? `Showing ${shownTypeNoun} matching “${search}”` : `Showing ${shownTypeNoun} only`}</span>
           <Button variant="ghost" size="touch" onClick={handleClear}>
             Clear
           </Button>

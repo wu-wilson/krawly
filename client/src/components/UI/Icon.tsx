@@ -1,25 +1,19 @@
 import React from 'react';
 
-/** Names of the icons in Krawly's stroke set */
 export type IconName = keyof typeof PATHS;
 
 interface IconProps {
-  /** Which icon to draw */
   name: IconName;
-  /** Rendered size in pixels */
   size: number;
-  /** Additional classes; the icon draws in `currentColor` */
   className?: string;
 }
 
 const SHARE = 'M9.5 2.5h4v4M13.5 2.5L8 8M12 9.5V13a.5.5 0 0 1-.5.5h-8A.5.5 0 0 1 3 13V5a.5.5 0 0 1 .5-.5H7';
 
-// Every icon is drawn on a 16-unit grid with round caps, so they sit evenly beside 12 to 14px text.
 const PATHS = {
   arrowRight: 'M3 8h10M9 4l4 4-4 4',
   download: 'M8 2.5v8M4.5 7L8 10.5L11.5 7M3 13.5h10',
   share: SHARE,
-  // An arrow leaving a box also reads as "open in a new tab".
   external: SHARE,
   search: 'M11.25 7a4.25 4.25 0 1 1-8.5 0a4.25 4.25 0 1 1 8.5 0M10.25 10.25l3.25 3.25',
   minus: 'M4 8h8',
@@ -37,15 +31,8 @@ const PATHS = {
   info: 'M8 7.5v4M8 5h.01M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0Z',
 };
 
-// Icons whose shapes read better at a heavier stroke: the share arrow is small inside its box, and the "more"
-// dots are drawn as round caps on zero-length lines.
 const STROKE: Partial<Record<IconName, number>> = { share: 1.6, external: 1.6, more: 2.2 };
 
-/**
- * A decorative stroke icon from Krawly's set.
- * @param props - Icon name, size, and classes
- * @returns SVG icon hidden from assistive tech
- */
 export const Icon: React.FC<IconProps> = ({ name, size, className = '' }) => (
   <svg
     width={size}

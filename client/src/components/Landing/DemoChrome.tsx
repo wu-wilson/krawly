@@ -12,23 +12,15 @@ import { DEMO_HOST } from './demoCrawl';
 
 import type { DemoSnapshot } from './demoCrawl';
 
-/** The parts of the demo's chrome that change as the crawl runs */
-export type DemoReadout = Pick<DemoSnapshot, 'stats' | 'crawling' | 'seconds'>;
+export type DemoReadout = Pick<DemoSnapshot, 'stats' | 'crawling' | 'crawlSeconds'>;
 
 interface DemoChromeProps {
-  /** Counts and crawl state to show */
   readout: DemoReadout;
-  /** The loading line, whose opacity the demo's paint loop sets directly */
   loaderRef: React.RefObject<HTMLSpanElement | null>;
 }
 
-/**
- * The demo window's top bar and filter row: the app's chrome at a smaller size, trimmed further on phones.
- * @param props - Counts and crawl state, and the loading line's ref
- * @returns Demo top bar and filter row
- */
 export const DemoChrome: React.FC<DemoChromeProps> = ({ readout, loaderRef }) => {
-  const statusLine = crawlSentence(readout.crawling ? 'crawling' : 'finished', readout.stats.total, readout.seconds);
+  const statusLine = crawlSentence(readout.crawling ? 'crawling' : 'finished', readout.stats.total, readout.crawlSeconds);
 
   return (
     <>

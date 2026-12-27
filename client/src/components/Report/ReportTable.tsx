@@ -10,15 +10,10 @@ import { responseMs } from '../../engine/statusText';
 import type { ReportRow, SortField, SortState } from './reportRows';
 
 interface ReportTableProps {
-  /** Sorted rows */
   rows: ReportRow[];
-  /** Current sort */
   sort: SortState;
-  /** Sort by a column, or flip the direction if it's already sorted by it */
   onSort: (field: SortField) => void;
-  /** Open a page in the graph view */
   onOpen: (id: string) => void;
-  /** The page whose details are open */
   selectedId: string | null;
 }
 
@@ -32,14 +27,8 @@ const COLUMNS: Array<{ field: SortField; label: string; align: 'start' | 'end' }
 ];
 
 const GRID = 'grid grid-cols-[minmax(0,1fr)_220px_110px_100px_80px_100px] items-center gap-x-4 px-5';
-// The row's one control is the page button, stretched over the whole row; its focus ring is drawn on the row.
 const ROW_FOCUS = 'has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent';
 
-/**
- * Every page as a sortable table, which stops at 1600px and centres on ultrawide screens.
- * @param props - Rows, sort state, and handlers
- * @returns Report table
- */
 export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, onOpen, selectedId }) => (
   <div role="table" aria-label="Pages found" className="mx-auto max-w-[1600px]">
     <div role="rowgroup" className="sticky top-0 z-10 bg-surface">

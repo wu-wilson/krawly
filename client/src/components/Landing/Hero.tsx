@@ -5,9 +5,7 @@ import { INSET } from './layout';
 import { UrlField } from './UrlField';
 
 interface HeroProps {
-  /** Start a crawl of the given URL */
   onStartCrawl: (url: string) => void;
-  /** Address to start the field with, if any */
   initialAddress: string | undefined;
 }
 
@@ -17,11 +15,6 @@ const SAMPLES = [
   { url: 'https://git-tower.com', label: 'git-tower.com' },
 ];
 
-/**
- * Two-tone headline, a sentence on what Krawly does, the address field, and sample crawls.
- * @param props - Crawl handler and the address to start the field with
- * @returns Hero block
- */
 export const Hero: React.FC<HeroProps> = ({ onStartCrawl, initialAddress }) => (
   <div className={INSET}>
     <h1 className="text-balance text-[clamp(32px,3.2vw,46px)] leading-[1.08] tracking-[-0.03em]">

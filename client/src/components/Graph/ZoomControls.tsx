@@ -6,17 +6,11 @@ import { FOCUS_RING_INSET, HOVER_TRANSITION } from '../UI/styles';
 import type { IconName } from '../UI/Icon';
 
 interface ZoomControlsProps {
-  /** Zoom the map out one step */
   onZoomOut?: () => void;
-  /** Zoom the map in one step */
   onZoomIn?: () => void;
-  /** Fit the whole map, and keep fitting as the crawl grows */
   onFit?: () => void;
-  /** `sm` for a mouse, `touch` for 44px buttons on touch screens */
   size?: 'sm' | 'touch';
-  /** Additional classes, typically for positioning */
   className: string;
-  /** Offsets that depend on open panels */
   style?: React.CSSProperties;
 }
 
@@ -25,11 +19,6 @@ const SIZES = {
   touch: { group: 'rounded-lg', button: 'h-11 w-11', icon: 16 },
 } as const;
 
-/**
- * Joined zoom out, zoom in, and fit buttons for the map's corner.
- * @param props - Zoom handlers, size, positioning classes, and offsets
- * @returns Zoom button group
- */
 export const ZoomControls: React.FC<ZoomControlsProps> = ({ onZoomOut, onZoomIn, onFit, size = 'sm', className, style }) => {
   const spec = SIZES[size];
   const buttons: Array<{ label: string; icon: IconName; onClick?: () => void }> = [

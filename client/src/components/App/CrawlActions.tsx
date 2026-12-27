@@ -12,19 +12,12 @@ import type { MenuItem } from '../UI/Menu';
 import type { CopyState } from '../../hooks/useCopy';
 
 interface CrawlActionsProps {
-  /** Copy the crawl's share link */
   onShare: () => void;
-  /** How the last copy went, for the Share button's label */
   copyState: CopyState;
 }
 
 const SHARE_LABELS: Record<CopyState, string> = { idle: 'Share', copied: 'Link copied', failed: 'Couldn’t copy' };
 
-/**
- * The actions that fit the crawl's state, folded into one menu on phones.
- * @param props - Share handler and copy state
- * @returns Action buttons, and the phone menu
- */
 export const CrawlActions: React.FC<CrawlActionsProps> = ({ onShare, copyState }) => {
   const status = useCrawlStore((s) => s.status);
   const rootFailed = useCrawlStore(selectRootFailed);
@@ -33,26 +26,24 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onShare, copyState }
   const stopCrawl = useCrawlStore((s) => s.stopCrawl);
   const groupRef = useRef<HTMLDivElement>(null);
   const shareRef = useRef<HTMLButtonElement>(null);
-  const refocusRef = useRef(false);
+  const controlsHadFocusRef = useRef(false);
 
   const running = status === 'crawling';
   const paused = status === 'paused';
   const done = status === 'complete' && !rootFailed;
 
-  // When a crawl ends, its controls give way to Share. Whether they had keyboard focus is read as the status changes,
-  // before they unmount, so focus can follow to Share instead of dropping to the page.
   useEffect(
     () =>
       useCrawlStore.subscribe((state, prev) => {
         if (state.status === prev.status) return;
-        refocusRef.current = state.status === 'complete' && !!groupRef.current?.contains(document.activeElement);
+        controlsHadFocusRef.current = state.status === 'complete' && !!groupRef.current?.contains(document.activeElement);
       }),
     [],
   );
 
   useEffect(() => {
-    if (!done || !refocusRef.current) return;
-    refocusRef.current = false;
+    if (!done || !controlsHadFocusRef.current) return;
+    controlsHadFocusRef.current = false;
     shareRef.current?.focus();
   }, [done]);
 
@@ -69,7 +60,6 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onShare, copyState }
   return (
     <>
       <div ref={groupRef} className="flex items-center gap-1.5 max-sm:hidden">
-        {/* Pause and Resume share one button, so it keeps focus as it toggles. */}
         {(running || paused) && (
           <>
             <Button variant={paused ? 'primary' : 'ghost'} icon={paused ? 'play' : 'pause'} onClick={paused ? resumeCrawl : pauseCrawl}>
@@ -101,13 +91,11 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onShare, copyState }
   );
 };
 
-/** Download the pages that pass the filters as CSV. */
 const handleCsv = (): void => {
   const { nodes, filter } = useCrawlStore.getState();
   exportCsv(filterNodes(nodes, filter));
 };
 
-/** Download the pages that pass the filters as JSON, with only the edges between them. */
 const handleJson = (): void => {
   const { nodes, edges, filter } = useCrawlStore.getState();
   const shown = filterNodes(nodes, filter);

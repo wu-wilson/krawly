@@ -3,32 +3,19 @@ import React from 'react';
 import { Icon } from './Icon';
 import { FOCUS_RING, HOVER_TRANSITION } from './styles';
 
-/** One choice in a select */
 interface SelectOption<T extends string> {
-  /** Value reported when this option is chosen */
   value: T;
-  /** Visible label */
   label: string;
 }
 
 interface SelectProps<T extends string> {
-  /** Choices in display order */
   options: SelectOption<T>[];
-  /** Currently selected value */
   value: T;
-  /** Called with the chosen value */
   onChange: (value: T) => void;
-  /** Accessible name */
   label: string;
-  /** `quiet` sits flush in a toolbar; `boxed` has a border, for phones */
   variant?: 'quiet' | 'boxed';
 }
 
-/**
- * A native select restyled to match the light system, so it keeps the platform's own picker on phones.
- * @param props - Options, current value, change handler, and style
- * @returns Select
- */
 export const Select = <T extends string>({
   options,
   value,

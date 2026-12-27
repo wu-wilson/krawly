@@ -9,19 +9,11 @@ import { useCrawlStore } from '../../store/crawlStore';
 import { describeStatus, displayPath } from '../../engine/statusText';
 
 interface LinkRowsProps {
-  /** Node ids (normalized URLs) to list */
   ids: string[];
-  /** Host that paths are shown relative to */
   scopeHost: string;
 }
 
-/**
- * A list of linked pages with their status codes. Pages on the map are buttons that select them.
- * @param props - Ids to list and the host for display paths
- * @returns Link list
- */
 export const LinkRows: React.FC<LinkRowsProps> = ({ ids, scopeHost }) => {
-  // Only the listed nodes, so the list re-renders when one of them changes rather than on every crawl update.
   const nodes = useCrawlStore(useShallow((s) => ids.map((id) => s.nodes.get(id))));
   const selectNode = useCrawlStore((s) => s.selectNode);
 

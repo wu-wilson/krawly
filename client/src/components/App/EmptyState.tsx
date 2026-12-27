@@ -6,7 +6,6 @@ import { TOUCH_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
 import type { IconName } from '../UI/Icon';
 
-/** A button offering a way forward */
 interface EmptyStateAction {
   label: string;
   variant: 'primary' | 'secondary';
@@ -15,28 +14,16 @@ interface EmptyStateAction {
 }
 
 interface EmptyStateProps {
-  /** One-line heading */
   title: string;
-  /** A sentence or two on what happened and what to do */
   body: string;
-  /** Buttons in display order */
   actions: EmptyStateAction[];
-  /** Additional classes, typically a background */
   className?: string;
 }
 
-/**
- * A centred message that fills its container, used wherever a view would otherwise be blank.
- * @param props - Heading, body, and actions
- * @returns Empty state
- */
 export const EmptyState: React.FC<EmptyStateProps> = ({ title, body, actions, className = '' }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const touch = useMediaQuery(TOUCH_QUERY);
 
-  // Moves focus that would drop to the page to the app's main area: focus left behind by the controls this replaced,
-  // and focus inside it when its own action removes it. A layout effect, so its cleanup runs while the
-  // element is still there.
   useLayoutEffect(() => {
     const root = rootRef.current;
     const main = root?.closest<HTMLElement>('main');
@@ -47,7 +34,6 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ title, body, actions, cl
   }, []);
 
   return (
-    // Centred with auto margins, so content taller than a short map scrolls instead of being cut at both ends.
     <div ref={rootRef} className={`absolute inset-0 z-10 flex overflow-y-auto p-6 text-center ${className}`}>
       <div className="m-auto flex flex-col items-center gap-2">
         <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink wrap-anywhere">{title}</h2>

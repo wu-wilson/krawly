@@ -5,7 +5,6 @@ import { TYPE_NOUNS } from './options';
 import type { CrawlNode } from '../../engine/types';
 import type { FilterState } from '../../store/filters';
 
-/** Heading and body for an empty state */
 interface EmptyCopy {
   title: string;
   body: string;
@@ -17,18 +16,12 @@ const STATUS_WORD: Record<Exclude<FilterState['statusFilter'], 'all'>, string> =
   slow: 'slow',
 };
 
-// What having none of each status means, when no other filter narrows it down.
 const GOOD_NEWS: Record<Exclude<FilterState['statusFilter'], 'all'>, EmptyCopy> = {
   broken: { title: 'No broken pages', body: 'Every page Krawly checked loaded without an error.' },
   redirects: { title: 'No redirects', body: 'No page Krawly checked redirected before it loaded.' },
   slow: { title: 'No slow pages', body: `Every page that responded did so in under ${plural(SLOW_RESPONSE_MS / 1000, 'second')}.` },
 };
 
-/**
- * Write the empty state for filters that match nothing.
- * @param filter - Active filters
- * @returns Heading and body
- */
 export const noMatchCopy = ({ statusFilter, typeFilter, search }: FilterState): EmptyCopy => {
   const query = search.trim();
   const type = TYPE_NOUNS[typeFilter];
@@ -51,12 +44,6 @@ export const noMatchCopy = ({ statusFilter, typeFilter, search }: FilterState): 
   };
 };
 
-/**
- * Write the empty state for a crawl whose start page itself failed, leaving nothing to map.
- * @param root - The start page's node
- * @param host - Host the visitor entered
- * @returns Heading and body
- */
 export const rootFailedCopy = (root: CrawlNode, host: string): EmptyCopy => {
   const { code, reason } = describeStatus(root);
   if (code) {

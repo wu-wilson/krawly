@@ -13,7 +13,7 @@ paths:
 
 ## React Components
 
-- Functional components only — `const` arrow functions with `React.FC<Props>`. The one class is `ErrorBoundary`, which React has no hook for. When a parent needs a DOM ref, take `ref` as a prop. Generic components, which `React.FC` can't type, are written as `const X = <T extends string>(props: XProps<T>): React.ReactElement`. Wrap a component in `React.memo<Props>` (with a `displayName`) only when a parent re-renders it often with unchanged props.
+- Functional components only — `const` arrow functions with `React.FC<Props>`. The one class is `ErrorBoundary`, which React has no hook for. It also stops the crawl, which runs outside React and would carry on behind the error page. When a parent needs a DOM ref, take `ref` as a prop. Generic components, which `React.FC` can't type, are written as `const X = <T extends string>(props: XProps<T>): React.ReactElement`. Wrap a component in `React.memo<Props>` (with a `displayName`) only when a parent re-renders it often with unchanged props.
 - Props interfaces are named `{ComponentName}Props` and sit above the component, with file-level constants between them and private sub-components and helpers after it.
 - If a component exceeds ~150 lines, extract sub-components or custom hooks.
 - Extract hooks when logic exceeds ~20 lines or is reused across components.

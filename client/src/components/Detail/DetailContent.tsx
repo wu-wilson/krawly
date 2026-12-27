@@ -14,40 +14,27 @@ import { clicksFromStart, plural, typeLabel } from '../../engine/statusText';
 
 import type { CrawlNode } from '../../engine/types';
 
-/** Which form the details take: a side panel or a bottom sheet */
 export type DetailLayout = 'panel' | 'sheet';
 
 interface DetailContentProps {
-  /** The page to describe */
   node: CrawlNode;
-  /** Host that paths are shown relative to */
   scopeHost: string;
-  /** Side panel or bottom sheet */
   layout: DetailLayout;
-  /** Close the details */
   onClose: () => void;
 }
 
 const COPY_LABELS = { idle: 'Copy URL', copied: 'Copied', failed: 'Couldn’t copy' } as const;
 
-/**
- * Everything Krawly knows about one page, from its status and place in the crawl to the raw response.
- * @param props - Page, host, layout, and close handler
- * @returns Detail content
- */
 export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, layout, onClose }) => {
   const coarsePointer = useMediaQuery(COARSE_QUERY);
   const { copy, state: copyState } = useCopy();
   const sheet = layout === 'sheet';
-  // Gives the sheet, and any touch screen, 44px buttons and 32px path-trail rows.
   const touch = sheet || coarsePointer;
 
   const rows: Array<[string, string]> = [['Type', typeLabel(node.resourceType)], ['Depth', clicksFromStart(node.depth)]];
   if (node.contentType) rows.push(['Content type', node.contentType.split(';')[0]]);
 
   return (
-    // Everything but the actions scrolls, which keeps them in reach. On a screen too short for both, such as at 400%
-    // zoom, the body keeps 96px and the actions scroll with it.
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className="min-h-24 flex-1 scroll-py-1 overflow-y-auto">
         <DetailHeader node={node} scopeHost={scopeHost} layout={layout} touch={touch} onClose={onClose} />
@@ -131,17 +118,10 @@ export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, 
 DetailContent.displayName = 'DetailContent';
 
 interface SectionProps {
-  /** Small heading above the content */
   title: string;
-  /** The section's content */
   children: React.ReactNode;
 }
 
-/**
- * A titled block in the details' scrolling body.
- * @param props - Heading and content
- * @returns Section
- */
 const Section: React.FC<SectionProps> = ({ title, children }) => (
   <section>
     <h3 className="mb-1.5 mt-[18px] text-xs font-medium text-ink-3">{title}</h3>
