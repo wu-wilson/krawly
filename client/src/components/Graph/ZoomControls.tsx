@@ -28,7 +28,13 @@ export const ZoomControls: React.FC<ZoomControlsProps> = ({ onZoomOut, onZoomIn,
   ];
 
   return (
-    <div role="group" aria-label="Zoom" style={style} className={`flex overflow-hidden border border-line ${spec.group} ${className}`}>
+    <div
+      role="group"
+      aria-label="Zoom"
+      data-repeats-while-held
+      style={style}
+      className={`flex overflow-hidden border border-line ${spec.group} ${className}`}
+    >
       {buttons.map((button) => (
         <button
           key={button.label}

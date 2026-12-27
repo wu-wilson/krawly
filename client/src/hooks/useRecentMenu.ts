@@ -116,8 +116,7 @@ export const useRecentMenu = (
     }
     if (active && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
-      const keyHeldDown = e.repeat;
-      if (!keyHeldDown) press(active);
+      press(active);
       return;
     }
     const target = cellInDirection(e.key, active, crawls.length);

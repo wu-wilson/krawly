@@ -59,6 +59,14 @@ Screen readers announce changes to a `role="status"` region but not the text it 
 
 The landing page's address error remounts on each failed submit, so the same message is announced again.
 
+## Held Keys
+
+Holding a key sends its press again and again, and focus or a button's label can change between one press and the next. So `utils/heldKey.ts` drops any repeat that would act a second time, before a handler or the browser sees it. That covers every control, so don't check `e.repeat` in a component.
+
+- Enter and Escape act once per press. The zoom buttons are the exception, since `data-repeats-while-held` lets a held Enter keep zooming.
+- Space and the other keys that type repeat only while focus stays where they were pressed, and only if no handler called `preventDefault()` on that first press. The recent crawls menu relies on that call, since its focus stays in the address field and a held Space would type there once the menu closes.
+- Everything else, like the arrow keys, Tab, and Backspace, always repeats.
+
 ## Conditional Styles
 
 Compose conditional styles with template literals, and extract repeated ones into variables at the top of the file.
