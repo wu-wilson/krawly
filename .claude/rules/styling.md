@@ -6,6 +6,7 @@ paths:
   - "client/src/graph/*.ts"
   - "client/src/hooks/useCrawlMap.ts"
   - "client/src/hooks/useFrameLoop.ts"
+  - "client/src/hooks/useLandingHandoff.ts"
   - "client/src/components/UI/styles.ts"
   - "client/src/components/Landing/demoCrawl.ts"
   - "client/src/components/Landing/layout.ts"
@@ -37,4 +38,4 @@ Reach for the primitives in `components/UI/` (`Button` and `ButtonLink`, `Segmen
 - Name programmatic timings as constants next to the code that uses them, and keep a timer that has to match a CSS transition in step with it (`SLIDE_MS` and the slide's `duration-*` class in `components/Detail/DetailPanel.tsx`, `LANDING_FADE_MS` in `hooks/useLandingHandoff.ts` and the fade in `components/Landing/LandingPage.tsx`). The design-tokens skill lists the easing, the map's timings, and the files they live in.
 - Prefer `transform` and `opacity` for animations — they are GPU-accelerated and won't trigger layout recalculation.
 - Use CSS `@keyframes` for continuous loops (the silk loading line) and CSS `transition` for state changes (hover, panel slide). Only Canvas and values CSS can't animate, such as the landing silk's sway, are animated in script.
-- Respect `prefers-reduced-motion` (in code, `useMediaQuery(REDUCED_MOTION_QUERY)` while rendering and `prefersReducedMotion()` elsewhere): the landing demo shows its finished map, the silk holds still, the loading line stops sweeping, the map's view moves without easing or momentum, and transitions and smooth scrolling are turned off.
+- Respect `prefers-reduced-motion` (in code, `useMediaQuery(REDUCED_MOTION_QUERY)` while rendering and `prefersReducedMotion()` elsewhere): the landing demo shows its finished map, the silk holds still, the loading line stops sweeping, the landing page stays until the app takes over instead of leaving a blank screen, the map's view moves without easing or momentum, and transitions and smooth scrolling are turned off.

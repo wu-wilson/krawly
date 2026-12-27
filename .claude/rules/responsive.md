@@ -5,6 +5,7 @@ paths:
   - "client/src/components/Landing/layout.ts"
   - "client/src/graph/viewMath.ts"
   - "client/src/hooks/useCrawlMap.ts"
+  - "client/src/hooks/useLandingHandoff.ts"
   - "client/src/hooks/useMapGestures.ts"
   - "client/src/hooks/useMediaQuery.ts"
   - "client/index.html"
@@ -41,7 +42,7 @@ Mobile-first. The breakpoints are Tailwind's own, declared in px in `index.css`:
 
 ## Interactions
 
-- **Map gestures:** drag to pan with momentum, two fingers to pinch and pan, wheel zoom around the cursor, hover labels with a mouse, and tap or click to select. Only the primary mouse button pans, movement under 6px still counts as a tap, a press that catches a coasting map holds it rather than selecting, and a finger selects pages within 18px, a mouse within 8px (`TOUCH_HIT_PX` and `HIT_PX` in `hooks/useCrawlMap.ts`). Trackpad pinches zoom like a wheel, including Safari's pinch gesture events, which are ignored when the same pinch also arrives as pointer or Ctrl-wheel events so it doesn't zoom twice. One wheel event zooms by about 28% at most, so Ctrl with a mouse wheel stays usable, and a mostly sideways swipe is ignored, so it doesn't turn off fitting. Page-wide, `html { overscroll-behavior: none }` blocks pull-to-refresh and swipe-back.
+- **Map gestures:** drag to pan with momentum, two fingers to pinch and pan, wheel zoom around the cursor, hover labels with a mouse, and tap or click to select. Only the primary mouse button pans, movement under 6px still counts as a tap, a press that catches a coasting map holds it rather than selecting, and a finger selects pages within 18px, a mouse within 8px (`TOUCH_HIT_PX` and `HIT_PX` in `hooks/useCrawlMap.ts`). Trackpad pinches zoom like a wheel, including Safari's pinch gesture events, which are ignored when the same pinch also arrives as pointer or Ctrl-wheel events so it doesn't zoom twice. One wheel event zooms by about 28% at most, to keep Ctrl with a mouse wheel usable, and mostly sideways swipes are ignored, so they don't turn off fitting. Page-wide, `html { overscroll-behavior: none }` blocks pull-to-refresh and swipe-back.
 - **Input focus-zoom:** the viewport meta in `client/index.html` sets `maximum-scale=1.0` so iOS doesn't zoom into sub-16px fields.
 
 ## Touch Screens
@@ -52,4 +53,4 @@ Touch screens wider than a phone (tablets, and phones held sideways) keep the de
 
 On phones, icon buttons and primary actions are at least 44x44px (`size="touch"` on `Button`); labeled controls are at least 30px tall and dense list rows at least 32px.
 
-**Viewport units:** Never use `h-screen` / `min-h-screen` (= `100vh`). The app shell in `App.tsx` uses `h-svh` (smallest viewport, so the canvas doesn't resize as mobile browser bars animate). The landing page uses `min-h-dvh`. For notched devices, `client/index.html` declares `viewport-fit=cover`: the app shell and landing page pad by the left and right safe-area insets for landscape phones, and the headers, footer, detail panel and sheet, zoom controls, and report pad by the top or bottom ones. The app's outer `<header>` carries the top padding (`pt-[env(safe-area-inset-top)]`) and its inner row the fixed height.
+**Viewport units:** Never use `h-screen` / `min-h-screen` (= `100vh`). The app shell in `App.tsx` uses `h-svh` (smallest viewport, so the canvas doesn't resize as mobile browser bars animate). It never scrolls, so the page returns to the top as the app opens, or its header could be stuck above the screen. The landing page uses `min-h-dvh`. For notched devices, `client/index.html` declares `viewport-fit=cover`: the app shell and landing page pad by the left and right safe-area insets for landscape phones, and the headers, footer, detail panel and sheet, zoom controls, and report pad by the top or bottom ones. The app's outer `<header>` carries the top padding (`pt-[env(safe-area-inset-top)]`) and its inner row the fixed height.
