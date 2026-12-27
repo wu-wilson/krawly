@@ -127,5 +127,6 @@ const handleCsv = (): void => {
 const handleJson = (): void => {
   const { nodes, edges, filter } = useCrawlStore.getState();
   const shown = filterNodes(nodes, filter).map(({ recheck, ...page }) => page);
-  exportJson(shown, filterEdges(edges, new Set(shown.map((node) => node.id))));
+  const shownEdges = filterEdges(edges, new Set(shown.map((node) => node.id))).map(({ words, linkCount, ...edge }) => edge);
+  exportJson(shown, shownEdges);
 };

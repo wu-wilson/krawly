@@ -1,5 +1,6 @@
 import { createCheckQueue } from './checkQueue';
 import { CRAWL_LIMITS, isHtml } from './limits';
+import { firstWords } from './linkWords';
 import { checkPage } from './pageCheck';
 import { parseLinks } from './parser';
 import { isSameHost, normalizeUrl } from './urlUtils';
@@ -83,7 +84,14 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
         callbacks.onNodeDiscovered(createNode(targetId, link.href, link.resourceType, depth + 1, sourceId));
         enqueue({ url: link.href, id: targetId, depth: depth + 1, resourceType: link.resourceType });
       }
-      callbacks.onEdgeDiscovered({ source: sourceId, target: targetId, sourceElement: link.element });
+      const [firstElement] = link.elements;
+      callbacks.onEdgeDiscovered({
+        source: sourceId,
+        target: targetId,
+        sourceElement: firstElement.localName,
+        words: firstWords(link.elements),
+        linkCount: link.elements.size,
+      });
     }
   };
 
