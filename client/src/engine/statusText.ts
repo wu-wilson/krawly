@@ -11,7 +11,7 @@ export interface StatusDescription {
   tone: StatusTone;
 }
 
-export interface InboundDescription {
+export interface FirstAndOthers {
   first: string;
   others: string | null;
 }
@@ -232,7 +232,7 @@ export const typeLabel = (type: ResourceType): string => TYPE_LABELS[type];
 
 export const clicksFromStart = (depth: number): string => (depth === 0 ? 'Start page' : `${plural(depth, 'click')} from start`);
 
-export const describeInbound = (node: CrawlNode, nodes: Map<string, CrawlNode>, scopeHost: string): InboundDescription | null => {
+export const describeInbound = (node: CrawlNode, nodes: Map<string, CrawlNode>, scopeHost: string): FirstAndOthers | null => {
   if (node.inbound.length === 0) return null;
   const [firstId] = node.inbound;
   const others = node.inbound.length - 1;

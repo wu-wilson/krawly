@@ -1,9 +1,9 @@
 import React from 'react';
 
 import { TONE_CLASS } from '../Detail/StatusCode';
+import { CountedLine } from '../UI/CountedLine';
 import { Icon } from '../UI/Icon';
 import { FOCUS_RING, HOVER_TRANSITION, rowBackground } from '../UI/styles';
-import { LinkedFrom } from './LinkedFrom';
 
 import { isSlow } from '../../engine/limits';
 import { responseMs } from '../../engine/statusText';
@@ -77,7 +77,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
                 className={`block w-full text-left outline-none after:absolute after:inset-0 ${ROW_SCROLL_BOX}`}
               >
                 <span className="block truncate font-medium">{path}</span>
-                {linkedFrom && <LinkedFrom text={linkedFrom} />}
+                {linkedFrom && <CountedLine text={linkedFrom} />}
               </button>
             </span>
             <span role="cell" className="flex items-baseline gap-2 whitespace-nowrap">
