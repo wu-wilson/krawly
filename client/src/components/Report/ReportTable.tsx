@@ -3,6 +3,7 @@ import React from 'react';
 import { TONE_CLASS } from '../Detail/StatusCode';
 import { Icon } from '../UI/Icon';
 import { FOCUS_RING, HOVER_TRANSITION, rowBackground } from '../UI/styles';
+import { LinkedFrom } from './LinkedFrom';
 
 import { isSlow } from '../../engine/limits';
 import { responseMs } from '../../engine/statusText';
@@ -26,13 +27,14 @@ const COLUMNS: Array<{ field: SortField; label: string; align: 'start' | 'end' }
   { field: 'links', label: 'Links found', align: 'end' },
 ];
 
-const GRID = 'grid grid-cols-[minmax(0,1fr)_220px_110px_100px_80px_100px] items-center gap-x-4 px-5';
+const GRID = 'grid grid-cols-[minmax(0,1fr)_220px_110px_100px_80px_100px] gap-x-4 px-5';
 const ROW_FOCUS = 'has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-accent';
+const ROW_SCROLL_BOX = '-my-2.5 scroll-mt-9 py-2.5 coarse:scroll-mt-11';
 
 export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, onOpen, selectedId }) => (
   <div role="table" aria-label="Pages found" className="mx-auto max-w-[1600px]">
     <div role="rowgroup" className="sticky top-0 z-10 bg-surface">
-      <div role="row" className={`${GRID} h-9 border-b border-line text-xs font-medium text-ink-3 coarse:h-11`}>
+      <div role="row" className={`${GRID} h-9 items-center border-b border-line text-xs font-medium text-ink-3 coarse:h-11`}>
         {COLUMNS.map((column) => {
           const active = sort.field === column.field;
           return (
@@ -56,7 +58,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
       </div>
     </div>
     <div role="rowgroup">
-      {rows.map(({ node, path, status, type }) => {
+      {rows.map(({ node, path, status, type, linkedFrom }) => {
         const selected = node.id === selectedId;
         const ms = responseMs(node);
         return (
@@ -64,7 +66,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
             key={node.id}
             role="row"
             aria-current={selected || undefined}
-            className={`${GRID} relative h-10 border-b border-line-soft text-[12.5px] tabular-nums text-ink
+            className={`${GRID} relative border-b border-line-soft pb-[calc(10px-1px)] pt-2.5 text-[12.5px] leading-5 tabular-nums text-ink
               ${rowBackground(selected)} ${HOVER_TRANSITION} ${ROW_FOCUS}`}
           >
             <span role="cell">
@@ -72,10 +74,10 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
                 type="button"
                 onClick={() => onOpen(node.id)}
                 title={node.url}
-                className="block w-full scroll-mt-9 truncate text-left font-medium leading-10 outline-none after:absolute after:inset-0
-                  coarse:scroll-mt-11"
+                className={`block w-full text-left outline-none after:absolute after:inset-0 ${ROW_SCROLL_BOX}`}
               >
-                {path}
+                <span className="block truncate font-medium">{path}</span>
+                {linkedFrom && <LinkedFrom text={linkedFrom} />}
               </button>
             </span>
             <span role="cell" className="flex items-baseline gap-2 whitespace-nowrap">

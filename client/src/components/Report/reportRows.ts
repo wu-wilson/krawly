@@ -1,6 +1,6 @@
-import { describeStatus, displayPath, responseMs, typeLabel } from '../../engine/statusText';
+import { describeInbound, describeStatus, displayPath, responseMs, typeLabel } from '../../engine/statusText';
 
-import type { StatusDescription } from '../../engine/statusText';
+import type { InboundDescription, StatusDescription } from '../../engine/statusText';
 import type { CrawlNode, NodeStatus } from '../../engine/types';
 
 export type SortField = 'page' | 'status' | 'type' | 'response' | 'depth' | 'links';
@@ -15,6 +15,7 @@ export interface ReportRow {
   path: string;
   status: StatusDescription;
   type: string;
+  linkedFrom: InboundDescription | null;
 }
 
 const STATUS_RANK: Record<NodeStatus, number> = { broken: 0, redirect: 1, skipped: 2, healthy: 3, pending: 4, queued: 5 };
@@ -30,12 +31,13 @@ const COMPARE: Record<SortField, (a: ReportRow, b: ReportRow) => number> = {
   links: (a, b) => a.node.outbound.length - b.node.outbound.length || byPath(a, b),
 };
 
-export const buildReportRows = (nodes: CrawlNode[], scopeHost: string, sort: SortState): ReportRow[] => {
-  const rows = nodes.map((node) => ({
+export const buildReportRows = (filtered: CrawlNode[], allNodes: Map<string, CrawlNode>, scopeHost: string, sort: SortState): ReportRow[] => {
+  const rows = filtered.map((node) => ({
     node,
     path: displayPath(node.url, scopeHost),
     status: describeStatus(node),
     type: typeLabel(node.resourceType),
+    linkedFrom: node.status === 'broken' ? describeInbound(node, allNodes, scopeHost) : null,
   }));
   const compare = COMPARE[sort.field];
   const untimed = (row: ReportRow) => Number(sort.field === 'response' && responseMs(row.node) === null);

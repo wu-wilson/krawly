@@ -2,6 +2,7 @@ import React from 'react';
 
 import { TONE_CLASS } from '../Detail/StatusCode';
 import { FOCUS_RING_INSET, HOVER_TRANSITION, rowBackground } from '../UI/styles';
+import { LinkedFrom } from './LinkedFrom';
 
 import { responseMs } from '../../engine/statusText';
 
@@ -15,7 +16,7 @@ interface ReportListProps {
 
 export const ReportList: React.FC<ReportListProps> = ({ rows, onOpen, selectedId }) => (
   <ul aria-label="Pages found">
-    {rows.map(({ node, path, status }) => {
+    {rows.map(({ node, path, status, linkedFrom }) => {
       const ms = responseMs(node);
       const selected = node.id === selectedId;
       return (
@@ -36,6 +37,7 @@ export const ReportList: React.FC<ReportListProps> = ({ rows, onOpen, selectedId
               <span className={`truncate ${status.code === null ? TONE_CLASS[status.tone] : ''}`}>{status.reason}</span>
               {ms !== null && <span className="flex-none">{ms} ms</span>}
             </span>
+            {linkedFrom && <LinkedFrom text={linkedFrom} />}
           </button>
         </li>
       );
