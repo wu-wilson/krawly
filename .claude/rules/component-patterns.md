@@ -51,7 +51,7 @@ Copy text to the clipboard with `useCopy`. It falls back to `execCommand`, becau
 
 ## Announcements
 
-Screen readers announce changes to a `role="status"` region but not the text it mounts with, so the top bar's crawl region starts empty and fills after `ANNOUNCE_DELAY_MS`. It speaks once per change of state rather than on every page count.
+Screen readers announce changes to a `role="status"` region but not the text it mounts with, so the top bar's crawl region starts empty and fills after `ANNOUNCE_DELAY_MS`. It speaks once per change of state rather than on every page count, for a recheck as well as a crawl.
 
 The landing page's address error remounts on each failed submit, so the same message is announced again.
 

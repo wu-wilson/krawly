@@ -11,6 +11,7 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 ## Modules
 
 - `crawler.ts` runs the crawl: depth, scope, the URL limit, and following links.
+- `rechecker.ts` checks a finished crawl's broken pages again.
 - `pageCheck.ts` checks one page through the proxy and turns the reply into the node's fields.
 - `checkQueue.ts` works through the checks: concurrency, and pause, resume, and stop.
 - `parser.ts` finds the links in a page's HTML with the browser's own DOMParser.
@@ -30,6 +31,19 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 Once the crawl reaches its URL limit, new links are left out, though they still count in their page's `outbound`. The first one left out fires `onLimitReached`, which brings up the limit notice.
 
 Pausing starts no new requests, but those in flight still finish. A crawl whose queue empties while it's paused completes.
+
+## Checking Broken Pages Again
+
+Once a crawl is over, whether it finished or was stopped, "Check broken again" rechecks every broken page, whatever the filters show. Each gets the same request the crawl sent, since `pageCheck.ts` picks `/fetch` or `/head` for both, and some servers answer the two differently. The caps, pause, and stop are the crawl's too, but there's no waiting for a depth to finish.
+
+A recheck never adds pages or edges. If a fixed page has links, they aren't followed, and its details say so.
+
+A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page that wasn't reached as it was. The recheck's own progress goes in the node's `recheck`:
+
+- `checking`: its request is in flight, so it reads "Checking" and gets the map's fetching ring. Stopping drops the request and clears this. Pages still waiting for a slot aren't marked.
+- `answered`: its new answer is in, recorded as a crawl would record it, even when it's another error or the proxy failed. A page that was answered and isn't `broken` any more counts as fixed (`isFixed` in `limits.ts`).
+
+A page that's checked again loses its old mark first. The JSON export leaves `recheck` out.
 
 ## Scope
 
@@ -93,6 +107,8 @@ These aren't user-configurable. The proxy enforces the timeout and the redirect 
 The engine reports discoveries and updates through `CrawlerCallbacks`. `hooks/useCrawl.ts` passes them to the Zustand store, and calls the crawler's `pause`, `resume`, and `stop` when the store's status changes. It also saves the crawl to the visitor's recent crawls on `onStartPageAnswered`, which fires when the start page gives any HTTP response, even a redirect that leads nowhere. Anything a crawler reports after its crawl is replaced or cleared is dropped, so it can't write into the next one.
 
 The store also records when the crawl ended, how long it was paused, and whether it finished or was stopped, for the status sentence ("Crawled 46 pages in 4.0 seconds", "Stopped at 23 pages").
+
+A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `complete`), so the same controls work for both. `recheckIds` holds the pages in the latest one. From then on the status sentence is about them ("2 of 3 broken pages now work"), counted from their nodes by `recheckProgress`.
 
 ## The Proxy
 
