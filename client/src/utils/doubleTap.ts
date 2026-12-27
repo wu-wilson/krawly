@@ -1,11 +1,16 @@
 const DOUBLE_TAP_MS = 350;
 const DOUBLE_TAP_PX = 24;
-const TAP_EVENTS = ['pointerup', 'mousedown', 'click'] as const;
 
-export const ignoreSecondTap = (first: MouseEvent): void => {
+export const TAP_END = 'pointerup';
+const FOCUS_MOVE = 'mousedown';
+const PRESS = 'click';
+const TAP_EVENTS = [TAP_END, FOCUS_MOVE, PRESS] as const;
+
+export const ignoreSecondTapOnSomethingNew = (first: MouseEvent): void => {
   const ignoreIfSecond = (e: MouseEvent) => {
     const nearby = Math.hypot(e.clientX - first.clientX, e.clientY - first.clientY) <= DOUBLE_TAP_PX;
-    if (!nearby || e.target === first.target) return;
+    const onSomethingNew = e.target !== first.target;
+    if (!nearby || !onSomethingNew) return;
     e.preventDefault();
     e.stopPropagation();
   };

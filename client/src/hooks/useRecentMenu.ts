@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
-import { ignoreSecondTap } from '../utils/doubleTap';
+import { ignoreSecondTapOnSomethingNew, TAP_END } from '../utils/doubleTap';
 import { forgetAllCrawls, forgetCrawl, readRecentCrawls } from '../utils/recentCrawls';
 
 import type { RecentCrawl } from '../utils/recentCrawls';
@@ -15,7 +15,7 @@ export interface RecentMenu {
   ref: React.RefObject<HTMLDivElement | null>;
   crawls: RecentCrawl[];
   active: RecentCell | null;
-  onFocusCell: (cell: RecentCell) => void;
+  onFocusMovedToCell: (cell: RecentCell) => void;
   onPress: (cell: RecentCell, e: React.MouseEvent) => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
 }
@@ -38,23 +38,23 @@ export const useRecentMenu = (
   onChoose: (url: string) => void,
 ): UseRecentMenuReturn => {
   const [crawls, setCrawls] = useState(readRecentCrawls);
-  const [opened, setOpened] = useState(false);
+  const [openRequested, setOpenRequested] = useState(false);
   const [active, setActive] = useState<RecentCell | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const id = useId();
-  const open = opened && crawls.length > 0;
+  const open = openRequested && crawls.length > 0;
 
-  const closeMenu = () => setOpened(false);
-  const focusField = () => fieldRef.current?.focus({ preventScroll: true });
+  const closeMenu = () => setOpenRequested(false);
+  const returnFocusToField = () => fieldRef.current?.focus({ preventScroll: true });
 
   useEffect(() => {
     if (!open) return;
-    const handlePointerUp = (e: PointerEvent) => {
-      if (e.target instanceof Node && !wrapRef.current?.contains(e.target)) setOpened(false);
+    const handleTapOutside = (e: PointerEvent) => {
+      if (e.target instanceof Node && !wrapRef.current?.contains(e.target)) setOpenRequested(false);
     };
-    document.addEventListener('pointerup', handlePointerUp);
-    return () => document.removeEventListener('pointerup', handlePointerUp);
+    document.addEventListener(TAP_END, handleTapOutside);
+    return () => document.removeEventListener(TAP_END, handleTapOutside);
   }, [open]);
 
   const openIfFieldEmpty = (startAt: RecentCell | null): boolean => {
@@ -62,13 +62,13 @@ export const useRecentMenu = (
     const saved = readRecentCrawls();
     setCrawls(saved);
     setActive(startAt);
-    setOpened(true);
+    setOpenRequested(true);
     return saved.length > 0;
   };
 
   const press = ({ row, column }: RecentCell) => {
     if (row === HEADER_ROW) {
-      focusField();
+      returnFocusToField();
       forgetAllCrawls();
       setCrawls([]);
       return;
@@ -79,23 +79,27 @@ export const useRecentMenu = (
       onChoose(crawl.url);
       return;
     }
-    focusField();
+    returnFocusToField();
     forgetCrawl(crawl);
-    setCrawls(crawls.filter((other) => other !== crawl));
-    setActive(active?.row === row ? { row: Math.min(row, crawls.length - 2), column } : null);
+    const remaining = crawls.filter((other) => other !== crawl);
+    const rowNowInItsPlace = Math.min(row, remaining.length - 1);
+    setCrawls(remaining);
+    setActive(active?.row === row ? { row: rowNowInItsPlace, column } : null);
   };
 
   const handlePress = (cell: RecentCell, e: React.MouseEvent) => {
-    if (e.detail > 0) ignoreSecondTap(e.nativeEvent);
+    const pressedWithPointer = e.detail > 0;
+    if (pressedWithPointer) ignoreSecondTapOnSomethingNew(e.nativeEvent);
     press(cell);
   };
 
   const handleFieldClick = (e: React.MouseEvent) => {
-    if (openIfFieldEmpty(null)) ignoreSecondTap(e.nativeEvent);
+    if (openIfFieldEmpty(null)) ignoreSecondTapOnSomethingNew(e.nativeEvent);
   };
 
   const handleFieldKeyUp = (e: React.KeyboardEvent) => {
-    const movedIntoField = e.key === 'Tab' && !e.ctrlKey;
+    const switchedBrowserTab = e.ctrlKey;
+    const movedIntoField = e.key === 'Tab' && !switchedBrowserTab;
     if (movedIntoField) openIfFieldEmpty(null);
   };
 
@@ -106,30 +110,36 @@ export const useRecentMenu = (
     }
     if (e.key === 'Escape') {
       e.preventDefault();
-      focusField();
+      returnFocusToField();
       closeMenu();
       return;
     }
     if (active && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
-      if (!e.repeat) press(active);
+      const keyHeldDown = e.repeat;
+      if (!keyHeldDown) press(active);
       return;
     }
     const target = cellInDirection(e.key, active, crawls.length);
-    if (target === undefined) return;
+    if (!target) return;
     e.preventDefault();
-    focusField();
+    returnFocusToField();
+    if (target === 'field') {
+      setActive(null);
+      fieldRef.current?.scrollIntoView({ block: 'nearest' });
+      return;
+    }
     setActive(target);
-    if (!target) fieldRef.current?.scrollIntoView({ block: 'nearest' });
   };
 
   const handleBlur = (e: React.FocusEvent) => {
     const movedTo = e.relatedTarget;
-    if (movedTo !== fieldRef.current && !menuRef.current?.contains(movedTo)) closeMenu();
+    const stillInFieldOrMenu = movedTo === fieldRef.current || menuRef.current?.contains(movedTo);
+    if (!stillInFieldOrMenu) closeMenu();
   };
 
   return {
-    menu: open ? { id, ref: menuRef, crawls, active, onFocusCell: setActive, onPress: handlePress, onKeyDown: handleKeyDown } : null,
+    menu: open ? { id, ref: menuRef, crawls, active, onFocusMovedToCell: setActive, onPress: handlePress, onKeyDown: handleKeyDown } : null,
     closeMenu,
     wrapProps: { ref: wrapRef, onBlur: handleBlur },
     fieldProps: {
@@ -147,7 +157,7 @@ export const useRecentMenu = (
   };
 };
 
-const cellInDirection = (key: string, from: RecentCell | null, rowCount: number): RecentCell | null | undefined => {
+const cellInDirection = (key: string, from: RecentCell | null, rowCount: number): RecentCell | 'field' | undefined => {
   if (!from) return key === 'ArrowDown' ? FIRST_CELL : undefined;
   const { row, column } = from;
   const topRow = column === 'action' ? HEADER_ROW : 0;
@@ -155,7 +165,7 @@ const cellInDirection = (key: string, from: RecentCell | null, rowCount: number)
     case 'ArrowDown':
       return { row: Math.min(row + 1, rowCount - 1), column };
     case 'ArrowUp':
-      return row > topRow ? { row: row - 1, column } : null;
+      return row > topRow ? { row: row - 1, column } : 'field';
     case 'ArrowRight':
       return { row, column: 'action' };
     case 'ArrowLeft':

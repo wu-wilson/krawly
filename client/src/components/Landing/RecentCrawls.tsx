@@ -92,7 +92,7 @@ const CellButton: React.FC<CellButtonProps> = ({ menu, cell, className, ...rest 
       type="button"
       tabIndex={-1}
       onClick={(e) => menu.onPress(cell, e)}
-      onFocus={() => menu.onFocusCell(cell)}
+      onFocus={() => menu.onFocusMovedToCell(cell)}
       className={`rounded-[5px] ${active && cell.column === 'action' ? ACTIVE_RING : 'outline-none'} ${HOVER_TRANSITION} ${className}`}
       {...rest}
     />
