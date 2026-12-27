@@ -14,6 +14,7 @@ export interface SortState {
 export interface ReportRow {
   node: CrawlNode;
   path: string;
+  sortKey: string;
   status: StatusDescription;
   couldntCheckAgain: boolean;
   type: string;
@@ -22,7 +23,9 @@ export interface ReportRow {
 
 const STATUS_RANK: Record<NodeStatus, number> = { broken: 0, redirect: 1, skipped: 2, healthy: 3, pending: 4, queued: 5 };
 
-const byPath = (a: ReportRow, b: ReportRow): number => a.path.localeCompare(b.path);
+const ESCAPE_OR_NUMBER = /%[\da-f]{2}|\p{Nd}+/giu;
+
+const byPath = (a: ReportRow, b: ReportRow): number => a.sortKey.localeCompare(b.sortKey) || a.path.localeCompare(b.path);
 
 const COMPARE: Record<SortField, (a: ReportRow, b: ReportRow) => number> = {
   page: byPath,
@@ -34,14 +37,18 @@ const COMPARE: Record<SortField, (a: ReportRow, b: ReportRow) => number> = {
 };
 
 export const buildReportRows = (filtered: CrawlNode[], allNodes: Map<string, CrawlNode>, scopeHost: string, sort: SortState): ReportRow[] => {
-  const rows = filtered.map((node) => ({
-    node,
-    path: displayPath(node.url, scopeHost),
-    status: describeStatus(node),
-    couldntCheckAgain: !!node.keptEarlierResult && !isBeingChecked(node),
-    type: typeLabel(node.resourceType),
-    linkedFrom: node.status === 'broken' ? describeInbound(node, allNodes, scopeHost) : null,
-  }));
+  const rows = filtered.map((node) => {
+    const path = displayPath(node.url, scopeHost);
+    return {
+      node,
+      path,
+      sortKey: path.replace(ESCAPE_OR_NUMBER, (match) => (match.startsWith('%') ? match : match.padStart(99, '0'))),
+      status: describeStatus(node),
+      couldntCheckAgain: !!node.keptEarlierResult && !isBeingChecked(node),
+      type: typeLabel(node.resourceType),
+      linkedFrom: node.status === 'broken' ? describeInbound(node, allNodes, scopeHost) : null,
+    };
+  });
   const compare = COMPARE[sort.field];
   const untimed = (row: ReportRow) => Number(sort.field === 'response' && responseMs(row.node) === null);
   return rows.sort((a, b) => untimed(a) - untimed(b) || (sort.dir === 'asc' ? compare(a, b) : compare(b, a)));
