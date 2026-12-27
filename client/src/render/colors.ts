@@ -1,4 +1,3 @@
-/** The map's colors as hex, since Canvas can't read CSS custom properties. Shared colors match the tokens in `index.css`. */
 export const MAP_COLORS = {
   canvas: '#FBFBFC',
   ink: '#0B0D12',

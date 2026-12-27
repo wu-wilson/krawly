@@ -17,76 +17,54 @@ import type { CrawlNode, NodeStatus } from '../engine/types';
 import type { Cubic, FrameEdge, FrameLabel, FrameNode, FramePulse, FrameRing, FrameRipple, GraphFrame, NodeGlyph } from '../render/frame';
 import type { MapLayout } from './layout';
 
-/** What changes how the map is drawn, beyond the crawl itself */
 export interface SceneFocus {
-  /** Page whose trail from the start page is highlighted */
   selectedId: string | null;
-  /** Page under the pointer, which gets a label */
   hoveredId: string | null;
-  /** Ids that pass the active filters, or null when nothing is filtered */
   matching: Set<string> | null;
-  /** Label text for a node, such as "/docs" or the start page's host */
   labelFor: (node: CrawlNode) => string;
-  /** Label size in map units */
   labelSize: number;
 }
 
-/** A value easing toward a target */
 interface Ease {
   from: number;
   to: number;
   start: number;
 }
 
-// How the selection, filters, and pointer show on a node, each eased: its opacity, hover label, accent trail,
-// selection ring, and section label.
 const FOCUS_CHANNELS = ['dim', 'hover', 'trail', 'ring', 'section'] as const;
 
 type FocusChannel = (typeof FOCUS_CHANNELS)[number];
 
 interface NodeMotion {
   node: CrawlNode;
-  /** False until the first layout pass places the node */
   placed: boolean;
   fromX: number;
   fromY: number;
   toX: number;
   toY: number;
-  /** Angle from the start page, for label placement */
   angle: number;
   depth: number;
   moveStart: number;
   appearAt: number;
   fetchStart: number | null;
   resolvedAt: number | null;
-  /** Eased focus values; null until the node's first frame, which takes its targets without easing */
   focus: Record<FocusChannel, Ease> | null;
 }
 
-/** A crawl map's animation state, fed from the store and turned into frames */
 interface MapScene {
-  /** Record new nodes and status changes; returns true when the tree's shape changed */
   sync: (nodes: Map<string, CrawlNode>, now: number) => boolean;
-  /** Recompute positions; placed nodes ease to their new places */
   relayout: (stretchX: number, now: number) => void;
-  /** Build the frame for a moment */
   frame: (now: number, focus: SceneFocus) => GraphFrame;
-  /** True while anything is still moving, growing, or being fetched */
   isAnimating: (now: number) => boolean;
-  /** Extent of the settled layout in map units */
   bounds: () => MapLayout['bounds'];
-  /** Where a node ends up once it finishes moving, which is where the view should aim */
   restingPositionOf: (id: string) => { x: number; y: number } | null;
-  /** Nearest node within `radius` map units of a point */
   hitTest: (x: number, y: number, radius: number, now: number) => string | null;
 }
 
 const MOVE_MS = 450;
 const PULSE_MS = 900;
-// New pages from one response appear in quick succession instead of all at once.
 const STAGGER_MS = 18;
 const MAX_STAGGER_MS = 420;
-// Labels on the first ring only show while there are few enough sections to read them.
 const MAX_SECTION_LABELS = 12;
 const DIM_FILTERED = 0.16;
 const DIM_UNSELECTED = 0.42;
@@ -103,21 +81,11 @@ const GLYPHS: Record<NodeStatus, NodeGlyph> = {
 
 const isUnresolved = (status: NodeStatus): boolean => status === 'queued' || status === 'pending';
 
-/**
- * Read an eased value at a moment.
- * @param ease - The value and its target
- * @param now - Current time in ms
- * @returns The value, between its start and target
- */
+const hasFetchPulse = (node: CrawlNode): boolean => node.status === 'pending' && node.parentId !== null;
+
 const easedValue = (ease: Ease, now: number): number =>
   ease.from + (ease.to - ease.from) * easeOutCubic(clamp01((now - ease.start) / MOTION.focus));
 
-/**
- * Start easing toward a new target, from wherever the value is now. Does nothing if that's already the target.
- * @param ease - The value to move
- * @param target - Where it should end up
- * @param now - Current time in ms
- */
 const easeToward = (ease: Ease, target: number, now: number): void => {
   if (ease.to === target) return;
   ease.from = easedValue(ease, now);
@@ -125,11 +93,6 @@ const easeToward = (ease: Ease, target: number, now: number): void => {
   ease.start = now;
 };
 
-/**
- * Hold a set of focus values at their targets, with nothing to ease.
- * @param targets - Value for each channel
- * @returns Settled eases
- */
 const settledFocus = (targets: Record<FocusChannel, number>): Record<FocusChannel, Ease> => {
   const still = (value: number): Ease => ({ from: value, to: value, start: -Infinity });
   return {
@@ -141,10 +104,6 @@ const settledFocus = (targets: Record<FocusChannel, number>): Record<FocusChanne
   };
 };
 
-/**
- * Create the animation state for one crawl map.
- * @returns Scene controls
- */
 export const createMapScene = (): MapScene => {
   const motions = new Map<string, NodeMotion>();
   let bounds = EMPTY_BOUNDS;
@@ -198,7 +157,6 @@ export const createMapScene = (): MapScene => {
       const m = motions.get(id);
       if (!m) continue;
       if (point.depth === 1) sectionCount += 1;
-      // A newly placed page starts where it settles, so its line grows straight to it.
       const from = m.placed ? current(m, now) : point;
       m.placed = true;
       m.fromX = from.x;
@@ -228,7 +186,6 @@ export const createMapScene = (): MapScene => {
     const labels: FrameLabel[] = [];
     const selectionRings: FrameRing[] = [];
     let startRing: FrameRing | null = null;
-    // Pages keep sliding under the labels while a crawl runs, so labels only give way to them once it ends.
     const crawling = Array.from(motions.values()).some((m) => isUnresolved(m.node.status));
 
     for (const m of motions.values()) {
@@ -237,7 +194,6 @@ export const createMapScene = (): MapScene => {
       const at = current(m, now);
       const parent = node.parentId ? motions.get(node.parentId) : undefined;
 
-      // Selection, filter, and hover changes ease in and out; a new page takes its values straight away.
       const targets: Record<FocusChannel, number> = {
         dim: dimOf(node.id),
         hover: node.id === focus.hoveredId ? 1 : 0,
@@ -251,20 +207,19 @@ export const createMapScene = (): MapScene => {
       const hover = easedValue(m.focus.hover, now);
 
       let curve: Cubic | null = null;
-      let stop = 1;
+      let childEdgeAt = 1;
       if (parent && now >= parent.appearAt) {
         const from = current(parent, now);
         curve = bowedLink(from.x, from.y, at.x, at.y);
-        stop = edgeStop(Math.hypot(at.x - from.x, at.y - from.y));
-        edges.push({ curve, stop, grow: edgeGrow(now - m.appearAt), alpha, trail: easedValue(m.focus.trail, now) });
+        childEdgeAt = edgeStop(Math.hypot(at.x - from.x, at.y - from.y));
+        edges.push({ curve, childEdgeAt, grow: edgeGrow(now - m.appearAt), alpha, trail: easedValue(m.focus.trail, now) });
       }
 
       const resolvedAge = m.resolvedAt === null ? null : now - m.resolvedAt;
       nodes.push({ x: at.x, y: at.y, r: nodeRadius(now - m.appearAt, resolvedAge), glyph: GLYPHS[node.status], alpha });
 
-      // While a page is being fetched, a pulse keeps travelling down its incoming line.
       if (node.status === 'pending' && curve && m.fetchStart !== null) {
-        const [x, y] = pointOnCubic(curve, easeInOutQuad(((now - m.fetchStart) % PULSE_MS) / PULSE_MS) * stop);
+        const [x, y] = pointOnCubic(curve, easeInOutQuad(((now - m.fetchStart) % PULSE_MS) / PULSE_MS) * childEdgeAt);
         pulses.push({ x, y, alpha });
       }
 
@@ -279,7 +234,7 @@ export const createMapScene = (): MapScene => {
         labels.push({
           ...startLabelPlacement(at.x, at.y, focus.labelSize),
           text: focus.labelFor(node),
-          emphasis: true,
+          isStartLabel: true,
           hovered: node.id === focus.hoveredId,
           alpha: labelAlpha * Math.max(alpha, hover),
           overPageAlpha: labelAlpha * Math.max(crawling ? alpha : 0, hover),
@@ -306,10 +261,8 @@ export const createMapScene = (): MapScene => {
 
   const isAnimating = (now: number): boolean => {
     for (const m of motions.values()) {
-      // A pending page's pulse travels down its link; the start page has none, so it holds still.
-      if (m.node.status === 'pending' && m.node.parentId !== null) return true;
+      if (hasFetchPulse(m.node)) return true;
       if (now - m.moveStart < MOVE_MS || now < m.appearAt + Math.max(MOTION.grow, MOTION.pop)) return true;
-      // A resolved page settles and fades in its label; only problem pages also ripple, which runs longer.
       if (m.resolvedAt !== null) {
         const ripples = m.node.status === 'broken' || m.node.status === 'redirect';
         if (now - m.resolvedAt < (ripples ? MOTION.ripple : Math.max(MOTION.settle, MOTION.labelFade))) return true;

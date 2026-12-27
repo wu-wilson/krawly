@@ -1,53 +1,32 @@
-/** The parts of a crawl node the layout needs */
 interface LayoutNode {
   id: string;
   parentId: string | null;
 }
 
-/** A page's place on the map, in map units with the start page at the origin */
 interface LayoutPoint {
   x: number;
   y: number;
-  /** Angle from the start page in radians, clockwise from east */
   angle: number;
   depth: number;
 }
 
-/** The whole map's positions and extent */
 export interface MapLayout {
   points: Map<string, LayoutPoint>;
   bounds: { minX: number; maxX: number; minY: number; maxY: number };
 }
 
-/** Ring radii for a small site: the start page, then one, two, and three clicks out */
 export const BASE_RINGS = [0, 125, 210, 282];
 
-/** The most a map stretches sideways to fill a landscape canvas */
 export const MAX_STRETCH = 1.75;
 
-// Rings never sit closer than this, so each depth reads as its own band.
 const MIN_RING_GAP = 60;
-// Neighbours on a ring keep at least this much space between their centres.
 const MIN_NODE_GAP = 12;
 
-/**
- * Pick how far to stretch the map sideways for a canvas, so it fills a landscape canvas but stays round on a phone.
- * @param width - Canvas width
- * @param height - Canvas height
- * @returns Stretch factor from 1 to MAX_STRETCH
- */
 export const stretchFor = (width: number, height: number): number =>
   height > 0 ? Math.max(1, Math.min(MAX_STRETCH, (width / height) * 0.93)) : 1;
 
-/**
- * Lay a crawl out as a radial tree, with each page on the ring for its depth.
- * @param nodes - Nodes in discovery order; the one without a parent is the start page
- * @param stretchX - Horizontal stretch (1 keeps the map round)
- * @returns Positions for every node, plus the map's bounds
- */
 export const layoutRadialTree = (nodes: Iterable<LayoutNode>, stretchX: number): MapLayout => {
   let rootId: string | null = null;
-  // Children keep discovery order, so pages don't reshuffle as a crawl streams in.
   const children = new Map<string, string[]>();
   for (const { id, parentId } of nodes) {
     if (parentId === null) {
@@ -63,32 +42,28 @@ export const layoutRadialTree = (nodes: Iterable<LayoutNode>, stretchX: number):
   const bounds = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
   if (rootId === null) return { points, bounds };
 
-  // Leaves under each node, so every page gets at least one equal slice of the circle.
-  const weight = new Map<string, number>();
-  const measure = (id: string): number => {
+  const leafCount = new Map<string, number>();
+  const countLeaves = (id: string): number => {
     const kids = children.get(id) ?? [];
-    const total = kids.length === 0 ? 1 : kids.reduce((sum, kid) => sum + measure(kid), 0);
-    weight.set(id, total);
+    const total = kids.length === 0 ? 1 : kids.reduce((sum, kid) => sum + countLeaves(kid), 0);
+    leafCount.set(id, total);
     return total;
   };
-  const unit = (Math.PI * 2) / measure(rootId);
+  const leafAngle = (Math.PI * 2) / countLeaves(rootId);
 
-  // Each child takes the middle of its share of the parent's span. The first branch is centred due east and
-  // the rest follow clockwise.
   const angles = new Map<string, { angle: number; depth: number }>();
   const assign = (id: string, start: number, depth: number): void => {
-    angles.set(id, { angle: start + ((weight.get(id) ?? 1) * unit) / 2, depth });
+    angles.set(id, { angle: start + ((leafCount.get(id) ?? 1) * leafAngle) / 2, depth });
     let cursor = start;
     for (const kid of children.get(id) ?? []) {
       assign(kid, cursor, depth + 1);
-      cursor += (weight.get(kid) ?? 1) * unit;
+      cursor += (leafCount.get(kid) ?? 1) * leafAngle;
     }
   };
   const firstBranch = children.get(rootId)?.[0];
-  assign(rootId, firstBranch ? -((weight.get(firstBranch) ?? 1) * unit) / 2 : 0, 0);
+  assign(rootId, firstBranch ? -((leafCount.get(firstBranch) ?? 1) * leafAngle) / 2 : 0, 0);
   angles.set(rootId, { angle: 0, depth: 0 });
 
-  // Grow any ring whose closest neighbours would touch.
   const byDepth = new Map<number, number[]>();
   for (const { angle, depth } of angles.values()) {
     if (depth === 0) continue;

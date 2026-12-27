@@ -1,19 +1,11 @@
 import { useEffect, useRef } from 'react';
 
-/** A canvas's box in CSS pixels and the pixel density its backing store was sized for */
 export interface CanvasSize {
   width: number;
   height: number;
-  /** Device pixels per CSS pixel */
   dpr: number;
 }
 
-/**
- * Keep a canvas's backing store matched to its container's size and the screen's pixel density.
- * @param containerRef - Element whose box the canvas fills
- * @param canvasRef - The canvas
- * @param repaint - Draws the canvas after each change, since a resize clears it, and once the web font loads
- */
 export const useCanvasSurface = (
   containerRef: React.RefObject<HTMLElement | null>,
   canvasRef: React.RefObject<HTMLCanvasElement | null>,
@@ -26,14 +18,13 @@ export const useCanvasSurface = (
   }, [repaint]);
 
   useEffect(() => {
-    const container = containerRef.current;
+    const wrapper = containerRef.current;
     const canvas = canvasRef.current;
-    if (!container || !canvas) return;
+    if (!wrapper || !canvas) return;
 
     let size: CanvasSize = { width: 0, height: 0, dpr: 0 };
     const measure = () => {
-      // The box can be fractional (a height in vw, say), so measure it exactly and round only the backing store.
-      const box = container.getBoundingClientRect();
+      const box = wrapper.getBoundingClientRect();
       const next = { width: box.width, height: box.height, dpr: window.devicePixelRatio };
       if (next.width !== size.width || next.height !== size.height || next.dpr !== size.dpr) {
         size = next;
@@ -43,7 +34,6 @@ export const useCanvasSurface = (
       repaintRef.current(size);
     };
 
-    // Moving the window to a screen with a different density doesn't resize anything, so watch for it directly.
     let density: MediaQueryList | null = null;
     const watchDensity = () => {
       density?.removeEventListener('change', handleDensity);
@@ -56,7 +46,7 @@ export const useCanvasSurface = (
     };
 
     const observer = new ResizeObserver(measure);
-    observer.observe(container);
+    observer.observe(wrapper);
     watchDensity();
 
     let cancelled = false;

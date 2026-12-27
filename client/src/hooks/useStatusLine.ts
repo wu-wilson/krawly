@@ -2,10 +2,6 @@ import { selectRoot, selectRootFailed, useCrawlStore } from '../store/crawlStore
 
 import { crawlSentence, describeStatus } from '../engine/statusText';
 
-/**
- * Build the plain status sentence for the top bar, such as "Crawled 46 pages in 4.0 seconds".
- * @returns Status sentence, the start page's code and reason when it failed, or empty before a crawl starts
- */
 export const useStatusLine = (): string => {
   const status = useCrawlStore((s) => s.status);
   const total = useCrawlStore((s) => s.stats.total);

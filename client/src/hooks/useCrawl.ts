@@ -7,16 +7,10 @@ import { createCrawler } from '../engine/crawler';
 const PROXY_URL = import.meta.env.VITE_PROXY_URL || 'http://localhost:3001';
 
 interface UseCrawlReturn {
-  /** Start a crawl, replacing any crawl in progress */
   startCrawl: (url: string) => void;
-  /** Stop any crawl and clear its results */
   clearCrawl: () => void;
 }
 
-/**
- * Run crawls against the store, one crawler each, which follow its status and report what they find to it.
- * @returns Crawl controls
- */
 export const useCrawl = (): UseCrawlReturn => {
   const teardownRef = useRef<(() => void) | null>(null);
 
@@ -30,8 +24,6 @@ export const useCrawl = (): UseCrawlReturn => {
     const store = useCrawlStore.getState();
     store.beginCrawl(url);
 
-    // Gates every store write from this crawler, so a torn-down crawler's leftover async work can't write into
-    // the next crawl.
     let alive = true;
     const crawler = createCrawler(PROXY_URL, {
       onNodeDiscovered: (node) => {

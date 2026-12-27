@@ -1,21 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 
-/** Outcome of the latest copy, shown briefly beside the control that triggered it */
 export type CopyState = 'idle' | 'copied' | 'failed';
 
 const RESULT_MS = 1600;
 
 interface UseCopyReturn {
-  /** Copy text, falling back to a hidden field where the Clipboard API is unavailable */
   copy: (text: string) => Promise<void>;
-  /** Outcome of the latest copy; returns to idle after a moment */
   state: CopyState;
 }
 
-/**
- * Copy text to the clipboard and briefly report whether it worked.
- * @returns Copy function and outcome
- */
 export const useCopy = (): UseCopyReturn => {
   const [state, setState] = useState<CopyState>('idle');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -30,9 +23,7 @@ export const useCopy = (): UseCopyReturn => {
       await navigator.clipboard.writeText(text);
       ok = true;
     } catch {
-      // Older browsers and insecure origins: copy through a temporary field instead, then hand focus back to the
-      // control that copied, since selecting the field took it.
-      const previous = document.activeElement;
+      const focusedBeforeCopy = document.activeElement;
       const field = document.createElement('textarea');
       field.value = text;
       field.setAttribute('readonly', '');
@@ -42,7 +33,7 @@ export const useCopy = (): UseCopyReturn => {
       field.select();
       ok = document.execCommand('copy');
       document.body.removeChild(field);
-      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+      if (focusedBeforeCopy instanceof HTMLElement) focusedBeforeCopy.focus({ preventScroll: true });
     }
     setState(ok ? 'copied' : 'failed');
     if (timerRef.current) clearTimeout(timerRef.current);

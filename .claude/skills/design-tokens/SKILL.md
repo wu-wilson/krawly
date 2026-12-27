@@ -14,7 +14,7 @@ Source of truth: the `@theme` block in `client/src/index.css`, where each color 
 
 - ground `#F6F7F9` (landing page)
 - surface `#FFFFFF` (app, windows, panels, fields)
-- canvas `#FBFBFC` (map backdrop), with a `#DDE1E7` dot grid at 22px
+- canvas `#FBFBFC` (map backdrop), with a `#DDE1E7` dot grid at 22px that doubles its spacing when zooming out would bring the dots under 14px apart
 
 ## Ink
 
@@ -36,11 +36,11 @@ Source of truth: the `@theme` block in `client/src/index.css`, where each color 
 
 ## Map
 
-- Every node settles at a 4-unit radius (`NODE_R`); queued and fetching nodes wait at 85% of it. healthy: solid `#2B3140`; broken: solid broken; redirect: white with a 1.6 redirect ring; queued and skipped: white with a 1.2 `#9AA2B1` ring; fetching: white with a 1.4 accent ring and an accent pulse travelling down its incoming link.
+- Every node settles at a 4-unit radius (`NODE_R`); queued and fetching nodes wait at 85% of it. healthy: solid `#2B3140`; broken: solid broken; redirect: white with a 1.6 redirect ring; queued and skipped: white with a 1.2 `#9AA2B1` ring; fetching: white with a 1.4 accent ring and an accent pulse travelling down its incoming link. Redirects and broken pages paint last, so a neighbour never covers a problem.
 - Links `#CDD1D7` at 1 unit, each with a slight, uniform bow (a quadratic whose control point sits 5% of the link's length off the straight line), ending under a solid `#A9AFB9` arrowhead (5 units long). The selected page has accent rings and its trail is accent at 1.5 units, with everything else at 42% opacity; pages outside the active filters drop to 16% (`DIM_UNSELECTED` and `DIM_FILTERED` in `graph/mapScene.ts`).
 - The start page carries a thin ink ring at 22% opacity, radius 9.
-- Labels: the start page, in 600 ink (its host, or its path when a crawl starts below the root), shortened with "…" where it would pass the visible map's right edge (short of the side panel when it's open), and left out while the view has pushed it past another edge; first-ring pages while that ring has 12 or fewer (the section labels, `MAX_SECTION_LABELS` in `graph/mapScene.ts`); any other page while hovered. A label that would overlap another is left out: a hovered label wins, then the start page's unless a filter has dimmed it, then the brightest. Once the crawl ends, labels give way to pages too: the start page's is shortened before the first one in its way, and a label that would still cover one is left out, unless a hover brings it up whole. Paths over 28 characters shorten with `mapLabel`, to "…/last-segment" when they have more than one segment. Instrument Sans 500 at 11.5px on screen (10.4px in the landing demo), ink-2 on a canvas-colored halo, placed on the side facing the start page.
-- Rings for a small site sit at 125, 210, and 282 units from the start page, stretched up to 1.75× sideways on landscape canvases. Crowded rings grow until neighbours are 12 units apart.
+- Labels: the start page, in 600 ink (its host, or its path when a crawl starts below the root), shortened with "…" where it would pass the visible map's right edge (short of the side panel when it's open), and left out while the view has pushed it past another edge; first-ring pages while that ring has 12 or fewer (the section labels, `MAX_SECTION_LABELS` in `graph/mapScene.ts`); any other page while hovered. A label that would overlap another is left out: a hovered label wins, then the start page's unless a filter has dimmed it, then the brightest. Pages keep sliding under the labels during a crawl, so labels give way to them only once it ends: the start page's is shortened before the first one in its way, and a label that would still cover one is left out, unless a hover brings it up whole. Paths over 28 characters shorten with `mapLabel`, to "…/last-segment" when they have more than one segment. Instrument Sans 500 at 11.5px on screen (10.4px in the landing demo), ink-2 on a canvas-colored halo, placed on the side facing the start page. The start page's own sits below and to the right of its ring, between its first two branches. The gap beside a label scales with it, so zooming in never runs a node into its label.
+- Rings for a small site sit at 125, 210, and 282 units from the start page, stretched up to 1.75× sideways on landscape canvases. Crowded rings grow until neighbours are 12 units apart, and rings stay at least 60 apart. The first branch is centred due east and the rest follow clockwise.
 
 ## Silk
 
@@ -73,6 +73,6 @@ Every shadow but focus and error is tinted with ink (`--alpha(var(--color-ink) /
 
 - House easing `ease-quart` = `cubic-bezier(0.25, 1, 0.5, 1)`. Hover and color transitions run 200ms; the detail panel and sheet slide over 300ms.
 - Map, shared with the landing demo (`MOTION` in `render/motion.ts`): links grow over 280ms, nodes pop in over 220ms and settle over 240ms, problem pages send out a 900ms ripple, and labels fade in over 300ms.
-- Live map only: dimming for the selection and filters, the selection ring and accent trail, and hover and section labels ease over 200ms (`MOTION.focus`); nodes ease to new positions over 450ms and the fetch pulse loops every 900ms (`graph/mapScene.ts`); the view eases over 450ms, or 250ms for the zoom buttons (`hooks/useCrawlMap.ts`).
+- Live map only: dimming for the selection and filters, the selection ring and accent trail, and hover and section labels ease over 200ms (`MOTION.focus`); pages found together appear 18ms apart, within 420ms in all; nodes ease to new positions over 450ms and the fetch pulse loops every 900ms (`graph/mapScene.ts`); the view eases over 450ms, or 250ms for the zoom buttons (`hooks/useCrawlMap.ts`).
 - Menus open with a 150ms `menu-in` (a 3px drop and fade).
 - Landing silk sways on a 9-second cycle at 30 frames a second; the landing demo loops every crawl plus 7 seconds, fading out over 700ms.
