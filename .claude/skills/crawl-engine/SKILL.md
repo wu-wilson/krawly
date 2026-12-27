@@ -63,6 +63,8 @@ Normalizing drops the fragment, a trailing slash, and a fixed set of tracking pa
 
 ## Reading Links
 
+Before reading a page, the parser takes out every `name`, and the `id` of fields, images, and objects. The browser lets those stand in for a form's or the document's own methods, so a field named `matches` would make `form.matches()` throw and a working page show as broken. The removing goes through `Document.prototype` and `Element.prototype`, which a page can't replace. Other ids are harmless and stay, because removing one that hundreds of forms share can freeze the tab.
+
 The parser skips anything where a check would report a false error:
 
 - `<link>` tags count only for rels that load a resource, such as stylesheets, icons, and preloads. Hints like `preconnect` and `dns-prefetch`, feeds, and endpoints like pingback don't.
