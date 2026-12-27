@@ -172,7 +172,8 @@ export const explainNode = (node: CrawlNode, scopeHost: string): string => {
   if (node.status === 'skipped') return 'The crawl was stopped before Krawly checked this page.';
 
   const explanation = node.httpStatus ? explainAnswer(node, scopeHost) : explainFailure(node);
-  return node.keptEarlierResult ? `${explanation} This is the earlier result, because it couldn’t be checked again.` : explanation;
+  if (!node.keptEarlierResult || describeFailure(node.error).proxyAtFault) return explanation;
+  return `${explanation} This is the earlier result, because it couldn’t be checked again.`;
 };
 
 const explainAnswer = (node: CrawlNode, scopeHost: string): string => {
