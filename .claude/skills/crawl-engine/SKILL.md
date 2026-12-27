@@ -45,7 +45,7 @@ A page stays `broken`, with its old result, until its new answer arrives. That k
 - `answered`: its new answer is in, recorded as a crawl would record it, even when it's another error. A page that was answered and isn't `broken` any more counts as fixed (`isFixed` in `limits.ts`).
 - `proxyFailed`: the proxy couldn't check it (see Node Statuses), so there's no new answer. It counts as neither checked nor fixed.
 
-A page the proxy couldn't check also gets `keptEarlierResult`, which lasts until a recheck marks the page `answered`. From it, the report says "Couldn't check again", and the details say the result is an earlier one. A later recheck that's stopped, or that never reaches the page, leaves it in place, and it's only hidden while the page reads "Checking".
+A page the proxy couldn't check also gets `keptEarlierResult`, which lasts until a recheck marks the page `answered`. From it, the report says "Couldn't check again", and the details say the result is an earlier one if the proxy has ever managed to check the page. A later recheck that's stopped, or that never reaches the page, leaves it in place, and it's only hidden while the page reads "Checking".
 
 The JSON export leaves both fields out.
 
