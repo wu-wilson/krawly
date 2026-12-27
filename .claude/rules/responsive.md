@@ -3,6 +3,7 @@ paths:
   - "client/src/**/*.tsx"
   - "client/src/**/*.css"
   - "client/src/components/Landing/layout.ts"
+  - "client/src/components/Report/reportRows.ts"
   - "client/src/graph/viewMath.ts"
   - "client/src/hooks/useCrawlMap.ts"
   - "client/src/hooks/useLandingHandoff.ts"
@@ -80,6 +81,8 @@ The details are a side panel from `lg` up, and on short landscape screens where 
 ### Report View
 
 From `lg` up it's a sortable table (Page, Status, Type, Response, Depth, Links found) with problems first by default, capped at 1600px and centred on ultrawide. Pages without a response time sort after the rest in either direction. Below `lg` it's a two-line list, with address and code on top, reason and time beneath. Rows open the page on the map.
+
+Numbers in addresses sort by value, so `/page-2` comes before `/page-10`. `components/Report/reportRows.ts` pads them with zeros to compare them, because the browser's own numeric comparison puts `/page-100` before `/page-12` in Firefox 150, and reads the `20` in `%20` as a number.
 
 A broken page's row is one line taller, naming the first page found that links to it and counting the rest ("Linked from /pricing and 2 more"). A long address there is cut short before the count is. In the table the line sits under the page's name, and the other columns stay level with the name.
 
