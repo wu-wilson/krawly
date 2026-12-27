@@ -1,6 +1,6 @@
 ## ⚡ Overview
 
-[**Krawly**](https://krawly.dev) crawls any website and draws what it finds as a live map, one ring per click from your start page. Every page and file becomes a node whose color and shape show its status, so broken links and redirects surface immediately, and a report view lists every page with its status code, response time, and depth.
+[**Krawly**](https://krawly.dev) crawls any website and draws it as a live map, with one ring per click from your start page. Broken links and redirects stand out right away, and a report lists every page with its status, response time and depth.
 
 ## 🔭 Architecture
 
@@ -56,34 +56,34 @@ cd krawly
 ./launch.sh
 ```
 
-The script installs dependencies on first run, then starts the proxy server on port `3001` and the client on `http://localhost:5173`.
+The script installs dependencies the first time you run it, then starts the proxy server on port `3001` and the client on `http://localhost:5173`.
 
 > Requires Node.js 26.
 
 ## ☁️ Deployment
 
-Deployed on [Railway](https://railway.app). The client ships as a static build. The proxy server runs as a separate service. Both are defined in `.railway/railway.ts`. DNS via [Cloudflare](https://www.cloudflare.com).
+Krawly runs on [Railway](https://railway.app) as two services, a static build of the client and the proxy server, both defined in `.railway/railway.ts`. [Cloudflare](https://www.cloudflare.com) handles the DNS.
 
 ## ⚙️ Configuration
 
-All variables ship with working defaults — `./launch.sh` runs on a fresh clone with no env files. Override only to change a default.
+Every variable has a working default, so `./launch.sh` runs on a fresh clone with no env files. You only need to set one to change its default.
 
-- **Local dev** — create `client/.env` or `server/.env` (both gitignored).
-- **Production (Railway)** — variables are set in each service's **Variables** tab.
+- **Local dev:** create `client/.env` or `server/.env` (both gitignored).
+- **Production (Railway):** set variables in each service's **Variables** tab.
 
 #### Client (`client/`)
 
-| Variable         | Default                 | Description                                                                                                                                            |
-| ---------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `VITE_PROXY_URL` | `http://localhost:3001` | URL of the proxy server. Baked in at **build time** by Vite — changing it requires a rebuild. In production, must point at the deployed proxy service. |
+| Variable         | Default                 | Description                                                                                                                                   |
+| ---------------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_PROXY_URL` | `http://localhost:3001` | URL of the proxy server. Vite bakes it in at build time, so changing it means rebuilding. In production, it must point at the deployed proxy. |
 
 #### Server (`server/`)
 
-| Variable                | Default   | Description                                                                                                                                                            |
-| ----------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                  | `3001`    | Port the proxy listens on. Railway auto-injects this, so it's rarely set manually in production. If you change it locally, set the client's `VITE_PROXY_URL` to match. |
-| `REQUEST_TIMEOUT_MS`    | `10000`   | Timeout for one proxied request, across every redirect hop, in milliseconds. The client mirrors this in `engine/limits.ts`; keep the two in sync.                      |
-| `MAX_BODY_SIZE_BYTES`   | `2097152` | Max response body size accepted from a target site, in bytes (2 MB). Larger responses are truncated.                                                                   |
-| `RATE_LIMIT_PER_MINUTE` | `1000`    | Max requests per IP per minute, counting an IPv6 client by its /56. Excess requests receive a `429`.                                                                   |
-| `MAX_IN_FLIGHT_PER_IP`  | `24`      | Max proxy requests one IP can have open at once, counting an IPv6 client by its /56. Requests past it receive a `429`.                                                 |
-| `ALLOWED_ORIGINS`       | `*`       | Comma-separated list of allowed CORS origins. Set to `https://krawly.dev` in production (`www.krawly.dev` forwards to the apex).                                       |
+| Variable                | Default   | Description                                                                                                                                                        |
+| ----------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                  | `3001`    | Port the proxy listens on. Railway sets this itself, so you rarely need to in production. If you change it locally, update the client's `VITE_PROXY_URL` to match. |
+| `REQUEST_TIMEOUT_MS`    | `10000`   | Time limit for one proxied request in milliseconds, including every redirect. The client has the same value in `engine/limits.ts`, so keep the two in sync.        |
+| `MAX_BODY_SIZE_BYTES`   | `2097152` | Largest response body accepted from a target site, in bytes (2 MB). Anything longer is cut off.                                                                    |
+| `RATE_LIMIT_PER_MINUTE` | `1000`    | Requests allowed per IP per minute, counting an IPv6 client by its /56. Any more get a `429`.                                                                      |
+| `MAX_IN_FLIGHT_PER_IP`  | `24`      | Proxy requests one IP can have open at once, counting an IPv6 client by its /56. Any more get a `429`.                                                             |
+| `ALLOWED_ORIGINS`       | `*`       | Comma-separated list of allowed CORS origins. Set to `https://krawly.dev` in production (`www.krawly.dev` forwards to it).                                         |
