@@ -4,23 +4,15 @@ import { clampZoom, screenToMap, zoomAround } from '../graph/viewMath';
 
 import type { ViewTransform } from '../render/frame';
 
-/** How the map responds to gestures */
 interface MapGestureCallbacks {
-  /** Current view */
   getView: () => ViewTransform;
-  /** The visitor moved the view directly */
   moveView: (view: ViewTransform) => void;
-  /** A press started, so any coasting should stop; returns whether it caught the map still moving */
-  onPress: () => boolean;
-  /** A drag was released while moving, at this velocity in px per ms */
+  catchCoasting: () => boolean;
   onFling: (vx: number, vy: number) => void;
-  /** A tap or click at a screen point, with the kind of pointer that made it */
   onTap: (clientX: number, clientY: number, pointerType: string) => void;
-  /** The mouse is over a screen point, or has left the map or started dragging it (null) */
   onHover: (point: { clientX: number; clientY: number } | null) => void;
 }
 
-/** Pointer handlers to spread onto the canvas */
 interface MapGestureHandlers {
   onPointerDown: (e: React.PointerEvent<HTMLCanvasElement>) => void;
   onPointerMove: (e: React.PointerEvent<HTMLCanvasElement>) => void;
@@ -31,13 +23,10 @@ interface MapGestureHandlers {
 
 interface Gesture {
   pointers: Map<number, { x: number; y: number }>;
-  /** Where the press started, for telling a tap from a drag */
   start: { x: number; y: number };
-  /** Pointer position when the view last moved */
   anchor: { x: number; y: number };
   dragging: boolean;
   pinched: boolean;
-  /** Map point under the pinch's starting midpoint, kept under the fingers as they move */
   pinchFocus: { x: number; y: number };
   pinchDist: number;
   pinchK: number;
@@ -45,25 +34,14 @@ interface Gesture {
   lastMove: number;
 }
 
-// Movement under this many pixels is still a tap.
-const TAP_SLOP = 6;
-// A release this long after the last movement doesn't fling.
+const TAP_SLOP_PX = 6;
 const FLING_WINDOW_MS = 50;
 const WHEEL_SENSITIVITY = 0.0015;
 const WHEEL_LINE_PX = 16;
-// Trackpad pinches arrive as wheel events with ctrlKey set and much smaller deltas than a wheel's.
 const PINCH_WHEEL_BOOST = 10;
-// No single wheel event zooms by more than this natural-log step (about 28%), so Ctrl with a mouse wheel stays usable.
-const MAX_WHEEL_STEP = 0.25;
-// Safari's pinch gesture events are ignored while the same pinch is also arriving as Ctrl-wheel events.
+const MAX_WHEEL_LOG_STEP = 0.25;
 const PINCH_WHEEL_OVERLAP_MS = 100;
 
-/**
- * Turn pointer and wheel input on a canvas into map gestures: pan, pinch, wheel zoom, hover, and tap.
- * @param canvasRef - The map canvas
- * @param callbacks - How the map responds
- * @returns Pointer handlers for the canvas
- */
 export const useMapGestures = (
   canvasRef: React.RefObject<HTMLCanvasElement | null>,
   callbacks: MapGestureCallbacks,
@@ -86,8 +64,6 @@ export const useMapGestures = (
     callbacksRef.current = callbacks;
   });
 
-  // Wheel and pinch zoom are attached by hand: React's handlers are passive, so they can't stop the page from
-  // scrolling or zooming.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -97,24 +73,24 @@ export const useMapGestures = (
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault();
       if (e.ctrlKey) pinchWheelAt = e.timeStamp;
-      // A mostly sideways swipe has nothing to zoom, and moving the view would still switch off fitting.
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+      const mostlySideways = Math.abs(e.deltaY) <= Math.abs(e.deltaX);
+      if (mostlySideways) return;
       const rect = canvas.getBoundingClientRect();
       const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE_PX : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? rect.height : 1;
       const step = -e.deltaY * unit * WHEEL_SENSITIVITY * (e.ctrlKey ? PINCH_WHEEL_BOOST : 1);
-      const factor = Math.exp(Math.max(-MAX_WHEEL_STEP, Math.min(MAX_WHEEL_STEP, step)));
+      const factor = Math.exp(Math.max(-MAX_WHEEL_LOG_STEP, Math.min(MAX_WHEEL_LOG_STEP, step)));
       const { getView, moveView } = callbacksRef.current;
       moveView(zoomAround(getView(), factor, e.clientX - rect.left, e.clientY - rect.top));
     };
 
-    // Safari sends pinches as its own gesture events too, which would otherwise zoom the whole page. Touch pinches
-    // are already zooming through pointer events, so only trackpad pinches, which have no pointers, zoom here.
-    const handleGesture = (e: Event) => {
+    const handleSafariPinch = (e: Event) => {
       e.preventDefault();
       const scale = 'scale' in e && typeof e.scale === 'number' ? e.scale : 1;
       const previous = gestureScale;
       gestureScale = scale;
-      if (e.type === 'gesturestart' || gestureRef.current.pointers.size > 0 || e.timeStamp - pinchWheelAt < PINCH_WHEEL_OVERLAP_MS) return;
+      const handledByPointers = gestureRef.current.pointers.size > 0;
+      const handledByCtrlWheel = e.timeStamp - pinchWheelAt < PINCH_WHEEL_OVERLAP_MS;
+      if (e.type === 'gesturestart' || handledByPointers || handledByCtrlWheel) return;
       const rect = canvas.getBoundingClientRect();
       const x = 'clientX' in e && typeof e.clientX === 'number' ? e.clientX - rect.left : rect.width / 2;
       const y = 'clientY' in e && typeof e.clientY === 'number' ? e.clientY - rect.top : rect.height / 2;
@@ -123,38 +99,38 @@ export const useMapGestures = (
     };
 
     canvas.addEventListener('wheel', handleWheel, { passive: false });
-    canvas.addEventListener('gesturestart', handleGesture, { passive: false });
-    canvas.addEventListener('gesturechange', handleGesture, { passive: false });
+    canvas.addEventListener('gesturestart', handleSafariPinch, { passive: false });
+    canvas.addEventListener('gesturechange', handleSafariPinch, { passive: false });
     return () => {
       canvas.removeEventListener('wheel', handleWheel);
-      canvas.removeEventListener('gesturestart', handleGesture);
-      canvas.removeEventListener('gesturechange', handleGesture);
+      canvas.removeEventListener('gesturestart', handleSafariPinch);
+      canvas.removeEventListener('gesturechange', handleSafariPinch);
     };
   }, [canvasRef]);
 
-  // From here the map moves under the pointer, so nothing reads as hovered until the mouse moves on its own.
   const startDrag = () => {
     gestureRef.current.dragging = true;
     callbacksRef.current.onHover(null);
   };
 
+  const stopViewAnimation = () => {
+    const { getView, moveView } = callbacksRef.current;
+    moveView(getView());
+  };
+
   const startPinch = (canvas: HTMLCanvasElement) => {
+    stopViewAnimation();
     const gesture = gestureRef.current;
     const [a, b] = Array.from(gesture.pointers.values());
     const rect = canvas.getBoundingClientRect();
-    const { getView, moveView } = callbacksRef.current;
-    const view = getView();
-    // Take over from any running animation, which would otherwise keep moving the view under the fingers.
-    moveView(view);
+    const view = callbacksRef.current.getView();
     gesture.pinched = true;
     gesture.pinchDist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
     gesture.pinchK = view.k;
     gesture.pinchFocus = screenToMap(view, (a.x + b.x) / 2 - rect.left, (a.y + b.y) / 2 - rect.top);
   };
 
-  // When a finger lifts or is cancelled, pick up from the fingers still down: a new pinch for two or more, a pan
-  // for one, so the view doesn't jump.
-  const reseed = (canvas: HTMLCanvasElement) => {
+  const continueWithRemainingPointers = (canvas: HTMLCanvasElement) => {
     const gesture = gestureRef.current;
     if (gesture.pointers.size >= 2) {
       startPinch(canvas);
@@ -167,20 +143,18 @@ export const useMapGestures = (
 
   return {
     onPointerDown: (e) => {
-      // Only the primary mouse button pans and selects.
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       const gesture = gestureRef.current;
       e.currentTarget.setPointerCapture(e.pointerId);
       gesture.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       gesture.velocity = { x: 0, y: 0 };
       gesture.lastMove = e.timeStamp;
-      const caught = callbacksRef.current.onPress();
+      const caught = callbacksRef.current.catchCoasting();
       if (gesture.pointers.size === 1) {
         gesture.start = { x: e.clientX, y: e.clientY };
         gesture.anchor = gesture.start;
         gesture.dragging = false;
         gesture.pinched = false;
-        // Catching a coasting map takes hold of it, rather than tapping whatever is under the finger.
         if (caught) startDrag();
       } else if (gesture.pointers.size === 2) {
         startPinch(e.currentTarget);
@@ -197,7 +171,6 @@ export const useMapGestures = (
       const { moveView, getView } = callbacksRef.current;
 
       if (gesture.pointers.size >= 2) {
-        // Keep the map point that started under the fingers' midpoint there, so two fingers pan as they pinch.
         const [a, b] = Array.from(gesture.pointers.values());
         const rect = e.currentTarget.getBoundingClientRect();
         const k = clampZoom((gesture.pinchK * Math.hypot(a.x - b.x, a.y - b.y)) / gesture.pinchDist);
@@ -210,7 +183,7 @@ export const useMapGestures = (
       }
 
       if (!gesture.dragging) {
-        if (Math.hypot(e.clientX - gesture.start.x, e.clientY - gesture.start.y) < TAP_SLOP) return;
+        if (Math.hypot(e.clientX - gesture.start.x, e.clientY - gesture.start.y) < TAP_SLOP_PX) return;
         startDrag();
       }
       const dx = e.clientX - gesture.anchor.x;
@@ -227,7 +200,7 @@ export const useMapGestures = (
       const gesture = gestureRef.current;
       if (!gesture.pointers.delete(e.pointerId)) return;
       if (gesture.pointers.size > 0) {
-        reseed(e.currentTarget);
+        continueWithRemainingPointers(e.currentTarget);
         return;
       }
       if (!gesture.dragging && !gesture.pinched) {
@@ -243,7 +216,7 @@ export const useMapGestures = (
       const gesture = gestureRef.current;
       gesture.pointers.delete(e.pointerId);
       gesture.velocity = { x: 0, y: 0 };
-      reseed(e.currentTarget);
+      continueWithRemainingPointers(e.currentTarget);
     },
 
     onPointerLeave: () => callbacksRef.current.onHover(null),

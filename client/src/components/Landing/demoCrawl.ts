@@ -26,7 +26,7 @@ interface DemoNode {
 
 interface DemoEdge {
   curve: Cubic;
-  stop: number;
+  childEdgeAt: number;
   child: DemoNode;
 }
 
@@ -143,7 +143,7 @@ export const buildDemoCrawl = (compact: boolean): DemoCrawl => {
     return node;
   };
   const link = (a: DemoNode, b: DemoNode): void => {
-    const edge: DemoEdge = { curve: bowedLink(a.x, a.y, b.x, b.y), stop: edgeStop(Math.hypot(b.x - a.x, b.y - a.y)), child: b };
+    const edge: DemoEdge = { curve: bowedLink(a.x, a.y, b.x, b.y), childEdgeAt: edgeStop(Math.hypot(b.x - a.x, b.y - a.y)), child: b };
     edges.push(edge);
     b.inEdge = edge;
     a.children.push(b);
@@ -200,7 +200,7 @@ export const buildDemoCrawl = (compact: boolean): DemoCrawl => {
 export const snapshotAt = (crawl: DemoCrawl, t: number, labelSize: number): DemoSnapshot => {
   const edges: FrameEdge[] = [];
   for (const edge of crawl.edges) {
-    if (t >= edge.child.appearAtMs) edges.push({ curve: edge.curve, stop: edge.stop, grow: edgeGrow(t - edge.child.appearAtMs) });
+    if (t >= edge.child.appearAtMs) edges.push({ curve: edge.curve, childEdgeAt: edge.childEdgeAt, grow: edgeGrow(t - edge.child.appearAtMs) });
   }
 
   const nodes: FrameNode[] = [];
@@ -217,7 +217,7 @@ export const snapshotAt = (crawl: DemoCrawl, t: number, labelSize: number): Demo
       nodes.push({ x: node.x, y: node.y, r: nodeRadius(t - node.appearAtMs, null), glyph: fetching ? 'fetching' : 'queued' });
       if (fetching && node.inEdge) {
         const progress = easeInOutQuad(clamp01((t - node.fetchAtMs) / (node.resolveAtMs - node.fetchAtMs)));
-        const [x, y] = pointOnCubic(node.inEdge.curve, progress * node.inEdge.stop);
+        const [x, y] = pointOnCubic(node.inEdge.curve, progress * node.inEdge.childEdgeAt);
         pulses.push({ x, y });
       }
       continue;
@@ -236,7 +236,7 @@ export const snapshotAt = (crawl: DemoCrawl, t: number, labelSize: number): Demo
   const labels: FrameLabel[] = crawl.labels.map(({ text, node, angle }) => ({
     ...(angle === null ? startLabelPlacement(node.x, node.y, labelSize) : labelPlacement(node.x, node.y, angle, labelSize)),
     text,
-    emphasis: angle === null,
+    isStartLabel: angle === null,
     alpha: labelFade(t - node.resolveAtMs),
   }));
 
