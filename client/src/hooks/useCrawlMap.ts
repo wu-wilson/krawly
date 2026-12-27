@@ -12,6 +12,7 @@ import { MAX_SHEET_SHARE, centerOn, fitView, isInView, screenToMap, zoomAround }
 import { createViewMotion } from '../graph/viewMotion';
 import { drawFrame } from '../render/drawFrame';
 import { MAX_STEP_MS, NODE_R, prefersReducedMotion } from '../render/motion';
+import { ignoreSecondTapOnSomethingNew, isSecondTap } from '../utils/doubleTap';
 
 import type { CrawlNode } from '../engine/types';
 import type { SceneFocus } from '../graph/mapScene';
@@ -65,6 +66,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
   const afterInsetsRafRef = useRef(0);
   const [hovering, setHovering] = useState(false);
   const mouseRef = useRef<{ clientX: number; clientY: number } | null>(null);
+  const lastSelectingTapRef = useRef<PointerEvent | null>(null);
 
   const area = useCallback((): ViewArea => {
     const { width, height } = sizeRef.current;
@@ -256,10 +258,16 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
       motion.fling(vx, vy);
       requestDraw();
     },
-    onTap: (clientX, clientY, pointerType) => {
+    onTap: (tap) => {
       if (!activeRef.current) return;
-      const hit = hitAt(clientX, clientY, pointerType === 'mouse' ? HIT_PX : TOUCH_HIT_PX);
-      useCrawlStore.getState().selectNode(hit);
+      const lastSelectingTap = lastSelectingTapRef.current;
+      if (lastSelectingTap && isSecondTap(lastSelectingTap, tap)) return;
+      const hit = hitAt(tap.clientX, tap.clientY, tap.pointerType === 'mouse' ? HIT_PX : TOUCH_HIT_PX);
+      const { selectedNodeId, selectNode } = useCrawlStore.getState();
+      if (hit === selectedNodeId) return;
+      lastSelectingTapRef.current = tap;
+      ignoreSecondTapOnSomethingNew(tap);
+      selectNode(hit);
     },
     onHover: (point) => {
       mouseRef.current = point;

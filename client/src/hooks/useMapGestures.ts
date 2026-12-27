@@ -9,7 +9,7 @@ interface MapGestureCallbacks {
   moveView: (view: ViewTransform) => void;
   catchCoasting: () => boolean;
   onFling: (vx: number, vy: number) => void;
-  onTap: (clientX: number, clientY: number, pointerType: string) => void;
+  onTap: (tap: PointerEvent) => void;
   onHover: (point: { clientX: number; clientY: number } | null) => void;
 }
 
@@ -204,7 +204,7 @@ export const useMapGestures = (
         return;
       }
       if (!gesture.dragging && !gesture.pinched) {
-        callbacksRef.current.onTap(e.clientX, e.clientY, e.pointerType);
+        callbacksRef.current.onTap(e.nativeEvent);
         return;
       }
       if (gesture.dragging && !gesture.pinched && e.timeStamp - gesture.lastMove < FLING_WINDOW_MS) {

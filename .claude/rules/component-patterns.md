@@ -89,6 +89,7 @@ Dragging pans with momentum, two fingers pinch and pan, the wheel zooms around t
 
 - Only the primary mouse button pans, and movement under 6px still counts as a tap. A press that catches a coasting map holds it rather than selecting.
 - A finger selects a page within 18px, a mouse within 8px.
+- When a tap opens, switches, or closes the details, another tap in the same place within 500ms does nothing (`utils/doubleTap.ts`). The first one moves the map and can put the details or the zoom buttons under the pointer, so the second would land on something else. That second press can still start a drag.
 - One wheel event zooms by about 28% at most, to keep Ctrl with a mouse wheel usable. Mostly sideways swipes are ignored, so they don't turn off fitting.
 - Trackpad pinches zoom like a wheel. Safari also sends its own pinch events, which are ignored when the same pinch arrives as pointer or Ctrl-wheel events, so it doesn't zoom twice.
 
