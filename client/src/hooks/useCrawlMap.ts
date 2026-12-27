@@ -12,6 +12,7 @@ import { MAX_SHEET_SHARE, centerOn, fitView, isInView, screenToMap, zoomAround }
 import { createViewMotion } from '../graph/viewMotion';
 import { drawFrame } from '../render/drawFrame';
 import { MAX_STEP_MS, NODE_R, prefersReducedMotion } from '../render/motion';
+import { ignoreSecondTapOnSomethingNew, isSecondTap } from '../utils/doubleTap';
 
 import type { CrawlNode } from '../engine/types';
 import type { SceneFocus } from '../graph/mapScene';
@@ -43,6 +44,8 @@ const ZOOM_STEP = 1.3;
 const LABEL_PX = 11.5;
 const HIT_PX = 8;
 const TOUCH_HIT_PX = 18;
+const DOUBLE_CLICK = { ms: 500, px: 6 };
+const DOUBLE_TAP = { ms: 500, px: 24 };
 
 export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseCrawlMapOptions): UseCrawlMapReturn => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -65,6 +68,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
   const afterInsetsRafRef = useRef(0);
   const [hovering, setHovering] = useState(false);
   const mouseRef = useRef<{ clientX: number; clientY: number } | null>(null);
+  const lastSelectionRef = useRef<{ tap: PointerEvent; view: ViewTransform } | null>(null);
 
   const area = useCallback((): ViewArea => {
     const { width, height } = sizeRef.current;
@@ -91,23 +95,22 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
   );
 
   const hitAt = useCallback(
-    (clientX: number, clientY: number, slopPx: number): string | null => {
+    (view: ViewTransform, clientX: number, clientY: number, slopPx: number): string | null => {
       const rect = canvasRef.current?.getBoundingClientRect();
-      const view = motion.current();
       const at = screenToMap(view, clientX - (rect?.left ?? 0), clientY - (rect?.top ?? 0));
       return scene.hitTest(at.x, at.y, NODE_R + slopPx / view.k, performance.now());
     },
-    [scene, motion],
+    [scene],
   );
 
   const syncHover = useCallback((): boolean => {
     const point = mouseRef.current;
-    const id = point ? hitAt(point.clientX, point.clientY, HIT_PX) : null;
+    const id = point ? hitAt(motion.current(), point.clientX, point.clientY, HIT_PX) : null;
     if (focusRef.current.hoveredId === id) return false;
     focusRef.current.hoveredId = id;
     setHovering(id !== null);
     return true;
-  }, [hitAt]);
+  }, [motion, hitAt]);
 
   const requestDraw = useCallback(() => {
     if (rafRef.current || !activeRef.current) return;
@@ -256,10 +259,23 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
       motion.fling(vx, vy);
       requestDraw();
     },
-    onTap: (clientX, clientY, pointerType) => {
+    onTap: (tap) => {
       if (!activeRef.current) return;
-      const hit = hitAt(clientX, clientY, pointerType === 'mouse' ? HIT_PX : TOUCH_HIT_PX);
-      useCrawlStore.getState().selectNode(hit);
+      const mouse = tap.pointerType === 'mouse';
+      const doubleTap = mouse ? DOUBLE_CLICK : DOUBLE_TAP;
+      const hitIn = (view: ViewTransform) => hitAt(view, tap.clientX, tap.clientY, mouse ? HIT_PX : TOUCH_HIT_PX);
+      const view = motion.current();
+      const hit = hitIn(view);
+      const last = lastSelectionRef.current;
+      if (last && isSecondTap(last.tap, tap, doubleTap)) {
+        const pageStayedPut = hit !== null && hit === hitIn(last.view);
+        if (!pageStayedPut) return;
+      }
+      const { selectedNodeId, selectNode } = useCrawlStore.getState();
+      if (hit === selectedNodeId) return;
+      lastSelectionRef.current = { tap, view };
+      ignoreSecondTapOnSomethingNew(tap, doubleTap);
+      selectNode(hit);
     },
     onHover: (point) => {
       mouseRef.current = point;
