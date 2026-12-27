@@ -6,7 +6,7 @@ user-invocable: true
 
 # Crawl Engine
 
-The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in the browser. It fetches everything through the server proxy, since CORS would block it from reading other sites directly.
+The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in the browser. It fetches everything through the server proxy, since CORS would block it from reading other sites directly. Each request skips the browser's cache, because Firefox would answer a reopened tab from it and could show a site as down after it's back up.
 
 ## Modules
 
