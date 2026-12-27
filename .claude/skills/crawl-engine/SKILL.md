@@ -84,7 +84,7 @@ A page's links to itself aren't recorded, so link counts, edges, and exports lea
 
 A broken page's details quote the link to fix on each page. For that, an edge holds the `words` of the first link that has any, and a `linkCount` of the tags in the page's HTML that point to the target. A tag counts once, even if several of its attributes name the target.
 
-The browser can make several elements from one tag. It splits a link that wraps a block inside a paragraph, and copies what's in a chosen `<option>` into `<selectedcontent>`. The copies look just like separate links, so `<a>` tags are counted in a second parse, under a made-up name that the browser never splits.
+The browser can make several elements from one tag. It splits a link that wraps a block inside a paragraph, and copies what's in a chosen `<option>` into `<selectedcontent>`. The copies look just like separate links, so `<a>` tags are counted in a second parse, renamed to `<param>`. That can't hold anything, so it's never split, and unclosed ones don't nest and slow the page down. Closing tags are renamed too, since inside an SVG a `<param>` can hold things.
 
 Everything else is counted by element, and nothing inside `<selectedcontent>` counts. A link that leaves with no count, like a picture written only there, counts its elements instead.
 

@@ -33,7 +33,7 @@ const srcsetUrls = (srcset: string): string[] =>
   Array.from(srcset.matchAll(LINEAR_TIME_SRCSET_CANDIDATE), (match) => match[1]);
 
 const A_TAG_NAME = /<(\/?)a(?=[\s/>])/gi;
-const NEVER_SPLIT = 'krawly-a';
+const NEVER_SPLIT = 'param';
 
 const parseWithoutOverrides = (html: string): Document => {
   const doc = new DOMParser().parseFromString(html, 'text/html');
