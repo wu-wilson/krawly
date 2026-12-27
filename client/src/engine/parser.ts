@@ -81,6 +81,7 @@ const countATags = (html: string, base: string, pageUrl: string): Map<string, nu
     const address = resolveLink(el.getAttribute('href'), base, pageUrl);
     if (address && !el.closest('selectedcontent')) counts.set(address.id, (counts.get(address.id) ?? 0) + 1);
   });
+  doc.replaceChildren();
   return counts;
 };
 
