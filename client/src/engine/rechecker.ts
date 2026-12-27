@@ -23,8 +23,8 @@ export const createRechecker = (proxyBaseUrl: string, scopeUrl: string, callback
   const recheck = async (page: CrawlNode, signal: AbortSignal): Promise<void> => {
     callbacks.onNodeUpdated(page.id, { recheck: 'checking' });
     try {
-      const { answer, proxyFailed } = await checkPage(proxyBaseUrl, page, scopeUrl, signal);
-      callbacks.onNodeUpdated(page.id, proxyFailed ? { recheck: 'proxyFailed' } : { ...answer, recheck: 'answered' });
+      const { result, proxyFailed } = await checkPage(proxyBaseUrl, page, scopeUrl, signal);
+      callbacks.onNodeUpdated(page.id, proxyFailed ? { recheck: 'proxyFailed' } : { ...result, recheck: 'answered' });
     } catch {
       callbacks.onNodeUpdated(page.id, STOPPED_BEFORE_ANSWER);
     }

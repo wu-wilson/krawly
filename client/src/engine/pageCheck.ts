@@ -3,7 +3,7 @@ import { isSameHost } from './urlUtils';
 
 import type { CrawlNode, NodeStatus, ProxyResponse } from './types';
 
-type PageAnswer = Pick<
+type PageResult = Pick<
   CrawlNode,
   'status' | 'httpStatus' | 'responseTime' | 'headers' | 'contentType' | 'error' | 'redirects' | 'finalUrl'
 >;
@@ -14,7 +14,7 @@ interface ProxyReply {
 }
 
 interface PageCheck extends ProxyReply {
-  answer: PageAnswer;
+  result: PageResult;
   crawlReadsLinks: boolean;
 }
 
@@ -95,7 +95,7 @@ export const checkPage = async (
     response,
     proxyFailed,
     crawlReadsLinks,
-    answer: {
+    result: {
       status: classifyStatus(response.status, redirected),
       httpStatus: response.status,
       responseTime: response.responseTime,
