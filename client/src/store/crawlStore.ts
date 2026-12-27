@@ -5,8 +5,8 @@ import { DEFAULT_FILTER, EMPTY_STATS, computeStats, filterNodes, recheckProgress
 
 import { URL_PARAMS, readUrlState } from '../utils/urlState';
 
-import type { CrawlEdge, CrawlNode, CrawlStatus } from '../engine/types';
-import type { CrawlStats, FilterState, RecheckProgress } from './filters';
+import type { CrawlEdge, CrawlNode, CrawlStatus, RecheckProgress } from '../engine/types';
+import type { CrawlStats, FilterState } from './filters';
 
 export type AppView = 'graph' | 'report';
 

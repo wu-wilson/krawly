@@ -34,6 +34,13 @@ export interface CrawlNode {
   recheck?: 'checking' | 'answered' | 'proxyFailed';
 }
 
+export interface RecheckProgress {
+  pages: number;
+  answered: number;
+  fixed: number;
+  proxyFailed: number;
+}
+
 export interface CrawlEdge {
   source: string;
   target: string;
