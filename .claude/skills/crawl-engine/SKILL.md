@@ -56,7 +56,7 @@ For everything else:
 - Image map areas and iframes count as page links. Images include `<picture>` sources and video posters.
 - Links carrying a username or password are left out entirely, with no node, edge, or check.
 
-The parser returns a page's links to itself, but the crawler drops them (`discoverLinks` in `crawler.ts`), so link counts, edges, and exports leave them out.
+A page's links to itself aren't recorded, so link counts, edges, and exports leave them out. The parser passes over most `#section` links, and the crawler drops the rest (`discoverLinks` in `crawler.ts`).
 
 ## Redirects
 
