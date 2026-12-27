@@ -85,7 +85,9 @@ A page's links to itself aren't recorded, so link counts, edges, and exports lea
 
 A broken page's details quote the link to fix on each page. For that, an edge holds the `words` of the first link that has any, and a `linkCount` of the tags in the page's HTML that point to the target. A tag counts once, even if several of its attributes name the target.
 
-The browser can make several elements from one tag. It splits a link that wraps a block inside a paragraph, and repeats a chosen `<option>`'s picture in `<selectedcontent>`. The copies look just like separate links, so each tag gets a number before the page is parsed, and its copies share it. The number is an attribute's value, since numbered names could pile up on one tag and freeze the tab. Text and addresses that contain a tag get numbers too, so `withoutTagNumbers` cleans them as they're read. The one form left out is `<a/href="…">`, which isn't valid HTML, because numbering it could cut short an address that contains the same text.
+The browser can make several elements from one tag. It splits a link that wraps a block inside a paragraph, and repeats a chosen `<option>`'s picture in `<selectedcontent>`. The copies look just like separate links, so each tag gets a number before the page is parsed, which its copies share.
+
+Text and addresses that contain a tag get numbers too, which are taken out as they're read. The attribute's name is random, so that's unlikely to remove any of a page's own text. The number is its value, since thousands of different names on one tag could freeze the browser. `<a/href="…">`, which isn't valid HTML, goes unnumbered, because a number could cut short an address that contains the same text.
 
 - A link's words are its text, without anything a visitor never sees, such as styles, `hidden` elements, and a video's fallback text. Separate blocks get a space between them. Inline tags don't, since they can sit inside a word.
 - A link without text uses the alt text or label of a picture inside it, then its own `aria-label` or `title`.
