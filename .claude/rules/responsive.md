@@ -3,6 +3,7 @@ paths:
   - "client/src/**/*.tsx"
   - "client/src/**/*.css"
   - "client/src/components/Landing/layout.ts"
+  - "client/src/components/Report/reportRows.ts"
   - "client/src/graph/viewMath.ts"
   - "client/src/hooks/useCrawlMap.ts"
   - "client/src/hooks/useLandingHandoff.ts"
