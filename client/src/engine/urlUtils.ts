@@ -10,6 +10,7 @@ const INVISIBLE_CHARS = /[\p{C}\p{Z}]/gu;
 export const HTTP_SCHEME = /^https?:\/\//i;
 
 const ASSUMED_SCHEME = /^https:\/\//i;
+const LONE_TRAILING_SLASH = /^((?:http:\/\/)?[^/?#]+)\/$/i;
 
 export const withoutAssumedScheme = (url: string): string => url.replace(ASSUMED_SCHEME, '');
 
@@ -64,3 +65,6 @@ export const readableUrl = (url: string): string =>
       return escaped;
     }
   });
+
+export const shortAddress = (url: string): string =>
+  readableUrl(withoutAssumedScheme(url)).replace(LONE_TRAILING_SLASH, '$1');
