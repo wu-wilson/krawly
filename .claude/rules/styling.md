@@ -77,6 +77,6 @@ Animation is a first-class concern. Hover, a text field's focus, selection, pane
 - Use CSS `transition` for state changes and `@keyframes` for continuous loops. Only Canvas and values CSS can't animate, such as the landing silk's sway, are animated in script.
 - Pause a loop while it's hidden, so it stops repainting. `.loader-sweep` is in the `components` layer so that utilities, such as the one that pauses it, can override it.
 - Name timings used in script as constants next to the code that uses them. A timer that matches a CSS transition has to change with it: `SLIDE_MS` and the slide's `duration-*` class in `components/Detail/DetailPanel.tsx`, and `LANDING_FADE_MS` in `hooks/useLandingHandoff.ts` and the fade in `components/Landing/LandingPage.tsx`.
-- The details are laid out off screen before they open (`flushLayout`), or the first slide would have nowhere to start.
+- The details are laid out off screen before they open, or the first slide would have nowhere to start.
 
 Respect `prefers-reduced-motion`, with `useMediaQuery(REDUCED_MOTION_QUERY)` while rendering and `prefersReducedMotion()` elsewhere. The landing demo shows its finished map, the silk holds still, the loading line stops sweeping, and the map's view moves without easing or momentum. The landing page stays until the app takes over, since its fade would be instant and leave a blank screen. CSS transitions and smooth scrolling are off.

@@ -19,7 +19,7 @@ The store batches a crawl's updates with `queueMicrotask`. Mutations happen in p
 - Use `useCrawlHosts` and `useStatusLine` for the hosts and the status sentence.
 - Inside event handlers, read `useCrawlStore.getState()`.
 
-Filtering and counting are pure helpers in `store/filters.ts`. Exports go through them too, so a file holds only the pages that pass the filters, and JSON only the edges between them. The CSV's Linked from column still lists every page that links to a row, including ones the filters hide.
+Filtering and counting are pure helpers in `store/filters.ts`. Exports go through them too, so a file holds only the pages that pass the filters, and JSON only the edges between them. The CSV's Linked from column still lists every page that links to a row, including ones the filters hide. Each file's blob URL is revoked in a `setTimeout`, because revoking it right after the click can cancel the download in some browsers.
 
 ## The URL
 
@@ -37,7 +37,7 @@ A crawl is saved once its start page answers, even with an error like a 404, so 
 
 The landing page's address field shows them in a menu (`components/Landing/RecentCrawls.tsx`, with its state and keys in `hooks/useRecentMenu.ts`). It opens when someone clicks, taps, or tabs into the empty field or presses Arrow Down there, never because code moved focus, and reads the list again each time. A tap outside closes it, but a scroll doesn't, so every row can be reached on a short screen. With nothing saved, the field is a plain text field. Removing a row drops whatever is saved for its host, even a newer crawl from another tab.
 
-To screen readers it's a combobox with a grid, since a menu item or a listbox option can't hold a second button. The arrow keys move by row and column, which puts Clear all above the first row's x. They leave focus in the field and point `aria-activedescendant` at the active button, so typing still lands in the field. A screen reader can put focus on a button directly, and the next arrow key, Escape, or removal returns it.
+To screen readers it's a combobox with a grid, since a menu item or a listbox option can't hold a second button. The arrow keys move by row and column, which puts Clear all above the first row's x. They leave focus in the field and point `aria-activedescendant` at the active button, so typing still lands in the field. Clicking or tapping in the menu keeps focus in the field too, because the menu closes when focus is lost. A screen reader can put focus on a button directly, and the next arrow key, Escape, or removal returns it.
 
 ## Copy
 
