@@ -88,7 +88,7 @@ These aren't user-configurable. The proxy enforces the timeout and the redirect 
 
 ## The Store
 
-The engine reports discoveries and updates through `CrawlerCallbacks`. `hooks/useCrawl.ts` passes them to the Zustand store, and calls the crawler's `pause`, `resume`, and `stop` when the store's status changes. Anything a crawler reports after its crawl is replaced or cleared is dropped, so it can't write into the next one.
+The engine reports discoveries and updates through `CrawlerCallbacks`. `hooks/useCrawl.ts` passes them to the Zustand store, and calls the crawler's `pause`, `resume`, and `stop` when the store's status changes. It also saves the crawl to the visitor's recent crawls on `onStartPageAnswered`, which fires when the start page gives any HTTP response, even a redirect that leads nowhere. Anything a crawler reports after its crawl is replaced or cleared is dropped, so it can't write into the next one.
 
 The store also records when the crawl ended, how long it was paused, and whether it finished or was stopped, for the status sentence ("Crawled 46 pages in 4.0 seconds", "Stopped at 23 pages").
 

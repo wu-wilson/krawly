@@ -8,6 +8,7 @@ interface CrawlerCallbacks {
   onNodeDiscovered: (node: CrawlNode) => void;
   onNodeUpdated: (id: string, updates: Partial<CrawlNode>) => void;
   onEdgeDiscovered: (edge: CrawlEdge) => void;
+  onStartPageAnswered: () => void;
   onLimitReached: () => void;
   onComplete: () => void;
 }
@@ -148,6 +149,10 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
     try {
       const response = await fetchViaProxy(url, !fetchBody);
       const redirected = response.redirects.length > 0;
+      const finalPageAnswered = response.status > 0;
+      const siteAnswered = finalPageAnswered || redirected;
+
+      if (depth === 0 && siteAnswered) callbacks.onStartPageAnswered();
 
       if (depth === 0 && redirected && response.finalUrl) {
         scopeUrl = response.finalUrl;

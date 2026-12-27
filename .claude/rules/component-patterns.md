@@ -29,6 +29,12 @@ On load, the store restores the view and filters from the URL (`utils/urlState.t
 
 Changing the value of a view or filter, such as `styles` for stylesheets, breaks links people already have.
 
+## Recent Crawls
+
+The last five sites crawled are kept in `localStorage` (`utils/recentCrawls.ts`), one entry per host, each with the address as it was crawled and when that crawl started. They never leave the browser, so keep them out of the URL, exports, requests, and logs.
+
+A crawl is saved only once its start page answers, so a typo or an unreachable proxy never adds one. Anything saved that doesn't fit is dropped as it's read, and the list is read again just before each write so two tabs keep each other's crawls. Storage can be blocked or full, which must never break a crawl or the page.
+
 ## Copy
 
 Wording about pages lives in `engine/statusText.ts`, and wording for empty and failed screens in `components/App/emptyCopy.ts`. Add to those rather than writing it inline, so the map, details, report, and exports all say the same thing.
