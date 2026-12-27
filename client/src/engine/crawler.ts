@@ -3,6 +3,7 @@ import { CRAWL_LIMITS, isHtml } from './limits';
 import { firstWords } from './linkWords';
 import { checkPage } from './pageCheck';
 import { parseLinks } from './parser';
+import { countTags } from './tagNumbers';
 import { isSameHost, normalizeUrl } from './urlUtils';
 
 import type { CrawlEdge, CrawlNode, ResourceType } from './types';
@@ -90,7 +91,7 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
         target: targetId,
         sourceElement: firstElement.localName,
         words: firstWords(link.elements),
-        linkCount: link.elements.size,
+        linkCount: countTags(link.elements),
       });
     }
   };

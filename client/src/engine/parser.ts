@@ -1,3 +1,4 @@
+import { numberTags, withoutTagNumbers } from './tagNumbers';
 import { normalizeUrl } from './urlUtils';
 
 import type { ResourceType } from './types';
@@ -44,19 +45,19 @@ const resolveBase = (doc: Document, pageUrl: string): string => {
   const declaredBase = doc.querySelector('base[href]')?.getAttribute('href');
   if (!declaredBase) return pageUrl;
   try {
-    return new URL(declaredBase, pageUrl).href;
+    return new URL(withoutTagNumbers(declaredBase), pageUrl).href;
   } catch {
     return pageUrl;
   }
 };
 
 export const parseLinks = (html: string, pageUrl: string): ParsedLink[] => {
-  const doc = parseWithoutOverrides(html);
+  const doc = parseWithoutOverrides(numberTags(html));
   const base = resolveBase(doc, pageUrl);
   const links = new Map<string, ParsedLink>();
 
   const add = (el: Element, rawUrl: string | null, resourceType: ResourceType) => {
-    const trimmed = rawUrl?.trim();
+    const trimmed = rawUrl && withoutTagNumbers(rawUrl).trim();
     if (!trimmed) return;
     const pointsAtSamePage = trimmed.startsWith('#') && base === pageUrl;
     if (pointsAtSamePage) return;
