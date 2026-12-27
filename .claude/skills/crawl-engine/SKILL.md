@@ -15,6 +15,7 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 - `pageCheck.ts` checks one page through the proxy and turns the reply into the node's fields.
 - `checkQueue.ts` works through the checks: concurrency, and pause, resume, and stop.
 - `parser.ts` finds the links in a page's HTML with the browser's own DOMParser.
+- `linkWords.ts` reads what each link says.
 - `urlUtils.ts` normalizes addresses, turns a typed or shared one into a crawlable URL (`toCrawlUrl`), and decodes percent-encoded ones for display and search (`readableUrl`).
 - `limits.ts` holds the hard caps, which the landing page's spec list also reads, and small rules shared with the UI, like what counts as slow (`isSlow`, 1 second or more).
 - `statusText.ts` holds what the UI says about a node or the crawl.
@@ -74,6 +75,18 @@ For everything else:
 - Links carrying a username or password are left out entirely, with no node, edge, or check.
 
 A page's links to itself aren't recorded, so link counts, edges, and exports leave them out. The parser passes over most `#section` links, and the crawler drops the rest (`discoverLinks` in `crawler.ts`).
+
+### Link Words
+
+A broken page's details quote the link to fix on each page. For that, an edge holds the `words` of the first link that has any, and a `linkCount` of the elements that point to the target. An element counts once, even if several of its attributes name the target.
+
+- A link's words are its text, without anything a visitor never sees, such as styles, `hidden` elements, and a video's fallback text. Separate blocks get a space between them. Inline tags don't, since they can sit inside a word.
+- A link without text uses the alt text or label of a picture inside it, then its own `aria-label` or `title`.
+- Everything else uses its own alt text, label, or title, and a `<source>` uses its image's or video's. The text in a form belongs to its fields, so it doesn't count.
+- `<a>` and `<area>` links come before images, files, and embeds, wherever they are on the page, since their words are easier to spot.
+- Words stop at 200 characters, because a link can wrap a whole article. The cut never splits a character, such as an emoji made of several.
+
+Only links that get an edge have their words read, since a page can hold thousands more. The JSON export leaves the words and the count out.
 
 ## Redirects
 

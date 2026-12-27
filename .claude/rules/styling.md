@@ -17,7 +17,7 @@ paths:
 
 # Styling
 
-Reach for the primitives in `components/UI/` (`Button` and `ButtonLink`, `SegmentedControl`, `FilterTabs`, `SearchField`, `Select`, `Menu`, `Disclosure`, `Icon`) before writing new controls, so every screen and the landing demo stay consistent. One that shows only an icon needs an `aria-label` (`ariaLabel` on a `Menu`'s trigger).
+Reach for the primitives in `components/UI/` (`Button` and `ButtonLink`, `SegmentedControl`, `FilterTabs`, `SearchField`, `Select`, `Menu`, `Disclosure`, `CountedLine`, `Icon`) before writing new controls, so every screen and the landing demo stay consistent. One that shows only an icon needs an `aria-label` (`ariaLabel` on a `Menu`'s trigger).
 
 ## Theming
 

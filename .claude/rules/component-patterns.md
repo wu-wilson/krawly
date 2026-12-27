@@ -10,12 +10,12 @@ paths:
 
 Use `useState` for local UI state, like hover, open or closed, and input values. State that components share goes in the Zustand store: crawl data, filters, the current view, and the selection.
 
-The store batches a crawl's updates with `queueMicrotask`. Mutations happen in place on its Map, then a single flush creates new references and refreshes `stats`, which stays the same object until a count changes.
+The store batches a crawl's updates with `queueMicrotask`. Mutations happen in place on its Maps, then a single flush creates new references and refreshes `stats`, which stays the same object until a count changes.
 
 `nodes` changes on every flush during a crawl, so select narrowly:
 
 - Prefer a primitive or a stable object (`s.stats`, `selectRoot`, `selectRootFailed`, `selectNoMatches`, `s.nodes.get(id)`) over the whole Map.
-- For a handful of nodes, select just those with `useShallow`, as `LinkRows` and `PathTrail` do.
+- For a handful of nodes or edges, select just those with `useShallow`, as `LinkRows` and `PathTrail` do. Edges are keyed by the two pages they join (`edgeKey`), so finding one doesn't mean searching tens of thousands.
 - Use `useCrawlHosts` and `useStatusLine` for the hosts and the status sentence.
 - Inside event handlers, read `useCrawlStore.getState()`.
 
