@@ -8,8 +8,12 @@ type PageAnswer = Pick<
   'status' | 'httpStatus' | 'responseTime' | 'headers' | 'contentType' | 'error' | 'redirects' | 'finalUrl'
 >;
 
-interface PageCheck {
+interface ProxyReply {
   response: ProxyResponse;
+  proxyFailed: boolean;
+}
+
+interface PageCheck extends ProxyReply {
   answer: PageAnswer;
   crawlReadsLinks: boolean;
 }
@@ -36,17 +40,20 @@ const isProxyResponse = (data: unknown): data is ProxyResponse =>
   'redirects' in data &&
   Array.isArray(data.redirects);
 
-const failure = (message: string): ProxyResponse => ({
-  status: 0,
-  headers: {},
-  responseTime: 0,
-  body: null,
-  finalUrl: null,
-  redirects: [],
-  error: message,
+const proxyFailure = (message: string): ProxyReply => ({
+  proxyFailed: true,
+  response: {
+    status: 0,
+    headers: {},
+    responseTime: 0,
+    body: null,
+    finalUrl: null,
+    redirects: [],
+    error: message,
+  },
 });
 
-const fetchViaProxy = async (proxyBaseUrl: string, url: string, headOnly: boolean, signal: AbortSignal): Promise<ProxyResponse> => {
+const fetchViaProxy = async (proxyBaseUrl: string, url: string, headOnly: boolean, signal: AbortSignal): Promise<ProxyReply> => {
   const proxyUrl = `${proxyBaseUrl}/${headOnly ? 'head' : 'fetch'}?url=${encodeURIComponent(url)}`;
   const timeoutController = new AbortController();
   const timeoutId = setTimeout(() => timeoutController.abort(), CLIENT_TIMEOUT_MS);
@@ -62,12 +69,12 @@ const fetchViaProxy = async (proxyBaseUrl: string, url: string, headOnly: boolea
     });
     // Safari can finish reading a reply after its request is aborted.
     signal.throwIfAborted();
-    if (response.ok && isProxyResponse(data)) return data;
-    return failure(response.status === 429 ? 'Proxy rate limit' : `Proxy error ${response.status}`);
+    if (response.ok && isProxyResponse(data)) return { response: data, proxyFailed: false };
+    return proxyFailure(response.status === 429 ? 'Proxy rate limit' : `Proxy error ${response.status}`);
   } catch (err: unknown) {
     signal.throwIfAborted();
     const clientTimedOut = err instanceof Error && err.name === 'AbortError';
-    return failure(clientTimedOut ? 'Proxy did not respond' : 'Proxy unreachable');
+    return proxyFailure(clientTimedOut ? 'Proxy did not respond' : 'Proxy unreachable');
   } finally {
     clearTimeout(timeoutId);
     signal.removeEventListener('abort', onAbort);
@@ -81,11 +88,12 @@ export const checkPage = async (
   signal: AbortSignal,
 ): Promise<PageCheck> => {
   const crawlReadsLinks = followsLinks(page.resourceType, page.depth, isSameHost(page.url, scopeUrl));
-  const response = await fetchViaProxy(proxyBaseUrl, page.url, !crawlReadsLinks, signal);
+  const { response, proxyFailed } = await fetchViaProxy(proxyBaseUrl, page.url, !crawlReadsLinks, signal);
   const redirected = response.redirects.length > 0;
 
   return {
     response,
+    proxyFailed,
     crawlReadsLinks,
     answer: {
       status: classifyStatus(response.status, redirected),
