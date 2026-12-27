@@ -5,6 +5,7 @@ import { checkPage } from './pageCheck';
 import { parseLinks } from './parser';
 import { isSameHost, normalizeUrl } from './urlUtils';
 
+import type { ParsedLink } from './parser';
 import type { CrawlEdge, CrawlNode, ResourceType } from './types';
 
 interface CrawlerCallbacks {
@@ -66,8 +67,8 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
       onDropped: () => callbacks.onNodeUpdated(item.id, SKIPPED),
     });
 
-  const discoverLinks = (sourceId: string, depth: number, html: string, pageUrl: string): void => {
-    const links = parseLinks(html, pageUrl).filter((link) => resolveId(link.id) !== sourceId);
+  const discoverLinks = (sourceId: string, depth: number, pageLinks: ParsedLink[]): void => {
+    const links = pageLinks.filter((link) => resolveId(link.id) !== sourceId);
     callbacks.onNodeUpdated(sourceId, { outbound: [...new Set(links.map((link) => resolveId(link.id)))] });
 
     for (const link of links) {
@@ -118,7 +119,7 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
       const pageUrl = response.finalUrl ?? url;
       const succeeded = response.status >= 200 && response.status < 300;
       if (crawlReadsLinks && succeeded && isHtml(result.contentType) && response.body && isSameHost(pageUrl, scopeUrl)) {
-        discoverLinks(id, depth, response.body, pageUrl);
+        parseLinks(response.body, pageUrl, (links) => discoverLinks(id, depth, links));
       }
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === 'AbortError') {

@@ -2,7 +2,7 @@ import { normalizeUrl } from './urlUtils';
 
 import type { ResourceType } from './types';
 
-interface ParsedLink {
+export interface ParsedLink {
   href: string;
   id: string;
   resourceType: ResourceType;
@@ -34,13 +34,17 @@ const srcsetUrls = (srcset: string): string[] =>
 
 const A_TAG_NAME = /<(\/?)a(?=[\s/>])/gi;
 
-const parseWithoutOverrides = (html: string): Document => {
+const readWithoutOverrides = <T>(html: string, read: (doc: Document) => T): T => {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const strip = (attribute: string, selector: string) =>
     Document.prototype.querySelectorAll.call(doc, selector).forEach((el) => Element.prototype.removeAttribute.call(el, attribute));
   strip('name', '[name]');
   strip('id', 'button, fieldset, img, input, object, output, select, textarea');
-  return doc;
+  try {
+    return read(doc);
+  } finally {
+    doc.replaceChildren();
+  }
 };
 
 const resolveBase = (doc: Document, pageUrl: string): string => {
@@ -73,19 +77,17 @@ const resolveLink = (rawUrl: string | null, base: string, pageUrl: string): Pick
   return { href, id: normalizeUrl(href) };
 };
 
-const countATags = (html: string, base: string, pageUrl: string): Map<string, number> => {
-  const doc = parseWithoutOverrides(html.replace(A_TAG_NAME, '<$1param'));
-  const counts = new Map<string, number>();
-  doc.querySelectorAll('param[href]').forEach((el) => {
-    const address = resolveLink(el.getAttribute('href'), base, pageUrl);
-    if (address && !el.closest('selectedcontent')) counts.set(address.id, (counts.get(address.id) ?? 0) + 1);
+const countATags = (html: string, base: string, pageUrl: string): Map<string, number> =>
+  readWithoutOverrides(html.replace(A_TAG_NAME, '<$1param'), (doc) => {
+    const counts = new Map<string, number>();
+    doc.querySelectorAll('param[href]').forEach((el) => {
+      const address = resolveLink(el.getAttribute('href'), base, pageUrl);
+      if (address && !el.closest('selectedcontent')) counts.set(address.id, (counts.get(address.id) ?? 0) + 1);
+    });
+    return counts;
   });
-  doc.replaceChildren();
-  return counts;
-};
 
-export const parseLinks = (html: string, pageUrl: string): ParsedLink[] => {
-  const doc = parseWithoutOverrides(html);
+const findLinks = (doc: Document, html: string, pageUrl: string): ParsedLink[] => {
   const base = resolveBase(doc, pageUrl);
   const links = new Map<string, Omit<ParsedLink, 'count'>>();
 
@@ -138,3 +140,6 @@ export const parseLinks = (html: string, pageUrl: string): ParsedLink[] => {
     return { ...link, count: (aTagCounts.get(link.id) ?? 0) + others.length || link.elements.size };
   });
 };
+
+export const parseLinks = (html: string, pageUrl: string, read: (links: ParsedLink[]) => void): void =>
+  readWithoutOverrides(html, (doc) => read(findLinks(doc, html, pageUrl)));
