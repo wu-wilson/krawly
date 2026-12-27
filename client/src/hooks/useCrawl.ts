@@ -3,6 +3,7 @@ import { useCallback, useRef } from 'react';
 import { useCrawlStore } from '../store/crawlStore';
 
 import { createCrawler } from '../engine/crawler';
+import { rememberCrawl } from '../utils/recentCrawls';
 
 const PROXY_URL = import.meta.env.VITE_PROXY_URL || 'http://localhost:3001';
 
@@ -21,6 +22,7 @@ export const useCrawl = (): UseCrawlReturn => {
 
   const startCrawl = useCallback((url: string) => {
     teardown();
+    const startedAt = Date.now();
     const store = useCrawlStore.getState();
     store.beginCrawl(url);
 
@@ -34,6 +36,9 @@ export const useCrawl = (): UseCrawlReturn => {
       },
       onEdgeDiscovered: (edge) => {
         if (alive) store.addEdge(edge);
+      },
+      onStartPageAnswered: () => {
+        if (alive) rememberCrawl({ url, startedAt });
       },
       onLimitReached: () => {
         if (alive) store.setLimitReached();
