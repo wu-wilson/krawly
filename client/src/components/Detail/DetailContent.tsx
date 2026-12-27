@@ -19,11 +19,12 @@ interface DetailContentProps {
   node: CrawlNode;
   scopeHost: string;
   layout: DetailLayout;
+  detailsRef: React.RefObject<HTMLElement | null>;
   onClose: () => void;
   onCheckAgain: (pages: CrawlNode[]) => void;
 }
 
-export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, layout, onClose, onCheckAgain }) => {
+export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, layout, detailsRef, onClose, onCheckAgain }) => {
   const coarsePointer = useMediaQuery(COARSE_QUERY);
   const sheet = layout === 'sheet';
   const touch = sheet || coarsePointer;
@@ -89,7 +90,7 @@ export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, 
         </div>
       </div>
 
-      <DetailActions node={node} layout={layout} touch={touch} onCheckAgain={onCheckAgain} />
+      <DetailActions node={node} layout={layout} touch={touch} detailsRef={detailsRef} onCheckAgain={onCheckAgain} />
     </div>
   );
 });

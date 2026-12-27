@@ -14,6 +14,7 @@ interface DetailActionsProps {
   node: CrawlNode;
   layout: DetailLayout;
   touch: boolean;
+  detailsRef: React.RefObject<HTMLElement | null>;
   onCheckAgain: (pages: CrawlNode[]) => void;
 }
 
@@ -25,7 +26,7 @@ const TIGHT_BUTTON = '@max-xs:gap-1.5 @max-xs:px-2';
 const COPY_FAILED_NOTE =
   'absolute bottom-full right-0 mb-2 rounded-md border border-line bg-surface px-2.5 py-1 text-xs text-broken shadow-menu';
 
-export const DetailActions: React.FC<DetailActionsProps> = ({ node, layout, touch, onCheckAgain }) => {
+export const DetailActions: React.FC<DetailActionsProps> = ({ node, layout, touch, detailsRef, onCheckAgain }) => {
   const canCheckAgain = useCrawlStore((s) => s.status === 'complete') && node.status === 'broken';
   const { copy, state: copyState } = useCopy();
   const checkRef = useRef<HTMLButtonElement>(null);
@@ -47,9 +48,8 @@ export const DetailActions: React.FC<DetailActionsProps> = ({ node, layout, touc
   const handleCheckAgain = (e: React.MouseEvent) => {
     const pressedWithPointer = e.detail > 0;
     if (pressedWithPointer) ignoreSecondTapOnSomethingNew(e.nativeEvent);
-    const details = e.currentTarget.closest('section');
-    details?.focus({ preventScroll: true });
-    focusedWhileCheckingRef.current = details;
+    detailsRef.current?.focus({ preventScroll: true });
+    focusedWhileCheckingRef.current = detailsRef.current;
     onCheckAgain([node]);
   };
 

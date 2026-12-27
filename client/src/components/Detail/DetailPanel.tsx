@@ -121,7 +121,15 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
           <span className="h-1 w-9 rounded-xs bg-line-strong" />
         </div>
       )}
-      <DetailContent key={shown.id} node={shown} scopeHost={scopeHost} layout={layout} onClose={handleClose} onCheckAgain={onCheckAgain} />
+      <DetailContent
+        key={shown.id}
+        node={shown}
+        scopeHost={scopeHost}
+        layout={layout}
+        detailsRef={containerRef}
+        onClose={handleClose}
+        onCheckAgain={onCheckAgain}
+      />
     </section>
   );
 };
