@@ -64,7 +64,7 @@ export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, 
 
           {node.inbound.length > 0 && (
             <Section title={`Linked from ${plural(node.inbound.length, 'page')}`}>
-              <LinkRows ids={node.inbound} scopeHost={scopeHost} />
+              <LinkRows ids={node.inbound} scopeHost={scopeHost} wordsTo={node.status === 'broken' ? node.id : undefined} />
             </Section>
           )}
 

@@ -74,6 +74,7 @@ The details are a side panel from `lg` up, and on short landscape screens where 
 - Its buttons are 44px and its path-trail rows 32px in the sheet and on touch screens.
 - Once a crawl or a recheck is over, a broken page's actions start with Check again, and Copy URL shrinks to its icon. At 44px, the three tighten up where they have less than 320px, so they stay on one line. Less padding is enough for the side panel (`TIGHT_BUTTON` in `components/Detail/DetailActions.tsx`), but 320px phones need smaller gaps between them too (`TIGHT_ROW`).
 - Long addresses stop at six lines, which keeps the status on screen.
+- In a broken page's details, a page under "Linked from" has a second line quoting its link and counting any others to the same place (“Webhooks” and 2 more). Long words are cut short before the count is, as in the report. Both use `CountedLine`, whose `dir="auto"` makes Arabic or Hebrew lose its end rather than its start.
 - Everything but the actions scrolls, so short screens keep them in reach. Where a screen is too short for both, such as at 400% zoom, the actions scroll too.
 
 ### Report View

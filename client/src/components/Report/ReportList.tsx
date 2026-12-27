@@ -1,8 +1,8 @@
 import React from 'react';
 
 import { TONE_CLASS } from '../Detail/StatusCode';
+import { CountedLine } from '../UI/CountedLine';
 import { FOCUS_RING_INSET, HOVER_TRANSITION, rowBackground } from '../UI/styles';
-import { LinkedFrom } from './LinkedFrom';
 
 import { responseMs } from '../../engine/statusText';
 
@@ -37,7 +37,7 @@ export const ReportList: React.FC<ReportListProps> = ({ rows, onOpen, selectedId
               <span className={`truncate ${status.code === null ? TONE_CLASS[status.tone] : ''}`}>{status.reason}</span>
               {ms !== null && <span className="flex-none">{ms} ms</span>}
             </span>
-            {linkedFrom && <LinkedFrom text={linkedFrom} />}
+            {linkedFrom && <CountedLine text={linkedFrom} />}
           </button>
         </li>
       );

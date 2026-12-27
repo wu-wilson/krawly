@@ -1,6 +1,6 @@
 import { describeInbound, describeStatus, displayPath, responseMs, typeLabel } from '../../engine/statusText';
 
-import type { InboundDescription, StatusDescription } from '../../engine/statusText';
+import type { FirstAndOthers, StatusDescription } from '../../engine/statusText';
 import type { CrawlNode, NodeStatus } from '../../engine/types';
 
 export type SortField = 'page' | 'status' | 'type' | 'response' | 'depth' | 'links';
@@ -15,7 +15,7 @@ export interface ReportRow {
   path: string;
   status: StatusDescription;
   type: string;
-  linkedFrom: InboundDescription | null;
+  linkedFrom: FirstAndOthers | null;
 }
 
 const STATUS_RANK: Record<NodeStatus, number> = { broken: 0, redirect: 1, skipped: 2, healthy: 3, pending: 4, queued: 5 };

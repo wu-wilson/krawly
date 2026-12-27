@@ -5,8 +5,8 @@ import type { ResourceType } from './types';
 interface ParsedLink {
   href: string;
   id: string;
-  element: string;
   resourceType: ResourceType;
+  elements: Set<Element>;
 }
 
 const PRELOAD_TYPES: Record<string, ResourceType> = {
@@ -44,10 +44,9 @@ const resolveBase = (doc: Document, pageUrl: string): string => {
 export const parseLinks = (html: string, pageUrl: string): ParsedLink[] => {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const base = resolveBase(doc, pageUrl);
-  const seen = new Set<string>();
-  const links: ParsedLink[] = [];
+  const links = new Map<string, ParsedLink>();
 
-  const add = (rawUrl: string | null | undefined, element: string, resourceType: ResourceType) => {
+  const add = (el: Element, rawUrl: string | null, resourceType: ResourceType) => {
     const trimmed = rawUrl?.trim();
     if (!trimmed) return;
     const pointsAtSamePage = trimmed.startsWith('#') && base === pageUrl;
@@ -65,45 +64,45 @@ export const parseLinks = (html: string, pageUrl: string): ParsedLink[] => {
     resolved.hash = '';
     const href = resolved.toString();
     const id = normalizeUrl(href);
-    if (seen.has(id)) return;
-    seen.add(id);
-    links.push({ href, id, element, resourceType });
+    const known = links.get(id);
+    if (known) known.elements.add(el);
+    else links.set(id, { href, id, resourceType, elements: new Set([el]) });
   };
 
-  doc.querySelectorAll('a[href], area[href]').forEach((el) => add(el.getAttribute('href'), el.localName, 'page'));
-  doc.querySelectorAll('script[src]').forEach((el) => add(el.getAttribute('src'), 'script', 'script'));
+  doc.querySelectorAll('a[href], area[href]').forEach((el) => add(el, el.getAttribute('href'), 'page'));
+  doc.querySelectorAll('script[src]').forEach((el) => add(el, el.getAttribute('src'), 'script'));
 
   doc.querySelectorAll('link[href]').forEach((el) => {
     const type = classifyLinkRel(el.getAttribute('rel') ?? '', el.getAttribute('as') ?? '');
-    if (type) add(el.getAttribute('href'), 'link', type);
+    if (type) add(el, el.getAttribute('href'), type);
   });
 
   doc.querySelectorAll('img').forEach((el) => {
-    add(el.getAttribute('src'), 'img', 'image');
-    srcsetUrls(el.getAttribute('srcset') ?? '').forEach((url) => add(url, 'img', 'image'));
+    add(el, el.getAttribute('src'), 'image');
+    srcsetUrls(el.getAttribute('srcset') ?? '').forEach((url) => add(el, url, 'image'));
   });
 
   doc.querySelectorAll('form[action]').forEach((el) => {
-    if ((el.getAttribute('method') ?? 'get').toLowerCase() === 'get') add(el.getAttribute('action'), 'form', 'page');
+    if ((el.getAttribute('method') ?? 'get').toLowerCase() === 'get') add(el, el.getAttribute('action'), 'page');
   });
-  doc.querySelectorAll('iframe[src]').forEach((el) => add(el.getAttribute('src'), 'iframe', 'page'));
+  doc.querySelectorAll('iframe[src]').forEach((el) => add(el, el.getAttribute('src'), 'page'));
 
   doc.querySelectorAll('video').forEach((el) => {
-    add(el.getAttribute('src'), 'video', 'media');
-    add(el.getAttribute('poster'), 'video', 'image');
+    add(el, el.getAttribute('src'), 'media');
+    add(el, el.getAttribute('poster'), 'image');
   });
-  doc.querySelectorAll('audio[src]').forEach((el) => add(el.getAttribute('src'), 'audio', 'media'));
-  doc.querySelectorAll('source[src]').forEach((el) => add(el.getAttribute('src'), 'source', 'media'));
+  doc.querySelectorAll('audio[src]').forEach((el) => add(el, el.getAttribute('src'), 'media'));
+  doc.querySelectorAll('source[src]').forEach((el) => add(el, el.getAttribute('src'), 'media'));
   doc.querySelectorAll('source[srcset]').forEach((el) => {
-    srcsetUrls(el.getAttribute('srcset') ?? '').forEach((url) => add(url, 'source', 'image'));
+    srcsetUrls(el.getAttribute('srcset') ?? '').forEach((url) => add(el, url, 'image'));
   });
 
   doc.querySelectorAll('meta[http-equiv="refresh" i]').forEach((el) => {
     const match = (el.getAttribute('content') ?? '').match(/^\s*[\d.]+\s*[;,\s]\s*(?:url\s*=\s*)?(['"]?)(.*)/is);
     if (!match) return;
     const [, quote, target] = match;
-    add(quote ? target.split(quote)[0] : target, 'meta', 'page');
+    add(el, quote ? target.split(quote)[0] : target, 'page');
   });
 
-  return links;
+  return Array.from(links.values());
 };

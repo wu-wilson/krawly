@@ -45,6 +45,8 @@ export interface CrawlEdge {
   source: string;
   target: string;
   sourceElement: string;
+  words: string | null;
+  linkCount: number;
 }
 
 export interface ProxyResponse {

@@ -1,7 +1,7 @@
 import { CRAWL_LIMITS, followsLinks, isBeingChecked, isFixed, isHtml, isSlow } from './limits';
 import { hostOf, readableUrl } from './urlUtils';
 
-import type { CrawlNode, CrawlStatus, RecheckProgress, ResourceType } from './types';
+import type { CrawlEdge, CrawlNode, CrawlStatus, RecheckProgress, ResourceType } from './types';
 
 export type StatusTone = 'broken' | 'redirect' | 'ok' | 'muted';
 
@@ -11,7 +11,7 @@ export interface StatusDescription {
   tone: StatusTone;
 }
 
-export interface InboundDescription {
+export interface FirstAndOthers {
   first: string;
   others: string | null;
 }
@@ -232,15 +232,19 @@ export const typeLabel = (type: ResourceType): string => TYPE_LABELS[type];
 
 export const clicksFromStart = (depth: number): string => (depth === 0 ? 'Start page' : `${plural(depth, 'click')} from start`);
 
-export const describeInbound = (node: CrawlNode, nodes: Map<string, CrawlNode>, scopeHost: string): InboundDescription | null => {
+export const describeInbound = (node: CrawlNode, nodes: Map<string, CrawlNode>, scopeHost: string): FirstAndOthers | null => {
   if (node.inbound.length === 0) return null;
   const [firstId] = node.inbound;
-  const others = node.inbound.length - 1;
   return {
     first: `Linked from ${displayPath(nodes.get(firstId)?.url ?? firstId, scopeHost)}`,
-    others: others > 0 ? `and ${others} more` : null,
+    others: othersAfterFirst(node.inbound.length),
   };
 };
+
+export const describeLinks = ({ words, linkCount }: CrawlEdge): FirstAndOthers | null =>
+  words === null ? null : { first: `“${words}”`, others: othersAfterFirst(linkCount) };
+
+const othersAfterFirst = (total: number): string | null => (total > 1 ? `and ${total - 1} more` : null);
 
 export const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 

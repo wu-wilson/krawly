@@ -17,7 +17,7 @@ type EndReason = 'finished' | 'stopped';
 interface CrawlState {
   status: CrawlStatus;
   nodes: Map<string, CrawlNode>;
-  edges: CrawlEdge[];
+  edges: Map<string, CrawlEdge>;
   stats: CrawlStats;
   selectedNodeId: string | null;
   filter: FilterState;
@@ -53,6 +53,8 @@ interface CrawlActions {
 
 type CrawlStore = CrawlState & CrawlActions;
 
+export const edgeKey = (source: string, target: string): string => `${source}->${target}`;
+
 export const selectRoot = (state: CrawlStore): CrawlNode | undefined =>
   state.rootId ? state.nodes.get(state.rootId) : undefined;
 
@@ -83,7 +85,7 @@ const initialUrlState = readUrlState();
 const idleCrawl = (): Omit<CrawlState, 'filter' | 'view'> => ({
   status: 'idle',
   nodes: new Map(),
-  edges: [],
+  edges: new Map(),
   stats: EMPTY_STATS,
   selectedNodeId: null,
   startUrl: null,
@@ -101,7 +103,6 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
   let pendingFlush = false;
   let dirtyNodes = false;
   let dirtyEdges = false;
-  const edgeIndex = new Set<string>();
 
   const scheduleFlush = () => {
     if (pendingFlush) return;
@@ -117,7 +118,7 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
         dirtyNodes = false;
       }
       if (dirtyEdges) {
-        patch.edges = [...state.edges];
+        patch.edges = new Map(state.edges);
         dirtyEdges = false;
       }
       if (Object.keys(patch).length > 0) set(patch);
@@ -137,7 +138,6 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
   };
 
   const resetCrawl = () => {
-    edgeIndex.clear();
     dirtyNodes = false;
     dirtyEdges = false;
     set(idleCrawl());
@@ -196,18 +196,17 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
     },
 
     addEdge: (edge: CrawlEdge) => {
-      const key = `${edge.source}->${edge.target}`;
-      if (edgeIndex.has(key)) return;
-      edgeIndex.add(key);
+      const { nodes, edges } = get();
+      const key = edgeKey(edge.source, edge.target);
+      if (edges.has(key)) return;
+      edges.set(key, edge);
 
-      const nodes = get().nodes;
       const target = nodes.get(edge.target);
       if (target) {
         nodes.set(edge.target, { ...target, inbound: [...target.inbound, edge.source] });
         dirtyNodes = true;
       }
 
-      get().edges.push(edge);
       dirtyEdges = true;
       scheduleFlush();
     },
