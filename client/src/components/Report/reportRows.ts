@@ -1,3 +1,4 @@
+import { isBeingChecked } from '../../engine/limits';
 import { describeInbound, describeStatus, displayPath, responseMs, typeLabel } from '../../engine/statusText';
 
 import type { FirstAndOthers, StatusDescription } from '../../engine/statusText';
@@ -14,6 +15,7 @@ export interface ReportRow {
   node: CrawlNode;
   path: string;
   status: StatusDescription;
+  couldntCheckAgain: boolean;
   type: string;
   linkedFrom: FirstAndOthers | null;
 }
@@ -36,6 +38,7 @@ export const buildReportRows = (filtered: CrawlNode[], allNodes: Map<string, Cra
     node,
     path: displayPath(node.url, scopeHost),
     status: describeStatus(node),
+    couldntCheckAgain: !!node.keptEarlierResult && !isBeingChecked(node),
     type: typeLabel(node.resourceType),
     linkedFrom: node.status === 'broken' ? describeInbound(node, allNodes, scopeHost) : null,
   }));

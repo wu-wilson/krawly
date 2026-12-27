@@ -40,7 +40,7 @@ Reach for the primitives in `components/UI/` (`Button` and `ButtonLink`, `Segmen
 
 Status is a colored code followed by its reason in a neutral ink, as in "404 Not Found". Never use colored dots, badges, or pills for it, and never rely on color alone in text: always pair it with a code or a reason. On the map, where healthy and broken pages share a solid glyph, the details, the report, and the Broken filter carry the difference.
 
-Codes are `text-broken` for broken pages, `text-redirect` for redirects, and ink for success, muted to `text-ink-3` in the details' link lists. Waiting and unchecked pages are `text-ink-3`. The reason is `ink` in the details, `ink-2` in the report table, and `ink-3` on the report list's second line.
+Codes are `text-broken` for broken pages, `text-redirect` for redirects, and ink for success, muted to `text-ink-3` in the details' link lists. Waiting and unchecked pages are `text-ink-3`. The reason is `ink` in the details, `ink-2` in the report table, and `ink-3` on the report list's second line. With no code to color, the reason takes the color instead. "Couldn't check again" is always `ink-3`.
 
 Use `describeStatus` from `engine/statusText.ts` and `TONE_CLASS` from `components/Detail/StatusCode.tsx` rather than mapping statuses yourself.
 
