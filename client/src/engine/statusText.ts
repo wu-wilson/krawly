@@ -1,7 +1,7 @@
 import { CRAWL_LIMITS, followsLinks, isBeingChecked, isFixed, isHtml, isSlow } from './limits';
 import { hostOf, readableUrl } from './urlUtils';
 
-import type { CrawlNode, CrawlStatus, ResourceType } from './types';
+import type { CrawlNode, CrawlStatus, RecheckProgress, ResourceType } from './types';
 
 export type StatusTone = 'broken' | 'redirect' | 'ok' | 'muted';
 
@@ -269,18 +269,24 @@ export const crawlSentence = (stage: Stage, pages: number, seconds: number): str
 
 export const CHECK_BROKEN_LABEL = 'Check broken again';
 
-export const recheckSentence = (stage: Stage, { pages, answered, fixed }: { pages: number; answered: number; fixed: number }): string => {
+export const recheckSentence = (stage: Stage, { pages, answered, fixed, proxyFailed }: RecheckProgress): string => {
   if (stage === 'crawling') return `Checking ${plural(pages, 'page')} again`;
   if (stage === 'paused') return `Paused with ${answered} of ${plural(pages, 'page')} checked`;
   if (stage === 'stopped') {
     return answered === 0 ? 'Stopped before checking any pages' : `Stopped after checking ${answered} of ${plural(pages, 'page')}`;
+  }
+  if (proxyFailed === pages) return pages === 1 ? 'The page couldn’t be checked' : `${pages} pages couldn’t be checked`;
+  const work = fixed === 1 ? 'works' : 'work';
+  if (proxyFailed > 0) {
+    const answers = fixed === 0 ? `${answered} still broken` : `${fixed} of ${pages} ${work}`;
+    return `${answers}, ${proxyFailed} couldn’t be checked`;
   }
   if (fixed === 0) return pages === 1 ? 'The page is still broken' : `${pages} pages are still broken`;
   if (fixed === pages) {
     if (pages === 1) return '1 broken page now works';
     return pages === 2 ? 'Both broken pages now work' : `All ${pages} broken pages now work`;
   }
-  return `${fixed} of ${pages} broken pages now ${fixed === 1 ? 'works' : 'work'}`;
+  return `${fixed} of ${pages} broken pages now ${work}`;
 };
 
 const MAX_LABEL_CHARS = 28;

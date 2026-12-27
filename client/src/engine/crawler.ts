@@ -92,7 +92,7 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
     callbacks.onNodeUpdated(id, { status: 'pending' });
 
     try {
-      const { response, answer, crawlReadsLinks } = await checkPage(proxyBaseUrl, item, scopeUrl, signal);
+      const { response, result, crawlReadsLinks } = await checkPage(proxyBaseUrl, item, scopeUrl, signal);
       const redirected = response.redirects.length > 0;
       const finalPageAnswered = response.status > 0;
       const siteAnswered = finalPageAnswered || redirected;
@@ -105,11 +105,11 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
         nodeIdByAlias.set(finalId, id);
       }
 
-      callbacks.onNodeUpdated(id, answer);
+      callbacks.onNodeUpdated(id, result);
 
       const pageUrl = response.finalUrl ?? url;
       const succeeded = response.status >= 200 && response.status < 300;
-      if (crawlReadsLinks && succeeded && isHtml(answer.contentType) && response.body && isSameHost(pageUrl, scopeUrl)) {
+      if (crawlReadsLinks && succeeded && isHtml(result.contentType) && response.body && isSameHost(pageUrl, scopeUrl)) {
         discoverLinks(id, depth, response.body, pageUrl);
       }
     } catch (err: unknown) {

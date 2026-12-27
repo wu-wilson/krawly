@@ -1,7 +1,7 @@
 import { isFixed, isSlow } from '../engine/limits';
 import { readableUrl } from '../engine/urlUtils';
 
-import type { CrawlEdge, CrawlNode, ResourceType } from '../engine/types';
+import type { CrawlEdge, CrawlNode, RecheckProgress, ResourceType } from '../engine/types';
 
 export const STATUS_FILTERS = ['all', 'broken', 'redirects', 'slow'] as const;
 
@@ -18,12 +18,6 @@ export interface CrawlStats {
   broken: number;
   redirects: number;
   slow: number;
-}
-
-export interface RecheckProgress {
-  pages: number;
-  answered: number;
-  fixed: number;
 }
 
 export const DEFAULT_FILTER: FilterState = { statusFilter: 'all', typeFilter: 'all', search: '' };
@@ -72,10 +66,11 @@ export const computeStats = (nodes: Map<string, CrawlNode>): CrawlStats => {
 };
 
 export const recheckProgress = (nodes: Map<string, CrawlNode>, ids: string[]): RecheckProgress => {
-  const progress = { pages: ids.length, answered: 0, fixed: 0 };
+  const progress = { pages: ids.length, answered: 0, fixed: 0, proxyFailed: 0 };
   for (const id of ids) {
     const node = nodes.get(id);
     if (node?.recheck === 'answered') progress.answered++;
+    if (node?.recheck === 'proxyFailed') progress.proxyFailed++;
     if (node && isFixed(node)) progress.fixed++;
   }
   return progress;

@@ -31,7 +31,14 @@ export interface CrawlNode {
   error: string | null;
   headers: Record<string, string> | null;
   parentId: string | null;
-  recheck?: 'checking' | 'answered';
+  recheck?: 'checking' | 'answered' | 'proxyFailed';
+}
+
+export interface RecheckProgress {
+  pages: number;
+  answered: number;
+  fixed: number;
+  proxyFailed: number;
 }
 
 export interface CrawlEdge {
