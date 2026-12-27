@@ -6,31 +6,79 @@ paths:
 
 # Component Patterns
 
-## State Management
+## State
 
-Use `useState` for local UI state (hover, open/close, input values). Use the Zustand store for cross-component shared state: crawl data, filters, the current view, and selection. The crawl store uses batched updates via `queueMicrotask` — mutations happen in-place on Maps, then a single flush creates new references and refreshes the derived `stats`, which stay the same object until a count changes.
+Use `useState` for local UI state, like hover, open or closed, and input values. State that components share goes in the Zustand store: crawl data, filters, the current view, and the selection.
 
-Select narrowly, since `nodes` changes on every flush during a crawl. Prefer a primitive or a stable object (`s.stats`, `selectRoot`, `selectRootFailed`, `selectNoMatches`, `s.nodes.get(id)`) over the whole Map; when a component needs a handful of nodes, select just those with `useShallow` (as `LinkRows` and `PathTrail` do). Use `useCrawlHosts` and `useStatusLine` for the hosts and status sentence. Filtering and counting are pure helpers in `store/filters.ts` (`filterNodes`, `filterEdges`, `isFilterActive`, `computeStats`); call them with the state you need, or read `useCrawlStore.getState()` inside event handlers. Exports hold only the pages that pass the filters, and JSON only the edges between them. The URL is mirrored by `useUrlSync` from the store's `selectUrlSearch`, which the share link uses too, so nothing else writes history. A write the browser refuses for coming too soon is dropped, since the next one covers the whole state. Copy text with `useCopy`, which falls back to `execCommand` because `navigator.clipboard` is missing in older browsers and on insecure origins. On load, the store restores the view and filters from it (`readUrlState` in `utils/urlState.ts`), unless it has no crawl address, since they belong to the shared crawl. `useLandingHandoff` starts that crawl in a layout effect, so the landing page never flashes, and only once, though Strict Mode runs effects twice in development. Changing a view or filter value, such as `styles` for stylesheets, breaks links people already have.
+The store batches a crawl's updates with `queueMicrotask`. Mutations happen in place on its Map, then a single flush creates new references and refreshes `stats`, which stays the same object until a count changes.
+
+`nodes` changes on every flush during a crawl, so select narrowly:
+
+- Prefer a primitive or a stable object (`s.stats`, `selectRoot`, `selectRootFailed`, `selectNoMatches`, `s.nodes.get(id)`) over the whole Map.
+- For a handful of nodes, select just those with `useShallow`, as `LinkRows` and `PathTrail` do.
+- Use `useCrawlHosts` and `useStatusLine` for the hosts and the status sentence.
+- Inside event handlers, read `useCrawlStore.getState()`.
+
+Filtering and counting are pure helpers in `store/filters.ts`. Exports go through them too, so a file holds only the pages that pass the filters, and JSON only the edges between them.
+
+## The URL
+
+The URL holds the crawl's address, the view, and the filters, so a link shares all three. `useUrlSync` mirrors them from the store's `selectUrlSearch`, which the share link uses too, so nothing else should write history. A write the browser refuses for coming too soon is dropped, since the next one covers the whole state.
+
+On load, the store restores the view and filters from the URL (`utils/urlState.ts`), but only when it has a crawl address too, since they belong to the shared crawl. `useLandingHandoff` starts that crawl in a layout effect, so the landing page never flashes, and only once, though Strict Mode runs effects twice in development.
+
+Changing the value of a view or filter, such as `styles` for stylesheets, breaks links people already have.
+
+Copy text to the clipboard with `useCopy`. It falls back to `execCommand`, because `navigator.clipboard` is missing in older browsers and on insecure origins.
 
 ## Copy
 
-Add user-facing wording about pages to `engine/statusText.ts` or `components/App/emptyCopy.ts` (empty and failure states) rather than writing it inline, so the map, panel, report, and exports all say the same thing. Copy is plain sentences with no em dashes or colons, and Krawly is spelled with a K only as the product name. "Crawl" stays "crawl".
+Wording about pages lives in `engine/statusText.ts`, and wording for empty and failed screens in `components/App/emptyCopy.ts`. Add to those rather than writing it inline, so the map, details, report, and exports all say the same thing.
 
-Screen readers announce changes to a `role="status"` region but not the text it mounts with, so the top bar's crawl region starts empty and fills after `ANNOUNCE_DELAY_MS`. It speaks once per change of state rather than on every page count. The landing page's address error remounts on each failed submit, so the same message is announced again.
+Copy is plain sentences with no em dashes or colons. Krawly is spelled with a K only as the product name, so "crawl" stays "crawl".
 
-## Styling
+## Announcements
 
-Compose conditional styles with template literals. Extract repeated style patterns into variables at the top of the file.
+Screen readers announce changes to a `role="status"` region but not the text it mounts with, so the top bar's crawl region starts empty and fills after `ANNOUNCE_DELAY_MS`. It speaks once per change of state rather than on every page count.
 
-## Canvas
+The landing page's address error remounts on each failed submit, so the same message is announced again.
 
-The map is drawn in three layers, each pure where it can be:
-- `render/drawFrame.ts` draws one `GraphFrame` (nodes, growing links with arrowheads, pulses, ripples, labels, selection) on a canvas. It knows nothing about crawls, and the landing demo uses it too, along with the label placement in `render/labels.ts`.
-- `graph/layout.ts` places nodes as a radial tree, `graph/mapScene.ts` tracks each node's animation (pop-in, link growth, easing to new positions, fetch pulses, ripples) and builds frames from it, and `graph/viewMotion.ts` eases the view and coasts it after a fling, while `graph/viewMath.ts` holds the pure view math (fitting, zooming around a point, screen-to-map conversion).
-- `hooks/useCrawlMap.ts` owns the map canvas: it follows the store, fits and animates the view, and draws only while something is moving. `hooks/useCanvasSurface.ts` keeps a canvas's backing store matched to its box and pixel density and repaints right after a resize (resizing clears a canvas), and `hooks/useMapGestures.ts` turns pointer and wheel input into gestures.
+## Conditional Styles
 
-Components mount the canvas and delegate to the hook. Use `requestAnimationFrame` for animation loops — never `setInterval` — and stop the loop when nothing is animating or the element is off screen (`hooks/useFrameLoop.ts` handles the latter). Cap each step at `MAX_STEP_MS`, so a stalled frame or background tab resumes instead of jumping. Always clean up animation frames, observers, and listeners in the `useEffect` cleanup, and reset stored frame ids there too (React's development Strict Mode mounts effects twice, and a stale id will stop later draws from being scheduled).
+Compose conditional styles with template literals, and extract repeated ones into variables at the top of the file.
 
-Hover is tested again on every frame, so the label and cursor follow the page under a still mouse as the map eases or zooms, but dragging clears it until the mouse next moves on its own. The zoom buttons step from where a running zoom is heading, so quick clicks each count in full. Hiding the map finishes any ease or fling, and a press released while it's hidden does nothing.
+## The Map
 
-When a hook owns gestures (pan, pinch, wheel) on a canvas, the canvas element must declare `touch-action: none` (Tailwind: `touch-none`) so the browser doesn't run its own gesture handling in parallel — otherwise mobile pinch will zoom the page, single-finger drag will scroll, and macOS trackpad swipe will navigate back. Pair with `select-none [-webkit-touch-callout:none]` and an `onContextMenu={(e) => e.preventDefault()}` if the canvas shouldn't surface the OS long-press or right-click menu. The map uses pointer events with `setPointerCapture`; wire `onPointerCancel` to end the gesture, since iOS Safari preempts touches for system gestures. React attaches `onWheel` as a passive listener, so `preventDefault()` inside it is ignored: attach wheel listeners manually in `useEffect` with `{ passive: false }`.
+The map is a radial tree. Each branch's share of the circle is proportional to the leaf pages under it, with children in the order they were found. Only parent to child links are drawn, and the rest appear under "Linked from" in the details.
+
+It's built in three layers, each pure where it can be:
+
+- **`render/`** draws one `GraphFrame` on a canvas (`drawFrame.ts`) and places labels (`labels.ts`). It knows nothing about crawls, so the landing demo uses it too.
+- **`graph/`** places the nodes (`layout.ts`), tracks each one's animation and builds frames from it (`mapScene.ts`), and eases and coasts the view (`viewMotion.ts`). The view's math is in `viewMath.ts`.
+- **`hooks/`** connects it to the page. `useCrawlMap.ts` follows the store, moves the view, and draws only while something is moving. `useMapGestures.ts` turns pointer and wheel input into gestures. `useCanvasSurface.ts` matches a canvas to its box and pixel density, and repaints right after a resize, since resizing clears a canvas.
+
+Hover is tested again on every frame, so the label and cursor follow the page under a still mouse as the map eases or zooms. Dragging clears it until the mouse next moves on its own.
+
+The zoom buttons step from where a running zoom is heading, so quick clicks each count in full. Hiding the map finishes any ease or fling, and a press released while it's hidden does nothing.
+
+## Animation Loops
+
+- Use `requestAnimationFrame`, never `setInterval`, and stop the loop when nothing is animating or the element is off screen. `hooks/useFrameLoop.ts` handles the second.
+- Cap each step at `MAX_STEP_MS`, so a stalled frame or background tab resumes instead of jumping.
+- Clean up frames, observers, and listeners in the `useEffect` cleanup, and reset stored frame ids there too. Strict Mode mounts effects twice in development, and a stale id stops later draws from being scheduled.
+
+## Map Gestures
+
+Dragging pans with momentum, two fingers pinch and pan, the wheel zooms around the cursor, and a tap or click selects.
+
+- Only the primary mouse button pans, and movement under 6px still counts as a tap. A press that catches a coasting map holds it rather than selecting.
+- A finger selects a page within 18px, a mouse within 8px.
+- One wheel event zooms by about 28% at most, to keep Ctrl with a mouse wheel usable. Mostly sideways swipes are ignored, so they don't turn off fitting.
+- Trackpad pinches zoom like a wheel. Safari also sends its own pinch events, which are ignored when the same pinch arrives as pointer or Ctrl-wheel events, so it doesn't zoom twice.
+
+A canvas that handles its own gestures needs these too:
+
+- `touch-none` (`touch-action: none`), or the browser runs its own gestures in parallel: a pinch zooms the page and a one-finger drag scrolls it.
+- `select-none [-webkit-touch-callout:none]` and an `onContextMenu` that prevents the default, if it shouldn't open the system's long-press or right-click menu.
+- `setPointerCapture`, with `onPointerCancel` ending the gesture, since iOS Safari takes touches over for system gestures.
+- Wheel listeners attached in `useEffect` with `{ passive: false }`. React attaches `onWheel` as passive, so `preventDefault()` inside it is ignored and a trackpad pinch would zoom the page too.
