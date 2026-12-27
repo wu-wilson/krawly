@@ -6,7 +6,7 @@ import { Icon } from '../UI/Icon';
 import { FOCUS_RING, HOVER_TRANSITION, rowBackground } from '../UI/styles';
 
 import { isSlow } from '../../engine/limits';
-import { responseMs } from '../../engine/statusText';
+import { COULDNT_CHECK_AGAIN, responseMs } from '../../engine/statusText';
 
 import type { ReportRow, SortField, SortState } from './reportRows';
 
@@ -58,7 +58,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
       </div>
     </div>
     <div role="rowgroup">
-      {rows.map(({ node, path, status, type, linkedFrom }) => {
+      {rows.map(({ node, path, status, couldntCheckAgain, type, linkedFrom }) => {
         const selected = node.id === selectedId;
         const ms = responseMs(node);
         return (
@@ -80,9 +80,12 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
                 {linkedFrom && <CountedLine text={linkedFrom} />}
               </button>
             </span>
-            <span role="cell" className="flex items-baseline gap-2 whitespace-nowrap">
-              {status.code !== null && <span className={`font-medium ${TONE_CLASS[status.tone]}`}>{status.code}</span>}
-              <span className={status.code === null ? `font-medium ${TONE_CLASS[status.tone]}` : 'text-ink-2'}>{status.reason}</span>
+            <span role="cell" className="whitespace-nowrap">
+              <span className="flex items-baseline gap-2">
+                {status.code !== null && <span className={`font-medium ${TONE_CLASS[status.tone]}`}>{status.code}</span>}
+                <span className={status.code === null ? `font-medium ${TONE_CLASS[status.tone]}` : 'text-ink-2'}>{status.reason}</span>
+              </span>
+              {couldntCheckAgain && <span className="block text-ink-3">{COULDNT_CHECK_AGAIN.underStatus}</span>}
             </span>
             <span role="cell" className="text-ink-2">
               {type}

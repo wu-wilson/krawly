@@ -162,6 +162,8 @@ export const describeStatus = (node: CrawlNode): StatusDescription => {
   return { code: node.httpStatus, reason: reasonPhrase(node.httpStatus), tone: toneForCode(node.httpStatus) };
 };
 
+export const COULDNT_CHECK_AGAIN = { underStatus: 'Couldn’t check again', afterReason: ', couldn’t check again' } as const;
+
 export const responseMs = (node: CrawlNode): number | null => (node.httpStatus && !isBeingChecked(node) ? node.responseTime : null);
 
 export const explainNode = (node: CrawlNode, scopeHost: string): string => {
