@@ -3,9 +3,12 @@ import { normalizeUrl } from './urlUtils';
 
 import type { ResourceType } from './types';
 
-interface ParsedLink {
+interface LinkAddress {
   href: string;
   id: string;
+}
+
+interface ParsedLink extends LinkAddress {
   resourceType: ResourceType;
   elements: Set<Element>;
 }
@@ -51,32 +54,37 @@ const resolveBase = (doc: Document, pageUrl: string): string => {
   }
 };
 
+const resolveLink = (rawUrl: string | null, base: string, pageUrl: string): LinkAddress | null => {
+  const trimmed = rawUrl && withoutTagNumbers(rawUrl).trim();
+  if (!trimmed) return null;
+  const pointsAtSamePage = trimmed.startsWith('#') && base === pageUrl;
+  if (pointsAtSamePage) return null;
+
+  let resolved: URL;
+  try {
+    resolved = new URL(trimmed, base);
+  } catch {
+    return null;
+  }
+  if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return null;
+  if (resolved.username || resolved.password) return null;
+
+  resolved.hash = '';
+  const href = resolved.toString();
+  return { href, id: normalizeUrl(href) };
+};
+
 export const parseLinks = (html: string, pageUrl: string): ParsedLink[] => {
   const doc = parseWithoutOverrides(numberTags(html));
   const base = resolveBase(doc, pageUrl);
   const links = new Map<string, ParsedLink>();
 
   const add = (el: Element, rawUrl: string | null, resourceType: ResourceType) => {
-    const trimmed = rawUrl && withoutTagNumbers(rawUrl).trim();
-    if (!trimmed) return;
-    const pointsAtSamePage = trimmed.startsWith('#') && base === pageUrl;
-    if (pointsAtSamePage) return;
-
-    let resolved: URL;
-    try {
-      resolved = new URL(trimmed, base);
-    } catch {
-      return;
-    }
-    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return;
-    if (resolved.username || resolved.password) return;
-
-    resolved.hash = '';
-    const href = resolved.toString();
-    const id = normalizeUrl(href);
-    const known = links.get(id);
+    const address = resolveLink(rawUrl, base, pageUrl);
+    if (!address) return;
+    const known = links.get(address.id);
     if (known) known.elements.add(el);
-    else links.set(id, { href, id, resourceType, elements: new Set([el]) });
+    else links.set(address.id, { ...address, resourceType, elements: new Set([el]) });
   };
 
   doc.querySelectorAll('a[href], area[href]').forEach((el) => add(el, el.getAttribute('href'), 'page'));
