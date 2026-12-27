@@ -275,7 +275,7 @@ export const recheckSentence = (stage: Stage, { pages, answered, fixed }: { page
   if (stage === 'stopped') {
     return answered === 0 ? 'Stopped before checking any pages' : `Stopped after checking ${answered} of ${plural(pages, 'page')}`;
   }
-  if (fixed === 0) return pages === 1 ? '1 page is still broken' : `${pages} pages are still broken`;
+  if (fixed === 0) return pages === 1 ? 'The page is still broken' : `${pages} pages are still broken`;
   if (fixed === pages) {
     if (pages === 1) return '1 broken page now works';
     return pages === 2 ? 'Both broken pages now work' : `All ${pages} broken pages now work`;

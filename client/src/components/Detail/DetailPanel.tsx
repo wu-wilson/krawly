@@ -9,10 +9,12 @@ import { useCrawlStore } from '../../store/crawlStore';
 import { sheetCover } from '../../graph/viewMath';
 
 import type { DetailLayout } from './DetailContent';
+import type { CrawlNode } from '../../engine/types';
 
 interface DetailPanelProps {
   layout: DetailLayout;
   focusRequest: number;
+  onCheckAgain: (pages: CrawlNode[]) => void;
 }
 
 export const PANEL_QUERY = `${WIDE_QUERY}, (min-width: 540px) and (max-height: 639.98px)`;
@@ -27,7 +29,7 @@ const flushLayout = (element: HTMLElement | null): void => {
   element?.getBoundingClientRect();
 };
 
-export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }) => {
+export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, onCheckAgain }) => {
   const selectedId = useCrawlStore((s) => s.selectedNodeId);
   const [shownId, setShownId] = useState(selectedId);
   if (selectedId && shownId !== selectedId) setShownId(selectedId);
@@ -119,7 +121,15 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest }
           <span className="h-1 w-9 rounded-xs bg-line-strong" />
         </div>
       )}
-      <DetailContent key={shown.id} node={shown} scopeHost={scopeHost} layout={layout} onClose={handleClose} />
+      <DetailContent
+        key={shown.id}
+        node={shown}
+        scopeHost={scopeHost}
+        layout={layout}
+        detailsRef={containerRef}
+        onClose={handleClose}
+        onCheckAgain={onCheckAgain}
+      />
     </section>
   );
 };

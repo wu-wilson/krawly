@@ -45,9 +45,11 @@ Wording about pages lives in `engine/statusText.ts`, and wording for empty and f
 
 Copy is plain sentences with no em dashes or colons. Krawly is spelled with a K only as the product name, so "crawl" stays "crawl".
 
+After rechecking a single page, the status sentence says "The page is still broken", because "1 page is still broken" would read as the site's total.
+
 ## Clipboard
 
-Copy text to the clipboard with `useCopy`. It falls back to `execCommand`, because `navigator.clipboard` is missing in older browsers and on insecure origins.
+Copy text to the clipboard with `useCopy`. It falls back to `execCommand`, because `navigator.clipboard` is missing in older browsers and on insecure origins. When a copy button has only an icon, a check says it worked, and a note above the button says it didn't.
 
 ## Announcements
 

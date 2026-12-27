@@ -89,7 +89,7 @@ export const App: React.FC = () => {
               <ReportView active={view === 'report'} onShowInGraph={handleShowInGraph} />
             </div>
             <div className={view === 'graph' ? undefined : 'hidden'}>
-              <DetailPanel layout={detailLayout} focusRequest={focusRequest} />
+              <DetailPanel layout={detailLayout} focusRequest={focusRequest} onCheckAgain={recheck} />
             </div>
           </>
         )}

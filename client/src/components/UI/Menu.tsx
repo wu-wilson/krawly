@@ -87,6 +87,7 @@ export const Menu: React.FC<MenuProps> = ({ trigger, items, className = '' }) =>
         size={trigger.size ?? 'md'}
         icon={trigger.icon}
         iconOnlyBelowLg={trigger.iconOnlyBelowLg}
+        title={trigger.iconOnlyBelowLg ? trigger.label : undefined}
         aria-label={trigger.ariaLabel}
         aria-haspopup="menu"
         aria-expanded={open}
