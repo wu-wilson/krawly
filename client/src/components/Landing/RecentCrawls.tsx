@@ -52,7 +52,7 @@ export const RecentCrawls: React.FC<RecentCrawlsProps> = ({ menu }) => {
           <div
             key={crawl.url}
             role="row"
-            className={`relative flex rounded-[5px] hover:bg-wash-hover ${activeColumn ? 'bg-wash-hover' : ''}
+            className={`group relative flex rounded-[5px] hover:bg-wash-hover ${activeColumn ? 'bg-wash-hover' : ''}
               ${addressActive ? ACTIVE_RING : ''} ${HOVER_TRANSITION}`}
           >
             <span role="gridcell" aria-selected={addressActive || undefined} className="min-w-0 flex-1">
@@ -61,7 +61,12 @@ export const RecentCrawls: React.FC<RecentCrawlsProps> = ({ menu }) => {
                   <span title={crawl.url} className="truncate text-sm text-ink">
                     {address}
                   </span>
-                  <span className="flex-none text-[12.5px] tabular-nums text-ink-3">{crawlAge(crawl.startedAt)}</span>
+                  <span
+                    className={`flex-none text-[12.5px] tabular-nums group-hover:text-ink-2 ${activeColumn ? 'text-ink-2' : 'text-ink-3'}
+                      ${HOVER_TRANSITION}`}
+                  >
+                    {crawlAge(crawl.startedAt)}
+                  </span>
                 </span>
               </CellButton>
             </span>
