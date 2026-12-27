@@ -9,25 +9,28 @@ paths:
 
 ## TypeScript
 
-- Strict mode enabled in both client and server. Prefer `interface` for object shapes, `type` for unions and intersections.
+- Strict mode is on in both client and server.
+- Prefer `interface` for object shapes, and `type` for unions and intersections.
+- Prefer pure functions, and early returns over deeply nested conditionals.
 
 ## React Components
 
-- Functional components only — `const` arrow functions with `React.FC<Props>`. The one class is `ErrorBoundary`, which React has no hook for. It also stops the crawl, which runs outside React and would carry on behind the error page. When a parent needs a DOM ref, take `ref` as a prop. Generic components, which `React.FC` can't type, are written as `const X = <T extends string>(props: XProps<T>): React.ReactElement`. Wrap a component in `React.memo<Props>` (with a `displayName`) only when a parent re-renders it often with unchanged props.
-- Props interfaces are named `{ComponentName}Props` and sit above the component, with file-level constants between them and private sub-components and helpers after it.
-- If a component exceeds ~150 lines, extract sub-components or custom hooks.
-- Extract hooks when logic exceeds ~20 lines or is reused across components.
-- Name event handlers `handle{Event}` (e.g., `handleShowInGraph`).
+- Write components as `const` arrow functions typed `React.FC<Props>`. `React.FC` can't type a generic one, so write those as `const X = <T extends string>(props: XProps<T>): React.ReactElement`.
+- `ErrorBoundary` is the one class, since React has no hook for it. It also stops the crawl, which runs outside React and would carry on behind the error page.
+- Name the props interface `{ComponentName}Props` and put it above the component. File-level constants go between the two, and private sub-components and helpers go after the component.
+- When a parent needs a DOM ref, take `ref` as a prop.
+- Wrap a component in `React.memo<Props>` (with a `displayName`) only when a parent re-renders it often with unchanged props.
+- Extract sub-components or custom hooks when a component exceeds ~150 lines, and a hook when its logic exceeds ~20 lines or is reused.
 
-## Naming & Files
+## Naming
 
-- PascalCase for component files, camelCase for utility and hook files.
+- Component files are PascalCase. Utility and hook files are camelCase.
+- Event handlers are `handle{Event}`, like `handleShowInGraph`.
 
 ## Imports
 
-- Group with blank lines between groups: React and third-party libraries → Components → Hooks and stores → Utils and engine modules → Types (using `import type`).
+- Group with a blank line between groups, in this order: React and third-party libraries, components, hooks and stores, utils and engine modules, then types (using `import type`).
 
-## Code Patterns
+## Error Handling
 
-- Prefer pure functions. Use early returns instead of deeply nested conditionals.
 - Wrap async operations in try/catch with meaningful error messages, and surface errors that affect the visitor in the UI.
