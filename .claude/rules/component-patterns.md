@@ -33,7 +33,11 @@ Changing the value of a view or filter, such as `styles` for stylesheets, breaks
 
 The last five sites crawled are kept in `localStorage` (`utils/recentCrawls.ts`), one entry per host, each with the address as it was crawled and when that crawl started. They never leave the browser, so keep them out of the URL, exports, requests, and logs.
 
-A crawl is saved only once its start page answers, so a typo or an unreachable proxy never adds one. Anything saved that doesn't fit is dropped as it's read, and the list is read again just before each write so two tabs keep each other's crawls. Storage can be blocked or full, which must never break a crawl or the page.
+A crawl is saved once its start page answers, even with an error like a 404, so an address that never answers isn't saved. Anything saved that doesn't fit is dropped as it's read. The list is read again just before each write, so tabs keep each other's crawls unless two save at almost the same moment. Storage can be blocked or full, which must never break a crawl or the page.
+
+The landing page's address field shows them in a menu (`components/Landing/RecentCrawls.tsx`, with its state and keys in `hooks/useRecentMenu.ts`). It opens when someone clicks, taps, or tabs into the empty field or presses Arrow Down there, never because code moved focus, and reads the list again each time. A tap outside closes it, but a scroll doesn't, so every row can be reached on a short screen. With nothing saved, the field is a plain text field. Removing a row drops whatever is saved for its host, even a newer crawl from another tab.
+
+To screen readers it's a combobox with a grid, since a menu item or a listbox option can't hold a second button. The arrow keys move by row and column, which puts Clear all above the first row's x. They leave focus in the field and point `aria-activedescendant` at the active button, so typing still lands in the field. A screen reader can put focus on a button directly, and the next arrow key, Escape, or removal returns it.
 
 ## Copy
 

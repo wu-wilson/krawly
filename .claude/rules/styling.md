@@ -7,10 +7,12 @@ paths:
   - "client/src/hooks/useCrawlMap.ts"
   - "client/src/hooks/useFrameLoop.ts"
   - "client/src/hooks/useLandingHandoff.ts"
+  - "client/src/hooks/useRecentMenu.ts"
   - "client/src/components/UI/styles.ts"
   - "client/src/components/Landing/demoCrawl.ts"
   - "client/src/components/Landing/layout.ts"
   - "client/src/components/Landing/silkPaths.ts"
+  - "client/src/utils/doubleTap.ts"
 ---
 
 # Styling
@@ -48,7 +50,7 @@ Every clickable element has a hover state, a keyboard focus outline, and a color
 
 - **Transition:** `HOVER_TRANSITION` leaves the outline out, so focus shows at once.
 - **Hover:** `hover:` applies only where a fine pointer can hover (redefined in `index.css`), so a tap doesn't leave a control looking hovered. Text fields show it only while unfocused (`hover:not-focus-within:`).
-- **Focus ring:** `FOCUS_RING` is a 2px accent outline outside the element. Use `FOCUS_RING_INSET` for controls that fill their container edge to edge (report list rows, menu items, segments, zoom buttons), where an outside ring would be clipped or covered by a neighbor. A report table row draws the same ring on itself through `has-focus-visible:`, since its button stretches over the whole row.
+- **Focus ring:** `FOCUS_RING` is a 2px accent outline outside the element. Use `FOCUS_RING_INSET` for controls that fill their container edge to edge (report list rows, menu items, segments, zoom buttons), where an outside ring would be clipped or covered by a neighbor. A report table row draws the same ring on itself through `has-focus-visible:`, since its button stretches over the whole row. The arrow keys in the recent crawls menu leave focus in the address field, so the menu draws the ring on its active row or button itself.
 - **Room for the ring:** an outside ring needs 4px inside a scroll container. The filter bar's tab group pads itself, and the details and report have it in their content padding. The details and the page also keep 4px of scroll padding, so Tab never scrolls a ring past the edge.
 - **Text fields:** focus is an ink border and `shadow-focus`. Neither shows in forced colors, so use `focus:outline-hidden`, which still outlines the field there.
 - **Forced colors:** a pressed control is underlined (`index.css`) and a primary button outlined, since the fills that set them apart are gone.
@@ -62,7 +64,7 @@ Keyboard focus never drops to the page when the control holding it goes away. `<
 - `EmptyState` sends focus to `<main>` when it replaces the focused control, or when its own action removes it. It does this from a layout effect, whose cleanup runs before the element is gone. The phone filters' Clear button does the same as it's pressed.
 - Pause and Resume share one button to keep focus. When a crawl ends, focus on its controls moves to Share, which has to be decided as the status changes, before they unmount.
 - The details take focus when a page opens, even one they already show, and give it back on closing, or to `<main>` when it can't go back. Their container takes it rather than a button, so a click on the map shows no ring.
-- A menu closes when focus leaves it by any route, and when its items change while it's open, so a tap meant for one can't land on another.
+- A menu closes when focus leaves it by any route, and when its items change while it's open, so a tap meant for one can't land on another. The recent crawls menu stays open as its rows are removed, so it ignores a double tap's second tap when that lands on something new (`utils/doubleTap.ts`). That relies on keying the rows by address, or the next row would reuse the button just pressed and lose its site too. Opening the menu has the same guard, since a phone's keyboard can move the page between the two taps.
 - A menu calls `preventDefault()` on the Escape it handles, and the details ignore an Escape marked that way, so one press doesn't close both.
 
 ## Animation

@@ -4,6 +4,8 @@ export const FOCUS_RING_INSET = 'focus-visible:outline-2 focus-visible:-outline-
 
 export const HOVER_TRANSITION = 'transition-[color,background-color,border-color,text-decoration-color] duration-200 ease-quart';
 
+export const MENU_SURFACE = 'absolute top-full z-50 mt-1.5 animate-menu-in rounded-lg border border-line bg-surface p-1 shadow-menu';
+
 export const BLEED_ROW = '-mx-2 w-[calc(100%+16px)] rounded-[5px] px-2 hover:bg-wash-row';
 
 export const TEXT_LINK = `rounded-xs text-ink-2 underline decoration-line-strong underline-offset-[3px] hover:text-ink hover:decoration-ink

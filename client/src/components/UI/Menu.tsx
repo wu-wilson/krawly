@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { Button } from './Button';
-import { FOCUS_RING_INSET, HOVER_TRANSITION } from './styles';
+import { FOCUS_RING_INSET, HOVER_TRANSITION, MENU_SURFACE } from './styles';
 
 import type { IconName } from './Icon';
 
@@ -99,7 +99,7 @@ export const Menu: React.FC<MenuProps> = ({ trigger, items, className = '' }) =>
           role="menu"
           aria-labelledby={triggerId}
           onKeyDown={handleKeyDown}
-          className="absolute right-0 top-full z-50 mt-1.5 min-w-[168px] animate-menu-in rounded-lg border border-line bg-surface p-1 shadow-menu"
+          className={`right-0 min-w-[168px] ${MENU_SURFACE}`}
         >
           {items.map((item, i) => (
             <button
