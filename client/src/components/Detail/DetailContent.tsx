@@ -1,13 +1,12 @@
 import React from 'react';
 
-import { Button, ButtonLink } from '../UI/Button';
 import { Disclosure } from '../UI/Disclosure';
+import { DetailActions } from './DetailActions';
 import { DetailHeader } from './DetailHeader';
 import { LinkRows } from './LinkRows';
 import { PathTrail } from './PathTrail';
 import { RedirectChain } from './RedirectChain';
 
-import { useCopy } from '../../hooks/useCopy';
 import { COARSE_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 
 import { clicksFromStart, plural, typeLabel } from '../../engine/statusText';
@@ -23,11 +22,8 @@ interface DetailContentProps {
   onClose: () => void;
 }
 
-const COPY_LABELS = { idle: 'Copy URL', copied: 'Copied', failed: 'Couldn’t copy' } as const;
-
 export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, layout, onClose }) => {
   const coarsePointer = useMediaQuery(COARSE_QUERY);
-  const { copy, state: copyState } = useCopy();
   const sheet = layout === 'sheet';
   const touch = sheet || coarsePointer;
 
@@ -92,25 +88,7 @@ export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, 
         </div>
       </div>
 
-      <div
-        className={`flex flex-wrap gap-2 border-t border-line ${sheet ? 'px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3' : 'px-5 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3.5'}`}
-      >
-        <ButtonLink
-          href={node.finalUrl ?? node.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          variant="secondary"
-          size={touch ? 'touch' : 'lg'}
-          icon="external"
-          className={sheet ? 'flex-1' : ''}
-        >
-          Open page
-        </ButtonLink>
-        <Button variant="ghost" size={touch ? 'touch' : 'lg'} icon={copyState === 'copied' ? 'check' : 'copy'} onClick={() => copy(node.url)}>
-          {COPY_LABELS[copyState]}
-        </Button>
-        <span role="status" className="sr-only">{copyState === 'idle' ? '' : COPY_LABELS[copyState]}</span>
-      </div>
+      <DetailActions node={node} layout={layout} touch={touch} />
     </div>
   );
 });
