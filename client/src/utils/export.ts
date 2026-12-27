@@ -19,8 +19,8 @@ const triggerDownload = (filename: string, content: string, mimeType: string): v
 const escapeCsvValue = (value: string): string =>
   /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 
-export const exportCsv = (nodes: CrawlNode[]): void => {
-  const headers = ['URL', 'Status', 'HTTP Code', 'Reason', 'Response Time (ms)', 'Type', 'Depth', 'Links Found', 'Redirects', 'Error'];
+export const exportCsv = (nodes: CrawlNode[], allNodes: Map<string, CrawlNode>): void => {
+  const headers = ['URL', 'Status', 'HTTP Code', 'Reason', 'Response Time (ms)', 'Type', 'Depth', 'Links Found', 'Redirects', 'Error', 'Linked from'];
   const rows = nodes.map((node) => {
     const status = describeStatus(node);
     return [
@@ -34,6 +34,7 @@ export const exportCsv = (nodes: CrawlNode[]): void => {
       node.outbound.length,
       escapeCsvValue(node.redirects.map((hop) => `${hop.status} ${hop.url}`).join(' | ')),
       escapeCsvValue(node.error ?? ''),
+      escapeCsvValue(node.inbound.map((id) => allNodes.get(id)?.url ?? id).join(' | ')),
     ];
   });
 
