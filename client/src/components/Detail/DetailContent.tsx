@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { Disclosure } from '../UI/Disclosure';
+import { FOCUS_RING_INSET } from '../UI/styles';
 import { DetailActions } from './DetailActions';
 import { DetailHeader } from './DetailHeader';
 import { LinkRows } from './LinkRows';
@@ -33,8 +34,8 @@ export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, 
   if (node.contentType) rows.push(['Content type', node.contentType.split(';')[0]]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-      <div className="min-h-24 flex-1 scroll-py-1 overflow-y-auto">
+    <div className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${FOCUS_RING_INSET}`}>
+      <div className={`min-h-24 flex-1 scroll-py-1 overflow-y-auto ${FOCUS_RING_INSET}`}>
         <DetailHeader node={node} scopeHost={scopeHost} layout={layout} touch={touch} onClose={onClose} />
 
         <div className={sheet ? 'px-4 pb-3 pt-0.5' : 'px-5 pb-5 pt-1'}>

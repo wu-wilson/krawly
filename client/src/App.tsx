@@ -85,9 +85,10 @@ export const App: React.FC = () => {
             <div className={`absolute inset-0 ${view === 'graph' ? '' : 'invisible'}`}>
               <GraphView insetRight={insetRight} insetBottom={insetBottom} active={view === 'graph'} />
             </div>
-            <div className={`absolute inset-0 overflow-auto pb-[env(safe-area-inset-bottom)] ${view === 'report' ? '' : 'invisible'}`}>
+            <div className={`peer absolute inset-0 overflow-auto pb-[env(safe-area-inset-bottom)] outline-none ${view === 'report' ? '' : 'invisible'}`}>
               <ReportView active={view === 'report'} onShowInGraph={handleShowInGraph} />
             </div>
+            <div className="pointer-events-none absolute inset-0 z-10 hidden outline-2 -outline-offset-2 outline-accent peer-focus-visible:block" />
             <div className={view === 'graph' ? undefined : 'hidden'}>
               <DetailPanel layout={detailLayout} focusRequest={focusRequest} onCheckAgain={recheck} />
             </div>
