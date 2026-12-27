@@ -1,11 +1,8 @@
 const DOUBLE_TAP_MS = 500;
 const DOUBLE_TAP_PX = 24;
 
-const TAP_START = 'pointerdown';
 export const TAP_END = 'pointerup';
-const FOCUS_MOVE = 'mousedown';
-const PRESS = 'click';
-const TAP_EVENTS = [TAP_START, TAP_END, FOCUS_MOVE, PRESS] as const;
+const TAP_EVENTS = ['pointerdown', TAP_END, 'mousedown', 'click'] as const;
 
 export const isSecondTap = (first: MouseEvent, e: MouseEvent): boolean =>
   e.timeStamp - first.timeStamp <= DOUBLE_TAP_MS && Math.hypot(e.clientX - first.clientX, e.clientY - first.clientY) <= DOUBLE_TAP_PX;
