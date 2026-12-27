@@ -121,7 +121,7 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onCheckBroken, onSha
 
 const handleCsv = (): void => {
   const { nodes, filter } = useCrawlStore.getState();
-  exportCsv(filterNodes(nodes, filter));
+  exportCsv(filterNodes(nodes, filter), nodes);
 };
 
 const handleJson = (): void => {

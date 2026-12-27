@@ -28,7 +28,10 @@ export const ReportView: React.FC<ReportViewProps> = ({ active, onShowInGraph })
   const [shownNodes, setShownNodes] = useState(() => useCrawlStore.getState().nodes);
   if (liveNodes && liveNodes !== shownNodes) setShownNodes(liveNodes);
 
-  const rows = useMemo(() => buildReportRows(filterNodes(shownNodes, filter), scopeHost, sort), [shownNodes, filter, scopeHost, sort]);
+  const rows = useMemo(
+    () => buildReportRows(filterNodes(shownNodes, filter), shownNodes, scopeHost, sort),
+    [shownNodes, filter, scopeHost, sort],
+  );
 
   const handleSort = (field: SortField) => {
     setSort((prev) => (prev.field === field ? { field, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { field, dir: 'asc' }));
