@@ -19,7 +19,7 @@ The store batches a crawl's updates with `queueMicrotask`. Mutations happen in p
 - Use `useCrawlHosts` and `useStatusLine` for the hosts and the status sentence.
 - Inside event handlers, read `useCrawlStore.getState()`.
 
-Filtering and counting are pure helpers in `store/filters.ts`. Exports go through them too, so a file holds only the pages that pass the filters, and JSON only the edges between them. The CSV's Linked from column still lists every page that links to a row, including ones the filters hide.
+Filtering and counting are pure helpers in `store/filters.ts`. Exports go through them too, so a file holds only the pages that pass the filters, and JSON only the edges between them. The CSV's Linked from column still lists every page that links to a row, including ones the filters hide. Each file's blob URL is revoked in a `setTimeout`, because revoking it right after the click can cancel the download in some browsers.
 
 ## The URL
 
