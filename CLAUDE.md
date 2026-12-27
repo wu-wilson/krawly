@@ -15,6 +15,7 @@ The proxy is guarded against SSRF, in `src/security/`. Every address a hostname 
 
 - `./launch.sh` installs dependencies on first run, then starts the proxy (port 3001) and the client (port 5173). Ctrl+C stops both, and so does either `npm run dev` ending. A crashed proxy doesn't end its own, since `tsx watch` stays up. The script starts each one with `exec` so that its `kill` reaches npm itself.
 - `npm run build` in `client/` (tsc and Vite) and in `server/` (tsc) is the type check. There are no tests.
+- `railway redeploy --service <name> --from-source --yes` deploys `master` to production, where the name is `server` or `client`. Deploys are manual, so only run this when asked.
 
 ## Key Decisions
 
