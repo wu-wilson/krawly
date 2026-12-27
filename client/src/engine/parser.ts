@@ -31,6 +31,15 @@ const LINEAR_TIME_SRCSET_CANDIDATE = /([^\s,](?:\S*[^\s,])?)(?:\s[^,]*)?/g;
 const srcsetUrls = (srcset: string): string[] =>
   Array.from(srcset.matchAll(LINEAR_TIME_SRCSET_CANDIDATE), (match) => match[1]);
 
+const parseWithoutOverrides = (html: string): Document => {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const strip = (attribute: string, selector: string) =>
+    Document.prototype.querySelectorAll.call(doc, selector).forEach((el) => Element.prototype.removeAttribute.call(el, attribute));
+  strip('name', '[name]');
+  strip('id', 'button, fieldset, img, input, object, output, select, textarea');
+  return doc;
+};
+
 const resolveBase = (doc: Document, pageUrl: string): string => {
   const declaredBase = doc.querySelector('base[href]')?.getAttribute('href');
   if (!declaredBase) return pageUrl;
@@ -42,7 +51,7 @@ const resolveBase = (doc: Document, pageUrl: string): string => {
 };
 
 export const parseLinks = (html: string, pageUrl: string): ParsedLink[] => {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const doc = parseWithoutOverrides(html);
   const base = resolveBase(doc, pageUrl);
   const links = new Map<string, ParsedLink>();
 
