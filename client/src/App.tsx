@@ -11,10 +11,12 @@ import { LandingPage } from './components/Landing/LandingPage';
 import { ReportView } from './components/Report/ReportView';
 
 import { useCrawl } from './hooks/useCrawl';
+import { useFocusFallback } from './hooks/useFocusFallback';
 import { useLandingHandoff } from './hooks/useLandingHandoff';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useUrlSync } from './hooks/useUrlSync';
 import { selectRootFailed, useCrawlStore } from './store/crawlStore';
+import { filterBroken } from './store/filters';
 
 import { withoutAssumedScheme } from './engine/urlUtils';
 
@@ -26,8 +28,10 @@ export const App: React.FC = () => {
   const limitReached = useCrawlStore((s) => s.limitReached);
   const rootFailed = useCrawlStore(selectRootFailed);
   const detailLayout = useMediaQuery(PANEL_QUERY) ? 'panel' : 'sheet';
-  const { startCrawl, clearCrawl } = useCrawl();
+  const { startCrawl, recheck, clearCrawl } = useCrawl();
   const { showLanding, isTransitioning, draftAddress, startFromLanding, goHome } = useLandingHandoff(startCrawl, clearCrawl);
+
+  const mainRef = useFocusFallback();
 
   useUrlSync();
 
@@ -40,6 +44,8 @@ export const App: React.FC = () => {
     const { startUrl } = useCrawlStore.getState();
     if (startUrl) startCrawl(startUrl);
   };
+
+  const handleCheckBroken = () => recheck(filterBroken(useCrawlStore.getState().nodes));
 
   const [focusRequest, setFocusRequest] = useState(0);
   const handleShowInGraph = (id: string) => {
@@ -59,7 +65,7 @@ export const App: React.FC = () => {
     <div
       className="flex h-svh flex-col overflow-hidden bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-[13px] @container"
     >
-      <TopBar onHome={() => goHome()} />
+      <TopBar onHome={() => goHome()} onCheckBroken={handleCheckBroken} />
       {!rootFailed && (
         <>
           <div className="sm:hidden">
@@ -71,7 +77,7 @@ export const App: React.FC = () => {
           {limitReached && <LimitNotice />}
         </>
       )}
-      <main tabIndex={-1} className="relative min-h-0 flex-1 overflow-hidden outline-none">
+      <main ref={mainRef} tabIndex={-1} className="relative min-h-0 flex-1 overflow-hidden outline-none">
         {rootFailed ? (
           <CrawlFailed onRetry={handleRetry} onChangeAddress={handleChangeAddress} />
         ) : (
