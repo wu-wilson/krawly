@@ -39,13 +39,15 @@ Once a crawl is over, whether it finished or was stopped, "Check broken again" r
 
 A recheck never adds pages or edges. If a fixed page has links, they aren't followed, and its details say so.
 
-A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page as it was if no answer comes. The recheck's own progress goes in the node's `recheck`:
+A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page as it was if no answer comes. The recheck's own progress goes in the node's `recheck`, which is cleared when a page joins a new one, so the status sentence only counts the latest:
 
 - `checking`: its request is in flight, so it reads "Checking" and gets the map's fetching ring. Stopping drops the request and clears this. Pages still waiting for a slot aren't marked.
 - `answered`: its new answer is in, recorded as a crawl would record it, even when it's another error. A page that was answered and isn't `broken` any more counts as fixed (`isFixed` in `limits.ts`).
 - `proxyFailed`: the proxy couldn't check it (see Node Statuses), so there's no new answer. It counts as neither checked nor fixed.
 
-A page that's checked again loses its old mark first. The JSON export leaves `recheck` out.
+A page the proxy couldn't check also gets `keptEarlierResult`, which lasts until the site answers. From it, the report says "Couldn't check again", and the details say the result is an earlier one. A later recheck that's stopped, or that never reaches the page, leaves it in place, and it's only hidden while the page reads "Checking".
+
+The JSON export leaves both fields out.
 
 ## Scope
 
