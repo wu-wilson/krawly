@@ -3,6 +3,7 @@ import React from 'react';
 import { TONE_CLASS } from '../Detail/StatusCode';
 import { Icon } from '../UI/Icon';
 import { FOCUS_RING, HOVER_TRANSITION, rowBackground } from '../UI/styles';
+import { LinkedFrom } from './LinkedFrom';
 
 import { isSlow } from '../../engine/limits';
 import { responseMs } from '../../engine/statusText';
@@ -56,7 +57,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
       </div>
     </div>
     <div role="rowgroup">
-      {rows.map(({ node, path, status, type }) => {
+      {rows.map(({ node, path, status, type, linkedFrom }) => {
         const selected = node.id === selectedId;
         const ms = responseMs(node);
         return (
@@ -75,6 +76,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
                 className="-my-2.5 block w-full scroll-mt-9 py-2.5 text-left outline-none after:absolute after:inset-0 coarse:scroll-mt-11"
               >
                 <span className="block truncate font-medium">{path}</span>
+                {linkedFrom && <LinkedFrom text={linkedFrom} />}
               </button>
             </span>
             <span role="cell" className="flex items-baseline gap-2 whitespace-nowrap">

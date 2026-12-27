@@ -11,6 +11,11 @@ export interface StatusDescription {
   tone: StatusTone;
 }
 
+export interface InboundDescription {
+  first: string;
+  others: string | null;
+}
+
 const REASONS: Record<number, string> = {
   200: 'OK',
   201: 'Created',
@@ -216,6 +221,16 @@ const TYPE_LABELS: Record<ResourceType, string> = {
 export const typeLabel = (type: ResourceType): string => TYPE_LABELS[type];
 
 export const clicksFromStart = (depth: number): string => (depth === 0 ? 'Start page' : `${plural(depth, 'click')} from start`);
+
+export const describeInbound = (node: CrawlNode, nodes: Map<string, CrawlNode>, scopeHost: string): InboundDescription | null => {
+  if (node.inbound.length === 0) return null;
+  const [firstId] = node.inbound;
+  const others = node.inbound.length - 1;
+  return {
+    first: `Linked from ${displayPath(nodes.get(firstId)?.url ?? firstId, scopeHost)}`,
+    others: others > 0 ? `and ${others} more` : null,
+  };
+};
 
 export const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
