@@ -52,8 +52,8 @@ export const filterNodes = (nodes: Map<string, CrawlNode>, filter: FilterState):
 export const filterBroken = (nodes: Map<string, CrawlNode>): CrawlNode[] =>
   filterNodes(nodes, { ...DEFAULT_FILTER, statusFilter: 'broken' });
 
-export const filterEdges = (edges: CrawlEdge[], ids: Set<string>): CrawlEdge[] =>
-  edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target));
+export const filterEdges = (edges: Map<string, CrawlEdge>, ids: Set<string>): CrawlEdge[] =>
+  Array.from(edges.values()).filter((edge) => ids.has(edge.source) && ids.has(edge.target));
 
 export const computeStats = (nodes: Map<string, CrawlNode>): CrawlStats => {
   const stats = { ...EMPTY_STATS, total: nodes.size };
