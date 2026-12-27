@@ -35,6 +35,10 @@ The last five sites crawled are kept in `localStorage` (`utils/recentCrawls.ts`)
 
 A crawl is saved only once its start page answers, so a typo or an unreachable proxy never adds one. Anything saved that doesn't fit is dropped as it's read, and the list is read again just before each write so two tabs keep each other's crawls. Storage can be blocked or full, which must never break a crawl or the page.
 
+The landing page's address field shows them in a menu (`components/Landing/RecentCrawls.tsx`, with its state and keys in `hooks/useRecentMenu.ts`). It opens when someone clicks, taps, or tabs into the empty field or presses Arrow Down there, never because code moved focus, and reads the list again each time. With nothing saved, the field is a plain text field. Removing a row drops whatever is saved for its host, even a newer crawl from another tab.
+
+To screen readers it's a combobox with a grid, since a menu item or a listbox option can't hold a second button. Focus stays in the field while `aria-activedescendant` names the active button, so typing always lands in the field. The arrow keys move by row and column, which puts Clear all above the first row's x.
+
 ## Copy
 
 Wording about pages lives in `engine/statusText.ts`, and wording for empty and failed screens in `components/App/emptyCopy.ts`. Add to those rather than writing it inline, so the map, details, report, and exports all say the same thing.
