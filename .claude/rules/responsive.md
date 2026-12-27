@@ -48,8 +48,8 @@ Narrower screens adjust it in `index.css` (`.silk-upper` and `.silk-lower`):
 
 ## App Chrome
 
-- **Top bar:** the logo, the site's host, and a plain status sentence on the left, then the Graph/Report switch and the crawl's actions on the right (Pause and Stop while running, Resume and Stop while paused, Export and Share when done). The silk loading line runs along its bottom edge during a crawl.
-- **Narrower top bar:** below `md` the mark stands in for the logo, and the host sits over the status sentence. Below `sm` the actions move into a "more" menu, the switch moves to the row below, and a copied share link is confirmed in place of the status sentence. The host is cut short before the status sentence is.
+- **Top bar:** the logo, the site's host, and a plain status sentence on the left, then the Graph/Report switch and the crawl's actions on the right (Pause and Stop while running, Resume and Stop while paused, Export and Share when done, after Check broken again if anything is broken). The silk loading line runs along its bottom edge during a crawl or a recheck.
+- **Narrower top bar:** below `lg`, Check broken again shows only its icon, and so does Export beside it, so the status sentence keeps its room (`iconOnlyBelowLg` on `Button`). Below `md` the mark stands in for the logo, and the host sits over the status sentence. Below `sm` the actions move into a "more" menu, the switch moves to the row below, and a copied share link is confirmed in place of the status sentence. The host is cut short before the status sentence is.
 - **Filter bar (`sm` and up):** the status tabs with their counts, the type select, and the search field, which `/` focuses while the bar is showing. The tabs and type select scroll sideways if space runs out.
 - **Phone controls (below `sm`):** the Graph/Report switch and one native select for the status filter, with counts. Phones have no type or search controls, so when a shared link brings those filters, a row below names them with a Clear button.
 - **Limit notice:** a note under the filters once a crawl hits its page limit.

@@ -1,4 +1,4 @@
-import { isSlow } from '../engine/limits';
+import { isFixed, isSlow } from '../engine/limits';
 import { readableUrl } from '../engine/urlUtils';
 
 import type { CrawlEdge, CrawlNode, ResourceType } from '../engine/types';
@@ -18,6 +18,12 @@ export interface CrawlStats {
   broken: number;
   redirects: number;
   slow: number;
+}
+
+export interface RecheckProgress {
+  pages: number;
+  answered: number;
+  fixed: number;
 }
 
 export const DEFAULT_FILTER: FilterState = { statusFilter: 'all', typeFilter: 'all', search: '' };
@@ -49,6 +55,9 @@ export const filterNodes = (nodes: Map<string, CrawlNode>, filter: FilterState):
   return isFilterActive(filter) ? all.filter((node) => matchesFilter(node, filter)) : all;
 };
 
+export const filterBroken = (nodes: Map<string, CrawlNode>): CrawlNode[] =>
+  filterNodes(nodes, { ...DEFAULT_FILTER, statusFilter: 'broken' });
+
 export const filterEdges = (edges: CrawlEdge[], ids: Set<string>): CrawlEdge[] =>
   edges.filter((edge) => ids.has(edge.source) && ids.has(edge.target));
 
@@ -60,4 +69,14 @@ export const computeStats = (nodes: Map<string, CrawlNode>): CrawlStats => {
     if (isSlow(node)) stats.slow++;
   }
   return stats;
+};
+
+export const recheckProgress = (nodes: Map<string, CrawlNode>, ids: string[]): RecheckProgress => {
+  const progress = { pages: ids.length, answered: 0, fixed: 0 };
+  for (const id of ids) {
+    const node = nodes.get(id);
+    if (node?.recheck === 'answered') progress.answered++;
+    if (node && isFixed(node)) progress.fixed++;
+  }
+  return progress;
 };

@@ -1,12 +1,12 @@
 import { create } from 'zustand';
 import { shallow } from 'zustand/shallow';
 
-import { DEFAULT_FILTER, EMPTY_STATS, computeStats, filterNodes } from './filters';
+import { DEFAULT_FILTER, EMPTY_STATS, computeStats, filterNodes, recheckProgress } from './filters';
 
 import { URL_PARAMS, readUrlState } from '../utils/urlState';
 
 import type { CrawlEdge, CrawlNode, CrawlStatus } from '../engine/types';
-import type { CrawlStats, FilterState } from './filters';
+import type { CrawlStats, FilterState, RecheckProgress } from './filters';
 
 export type AppView = 'graph' | 'report';
 
@@ -30,10 +30,12 @@ interface CrawlState {
   pausedAt: number | null;
   endReason: EndReason | null;
   limitReached: boolean;
+  recheckIds: string[] | null;
 }
 
 interface CrawlActions {
   beginCrawl: (url: string) => void;
+  beginRecheck: (ids: string[]) => void;
   pauseCrawl: () => void;
   resumeCrawl: () => void;
   stopCrawl: () => void;
@@ -56,6 +58,11 @@ export const selectRoot = (state: CrawlStore): CrawlNode | undefined =>
 
 export const selectRootFailed = (state: CrawlStore): boolean =>
   state.status === 'complete' && selectRoot(state)?.status === 'broken';
+
+export const selectScopeUrl = (state: CrawlStore): string => selectRoot(state)?.finalUrl ?? state.startUrl ?? '';
+
+export const selectRecheck = (state: CrawlStore): RecheckProgress | null =>
+  state.recheckIds && recheckProgress(state.nodes, state.recheckIds);
 
 export const selectNoMatches = (state: CrawlStore): boolean =>
   state.nodes.size > 0 && filterNodes(state.nodes, state.filter).length === 0;
@@ -87,6 +94,7 @@ const idleCrawl = (): Omit<CrawlState, 'filter' | 'view'> => ({
   pausedAt: null,
   endReason: null,
   limitReached: false,
+  recheckIds: null,
 });
 
 export const useCrawlStore = create<CrawlStore>((set, get) => {
@@ -135,6 +143,10 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
     set(idleCrawl());
   };
 
+  const dropPreviousAnswers = (ids: string[]) => {
+    for (const id of ids) get().updateNode(id, { recheck: undefined });
+  };
+
   return {
     ...idleCrawl(),
     filter: { ...DEFAULT_FILTER, ...initialUrlState.filter },
@@ -143,6 +155,11 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
     beginCrawl: (url: string) => {
       resetCrawl();
       set({ status: 'crawling', startUrl: url, startTime: Date.now() });
+    },
+
+    beginRecheck: (ids: string[]) => {
+      dropPreviousAnswers(ids);
+      set({ status: 'crawling', recheckIds: ids });
     },
 
     pauseCrawl: () => {

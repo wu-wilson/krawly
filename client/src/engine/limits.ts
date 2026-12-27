@@ -8,6 +8,10 @@ export const CRAWL_LIMITS = {
   maxRedirects: 5,
 } as const;
 
+export const isBeingChecked = (node: CrawlNode): boolean => node.status === 'pending' || node.recheck === 'checking';
+
+export const isFixed = (node: CrawlNode): boolean => node.recheck === 'answered' && node.status !== 'broken';
+
 export const SLOW_RESPONSE_MS = 1000;
 
 export const isSlow = (node: CrawlNode): boolean =>

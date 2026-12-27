@@ -11,23 +11,25 @@ import { useCrawlHosts } from '../../hooks/useCrawlHosts';
 import { useStatusLine } from '../../hooks/useStatusLine';
 import { selectNoMatches, selectRootFailed, selectUrlSearch, useCrawlStore } from '../../store/crawlStore';
 
-import { crawlAnnouncement, LIMIT_SENTENCE } from '../../engine/statusText';
+import { crawlAnnouncement, LIMIT_SENTENCE, recheckAnnouncement } from '../../engine/statusText';
 import { noMatchCopy } from './emptyCopy';
 import { VIEW_OPTIONS } from './options';
 
 interface TopBarProps {
   onHome: () => void;
+  onCheckBroken: () => void;
 }
 
 const COPY_RESULTS = { copied: 'Link copied', failed: 'Couldn’t copy the link' } as const;
 const ANNOUNCE_DELAY_MS = 100;
 
-export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
+export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
   const status = useCrawlStore((s) => s.status);
   const view = useCrawlStore((s) => s.view);
   const setView = useCrawlStore((s) => s.setView);
   const rootFailed = useCrawlStore(selectRootFailed);
   const limitReached = useCrawlStore((s) => s.limitReached);
+  const rechecked = useCrawlStore((s) => s.recheckIds !== null);
   const noMatchTitle = useCrawlStore((s) => (selectNoMatches(s) && !selectRootFailed(s) ? noMatchCopy(s.filter).title : ''));
   const { host } = useCrawlHosts();
   const statusLine = useStatusLine();
@@ -47,6 +49,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
   const copyResult = copyState === 'idle' ? null : COPY_RESULTS[copyState];
   const announcement = crawlAnnouncement(status, host, statusLine);
   const crawlState = limitReached ? `${announcement}. ${LIMIT_SENTENCE}` : announcement;
+  const runState = rechecked ? recheckAnnouncement(status, statusLine) : crawlState;
 
   return (
     <header className="relative border-b border-line pt-[env(safe-area-inset-top)]">
@@ -74,7 +77,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
             )}
           </div>
           <span role="status" className="sr-only">
-            {announcing ? crawlState : ''}
+            {announcing ? runState : ''}
           </span>
           <span role="status" className="sr-only">
             {copyResult ?? ''}
@@ -91,7 +94,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome }) => {
               <span aria-hidden="true" className={`${DIVIDER} max-sm:hidden`} />
             </>
           )}
-          <CrawlActions onShare={handleShare} copyState={copyState} />
+          <CrawlActions onCheckBroken={onCheckBroken} onShare={handleShare} copyState={copyState} />
         </div>
       </div>
 

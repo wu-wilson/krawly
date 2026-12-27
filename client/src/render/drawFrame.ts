@@ -199,7 +199,12 @@ const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: B
     return Math.round(label.alpha * 100);
   };
   const ordered = [...frame.labels].sort((a, b) => drawPriority(b) - drawPriority(a));
-  const pages = frame.nodes.map(({ x, y, r }): Box => [x - r, y - r, x + r, y + r]);
+  const pages = frame.nodes.map(({ x, y, r, labelClearance = r }): Box => [
+    x - labelClearance,
+    y - labelClearance,
+    x + labelClearance,
+    y + labelClearance,
+  ]);
   const placed: Box[] = [];
   for (const label of ordered) {
     if (label.alpha <= 0) continue;

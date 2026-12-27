@@ -1,4 +1,4 @@
-import { CRAWL_LIMITS, followsLinks, isHtml, isSlow } from './limits';
+import { CRAWL_LIMITS, followsLinks, isBeingChecked, isFixed, isHtml, isSlow } from './limits';
 import { hostOf, readableUrl } from './urlUtils';
 
 import type { CrawlNode, CrawlStatus, ResourceType } from './types';
@@ -149,14 +149,9 @@ export const toneForCode = (code: number): StatusTone => {
 };
 
 export const describeStatus = (node: CrawlNode): StatusDescription => {
-  switch (node.status) {
-    case 'queued':
-      return { code: null, reason: 'Waiting', tone: 'muted' };
-    case 'pending':
-      return { code: null, reason: 'Checking', tone: 'muted' };
-    case 'skipped':
-      return { code: null, reason: 'Not checked', tone: 'muted' };
-  }
+  if (isBeingChecked(node)) return { code: null, reason: 'Checking', tone: 'muted' };
+  if (node.status === 'queued') return { code: null, reason: 'Waiting', tone: 'muted' };
+  if (node.status === 'skipped') return { code: null, reason: 'Not checked', tone: 'muted' };
   if (!node.httpStatus) {
     return { code: null, reason: describeFailure(node.error).reason, tone: 'broken' };
   }
@@ -167,37 +162,52 @@ export const describeStatus = (node: CrawlNode): StatusDescription => {
   return { code: node.httpStatus, reason: reasonPhrase(node.httpStatus), tone: toneForCode(node.httpStatus) };
 };
 
-export const responseMs = (node: CrawlNode): number | null => (node.httpStatus ? node.responseTime : null);
+export const responseMs = (node: CrawlNode): number | null => (node.httpStatus && !isBeingChecked(node) ? node.responseTime : null);
 
 export const explainNode = (node: CrawlNode, scopeHost: string): string => {
+  if (isBeingChecked(node)) return 'Krawly is checking this page now.';
   if (node.status === 'queued') return 'This page is waiting its turn to be checked.';
-  if (node.status === 'pending') return 'Krawly is checking this page now.';
   if (node.status === 'skipped') return 'The crawl was stopped before Krawly checked this page.';
   if (!node.httpStatus) return explainFailure(node);
 
   const isPage = node.resourceType === 'page';
   const external = hostOf(node.url) !== scopeHost;
+  const couldHaveLinks = followsLinks(node.resourceType, node.depth, !external);
+  const fixed = isFixed(node);
   let sentence: string;
 
   if (node.status === 'broken') {
-    sentence = followsLinks(node.resourceType, node.depth, !external)
+    sentence = couldHaveLinks
       ? 'This page returned an error, so Krawly couldn’t read any links on it.'
       : `This ${isPage ? 'link' : 'file'} returned an error.`;
   } else if (node.status === 'redirect') {
     const hops = node.redirects.length;
     const target = node.finalUrl ? displayPath(node.finalUrl, scopeHost) : 'another address';
-    if (hops > 1) sentence = `This address redirects ${hops} times before landing on ${target}.`;
-    else if (hops === 1) sentence = `This address redirects to ${target}.`;
+    const subject = fixed ? 'This address works now. It' : 'This address';
+    if (hops > 1) sentence = `${subject} redirects ${hops} times before landing on ${target}.`;
+    else if (hops === 1) sentence = `${subject} redirects to ${target}.`;
     else if (node.headers?.location) sentence = 'This address answered with a redirect that Krawly doesn’t follow.';
     else sentence = 'This address answered with a redirect but didn’t say where to go.';
+    const landedOnSite = node.finalUrl !== null && hostOf(node.finalUrl) === scopeHost;
+    if (fixed && couldHaveLinks && landedOnSite && isHtml(node.contentType)) sentence += ' Krawly didn’t follow its links.';
   } else if (!isPage) {
-    sentence = 'Krawly checked that this file loads. It doesn’t read files for links.';
+    sentence = fixed
+      ? 'This file works now. Krawly doesn’t read files for links.'
+      : 'Krawly checked that this file loads. It doesn’t read files for links.';
   } else if (external) {
-    sentence = 'This page is on another site, so Krawly checked it without following its links.';
+    sentence = fixed
+      ? 'This page works now. It’s on another site, so Krawly didn’t follow its links.'
+      : 'This page is on another site, so Krawly checked it without following its links.';
   } else if (node.depth >= CRAWL_LIMITS.maxDepth) {
-    sentence = `This page is ${clicksFromStart(node.depth)}, so Krawly checked it without reading its links.`;
+    sentence = fixed
+      ? `This page works now. It’s ${clicksFromStart(node.depth)}, so Krawly didn’t read its links.`
+      : `This page is ${clicksFromStart(node.depth)}, so Krawly checked it without reading its links.`;
   } else if (!isHtml(node.contentType)) {
-    sentence = 'This link loads a file rather than a web page, so there were no links to read.';
+    sentence = fixed
+      ? 'This link works now. It loads a file rather than a web page, so there were no links to read.'
+      : 'This link loads a file rather than a web page, so there were no links to read.';
+  } else if (fixed) {
+    sentence = 'This page works now. Krawly didn’t follow its links.';
   } else {
     sentence = `Krawly read this page and found ${plural(node.outbound.length, 'link')}.`;
   }
@@ -240,16 +250,37 @@ export const crawlAnnouncement = (status: CrawlStatus, host: string, finished: s
   return finished;
 };
 
+export const recheckAnnouncement = (status: CrawlStatus, sentence: string): string =>
+  status === 'paused' ? 'Checking paused' : sentence;
+
 export const mapSummary = (host: string, counts: { total: number; broken: number; redirects: number }): string =>
   `Crawl map of ${host} with ${plural(counts.total, 'page')}, ${counts.broken} broken and ${counts.redirects} redirecting`;
 
 export const LIMIT_SENTENCE = `Krawly checks up to ${CRAWL_LIMITS.maxUrls} pages in one crawl, so pages further from your start page aren’t included.`;
 
-export const crawlSentence = (stage: 'crawling' | 'paused' | 'stopped' | 'finished', pages: number, seconds: number): string => {
+type Stage = 'crawling' | 'paused' | 'stopped' | 'finished';
+
+export const crawlSentence = (stage: Stage, pages: number, seconds: number): string => {
   if (stage === 'crawling') return `Crawling, ${plural(pages, 'page')} found`;
   if (stage === 'paused') return `Paused at ${plural(pages, 'page')}`;
   if (stage === 'stopped') return `Stopped at ${plural(pages, 'page')}`;
   return `Crawled ${plural(pages, 'page')} in ${seconds.toFixed(1)} seconds`;
+};
+
+export const CHECK_BROKEN_LABEL = 'Check broken again';
+
+export const recheckSentence = (stage: Stage, { pages, answered, fixed }: { pages: number; answered: number; fixed: number }): string => {
+  if (stage === 'crawling') return `Checking ${plural(pages, 'page')} again`;
+  if (stage === 'paused') return `Paused with ${answered} of ${plural(pages, 'page')} checked`;
+  if (stage === 'stopped') {
+    return answered === 0 ? 'Stopped before checking any pages' : `Stopped after checking ${answered} of ${plural(pages, 'page')}`;
+  }
+  if (fixed === 0) return pages === 1 ? '1 page is still broken' : `${pages} pages are still broken`;
+  if (fixed === pages) {
+    if (pages === 1) return '1 broken page now works';
+    return pages === 2 ? 'Both broken pages now work' : `All ${pages} broken pages now work`;
+  }
+  return `${fixed} of ${pages} broken pages now ${fixed === 1 ? 'works' : 'work'}`;
 };
 
 const MAX_LABEL_CHARS = 28;

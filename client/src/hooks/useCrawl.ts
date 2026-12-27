@@ -1,14 +1,24 @@
 import { useCallback, useRef } from 'react';
 
-import { useCrawlStore } from '../store/crawlStore';
+import { selectScopeUrl, useCrawlStore } from '../store/crawlStore';
 
 import { createCrawler } from '../engine/crawler';
+import { createRechecker } from '../engine/rechecker';
 import { rememberCrawl } from '../utils/recentCrawls';
+
+import type { CrawlNode } from '../engine/types';
 
 const PROXY_URL = import.meta.env.VITE_PROXY_URL || 'http://localhost:3001';
 
+interface Run {
+  pause: () => void;
+  resume: () => void;
+  stop: () => void;
+}
+
 interface UseCrawlReturn {
   startCrawl: (url: string) => void;
+  recheck: (pages: CrawlNode[]) => void;
   clearCrawl: () => void;
 }
 
@@ -18,6 +28,21 @@ export const useCrawl = (): UseCrawlReturn => {
   const teardown = useCallback(() => {
     teardownRef.current?.();
     teardownRef.current = null;
+  }, []);
+
+  const attach = useCallback((run: Run, ignoreLateAnswers: () => void) => {
+    const unsubscribe = useCrawlStore.subscribe((state, prev) => {
+      if (state.status === prev.status) return;
+      if (state.status === 'paused') run.pause();
+      else if (state.status === 'crawling') run.resume();
+      else if (state.status === 'complete') run.stop();
+    });
+
+    teardownRef.current = () => {
+      ignoreLateAnswers();
+      run.stop();
+      unsubscribe();
+    };
   }, []);
 
   const startCrawl = useCallback((url: string) => {
@@ -48,26 +73,37 @@ export const useCrawl = (): UseCrawlReturn => {
       },
     });
 
-    const unsubscribe = useCrawlStore.subscribe((state, prev) => {
-      if (state.status === prev.status) return;
-      if (state.status === 'paused') crawler.pause();
-      else if (state.status === 'crawling') crawler.resume();
-      else if (state.status === 'complete') crawler.stop();
+    attach(crawler, () => {
+      alive = false;
+    });
+    crawler.start(url);
+  }, [teardown, attach]);
+
+  const recheck = useCallback((pages: CrawlNode[]) => {
+    teardown();
+    const store = useCrawlStore.getState();
+    store.beginRecheck(pages.map((page) => page.id));
+
+    let alive = true;
+    const rechecker = createRechecker(PROXY_URL, selectScopeUrl(store), {
+      onNodeUpdated: (id, updates) => {
+        if (alive) store.updateNode(id, updates);
+      },
+      onComplete: () => {
+        if (alive) store.completeCrawl();
+      },
     });
 
-    teardownRef.current = () => {
+    attach(rechecker, () => {
       alive = false;
-      crawler.stop();
-      unsubscribe();
-    };
-
-    crawler.start(url);
-  }, [teardown]);
+    });
+    rechecker.start(pages);
+  }, [teardown, attach]);
 
   const clearCrawl = () => {
     teardown();
     useCrawlStore.getState().resetCrawl();
   };
 
-  return { startCrawl, clearCrawl };
+  return { startCrawl, recheck, clearCrawl };
 };
