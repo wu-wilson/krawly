@@ -26,7 +26,7 @@ export const RecentCrawls: React.FC<RecentCrawlsProps> = ({ menu }) => {
       id={menu.id}
       role="grid"
       aria-labelledby={headingId}
-      onMouseDown={keepFocusInField}
+      onMouseDown={(e) => e.preventDefault()}
       onKeyDown={menu.onKeyDown}
       className={`inset-x-0 ${MENU_SURFACE}`}
     >
@@ -100,5 +100,3 @@ const CellButton: React.FC<CellButtonProps> = ({ menu, cell, className, ...rest 
 };
 
 const scrollIntoView = (element: HTMLElement | null): void => element?.scrollIntoView({ block: 'nearest' });
-
-const keepFocusInField = (e: React.MouseEvent): void => e.preventDefault();
