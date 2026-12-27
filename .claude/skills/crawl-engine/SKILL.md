@@ -86,7 +86,7 @@ A broken page's details quote the link to fix on each page. For that, an edge ho
 
 The browser can make several elements from one tag. It splits a link that wraps a block inside a paragraph, and copies what's in a chosen `<option>` into `<selectedcontent>`. The copies look just like separate links, so `<a>` tags are counted in a second parse, renamed to `<param>`.
 
-A `<param>` can't hold anything, so it's never split, and unclosed ones don't nest and slow the page down. Closing tags are renamed too, since inside an SVG it can. The second copy is emptied once it's counted, because Chrome never frees one with a video or audio in it.
+A `<param>` can't hold anything, so it's never split, and unclosed ones don't nest and slow the page down. Closing tags are renamed too, since inside an SVG it can.
 
 Everything else is counted by element, and nothing inside `<selectedcontent>` counts. A link that leaves with no count, like a picture written only there, counts its elements instead.
 
@@ -97,6 +97,8 @@ Everything else is counted by element, and nothing inside `<selectedcontent>` co
 - Words stop at 200 characters, because a link can wrap a whole article. The cut never splits a character, such as an emoji made of several.
 
 Only links that get an edge have their words read, since a page can hold thousands more. The JSON export leaves the words and the count out.
+
+Both parsed copies of a page are emptied once they've been read, because Chrome never frees one with a video or audio in it. So `parseLinks` passes its links to a callback, where the crawler reads their words, and empties the page when that returns.
 
 ## Redirects
 
