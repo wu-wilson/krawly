@@ -50,6 +50,7 @@ Every clickable element has a hover state, a keyboard focus outline, and a color
 
 - **Transition:** `HOVER_TRANSITION` leaves the outline out, so focus shows at once.
 - **Hover:** `hover:` applies only where a fine pointer can hover (redefined in `index.css`), so a tap doesn't leave a control looking hovered. Text fields show it only while unfocused (`hover:not-focus-within:`).
+- **Contrast:** `ink-3` text is just short of 4.5:1 on `wash-hover`, so it darkens where that wash appears, as the time on a highlighted recent crawl does. An icon needs only 3:1 and can stay `ink-3`.
 - **Focus ring:** `FOCUS_RING` is a 2px accent outline outside the element. Use `FOCUS_RING_INSET` for controls that fill their container edge to edge (report list rows, menu items, segments, zoom buttons), where an outside ring would be clipped or covered by a neighbor. A report table row draws the same ring on itself through `has-focus-visible:`, since its button stretches over the whole row. The arrow keys in the recent crawls menu leave focus in the address field, so the menu draws the ring on its active row or button itself.
 - **Room for the ring:** an outside ring needs 4px inside a scroll container. The filter bar's tab group pads itself, and the details and report have it in their content padding. The details and the page also keep 4px of scroll padding, so Tab never scrolls a ring past the edge.
 - **Text fields:** focus is an ink border and `shadow-focus`. Neither shows in forced colors, so use `focus:outline-hidden`, which still outlines the field there.
