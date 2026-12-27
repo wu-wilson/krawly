@@ -93,7 +93,7 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onShare, copyState }
 
 const handleCsv = (): void => {
   const { nodes, filter } = useCrawlStore.getState();
-  exportCsv(filterNodes(nodes, filter));
+  exportCsv(filterNodes(nodes, filter), nodes);
 };
 
 const handleJson = (): void => {
