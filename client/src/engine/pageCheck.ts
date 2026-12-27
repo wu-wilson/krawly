@@ -1,0 +1,101 @@
+import { CRAWL_LIMITS, followsLinks } from './limits';
+import { isSameHost } from './urlUtils';
+
+import type { CrawlNode, NodeStatus, ProxyResponse } from './types';
+
+type PageAnswer = Pick<
+  CrawlNode,
+  'status' | 'httpStatus' | 'responseTime' | 'headers' | 'contentType' | 'error' | 'redirects' | 'finalUrl'
+>;
+
+interface PageCheck {
+  response: ProxyResponse;
+  answer: PageAnswer;
+  readsLinks: boolean;
+}
+
+const PROXY_REPLY_HEAD_START_MS = 2000;
+const CLIENT_TIMEOUT_MS = CRAWL_LIMITS.requestTimeoutMs + PROXY_REPLY_HEAD_START_MS;
+
+const classifyStatus = (httpStatus: number, redirected: boolean): NodeStatus => {
+  if (httpStatus >= 200 && httpStatus < 300) return redirected ? 'redirect' : 'healthy';
+  if (httpStatus >= 300 && httpStatus < 400) return 'redirect';
+  return 'broken';
+};
+
+const isProxyResponse = (data: unknown): data is ProxyResponse =>
+  typeof data === 'object' &&
+  data !== null &&
+  'status' in data &&
+  typeof data.status === 'number' &&
+  'responseTime' in data &&
+  typeof data.responseTime === 'number' &&
+  'headers' in data &&
+  typeof data.headers === 'object' &&
+  data.headers !== null &&
+  'redirects' in data &&
+  Array.isArray(data.redirects);
+
+const failure = (message: string): ProxyResponse => ({
+  status: 0,
+  headers: {},
+  responseTime: 0,
+  body: null,
+  finalUrl: null,
+  redirects: [],
+  error: message,
+});
+
+const fetchViaProxy = async (proxyBaseUrl: string, url: string, headOnly: boolean, signal: AbortSignal): Promise<ProxyResponse> => {
+  const proxyUrl = `${proxyBaseUrl}/${headOnly ? 'head' : 'fetch'}?url=${encodeURIComponent(url)}`;
+  const timeoutController = new AbortController();
+  const timeoutId = setTimeout(() => timeoutController.abort(), CLIENT_TIMEOUT_MS);
+  const onAbort = () => timeoutController.abort();
+  signal.addEventListener('abort', onAbort);
+
+  try {
+    const response = await fetch(proxyUrl, { signal: timeoutController.signal });
+    const data: unknown = await response.json().catch((err: unknown) => {
+      // Safari reports a reply that isn't JSON as a DOMException, not an instance of SyntaxError.
+      if (err instanceof Error && err.name === 'SyntaxError') return null;
+      throw err;
+    });
+    // Safari can finish reading a reply after its request is aborted.
+    signal.throwIfAborted();
+    if (response.ok && isProxyResponse(data)) return data;
+    return failure(response.status === 429 ? 'Proxy rate limit' : `Proxy error ${response.status}`);
+  } catch (err: unknown) {
+    signal.throwIfAborted();
+    const clientTimedOut = err instanceof Error && err.name === 'AbortError';
+    return failure(clientTimedOut ? 'Proxy did not respond' : 'Proxy unreachable');
+  } finally {
+    clearTimeout(timeoutId);
+    signal.removeEventListener('abort', onAbort);
+  }
+};
+
+export const checkPage = async (
+  proxyBaseUrl: string,
+  page: Pick<CrawlNode, 'url' | 'depth' | 'resourceType'>,
+  scopeUrl: string,
+  signal: AbortSignal,
+): Promise<PageCheck> => {
+  const readsLinks = followsLinks(page.resourceType, page.depth, isSameHost(page.url, scopeUrl));
+  const response = await fetchViaProxy(proxyBaseUrl, page.url, !readsLinks, signal);
+  const redirected = response.redirects.length > 0;
+
+  return {
+    response,
+    readsLinks,
+    answer: {
+      status: classifyStatus(response.status, redirected),
+      httpStatus: response.status,
+      responseTime: response.responseTime,
+      headers: response.headers,
+      contentType: response.headers['content-type'] ?? null,
+      error: response.error ?? null,
+      redirects: response.redirects,
+      finalUrl: redirected ? response.finalUrl : null,
+    },
+  };
+};

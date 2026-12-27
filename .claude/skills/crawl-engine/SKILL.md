@@ -10,7 +10,9 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 
 ## Modules
 
-- `crawler.ts` runs the crawl: the queue, concurrency, depth, scope, the URL limit, and pause, resume, and stop.
+- `crawler.ts` runs the crawl: depth, scope, the URL limit, and following links.
+- `pageCheck.ts` checks one page through the proxy and turns the reply into the node's fields.
+- `checkQueue.ts` works through the checks: concurrency, and pause, resume, and stop.
 - `parser.ts` finds the links in a page's HTML with the browser's own DOMParser.
 - `urlUtils.ts` normalizes addresses, turns a typed or shared one into a crawlable URL (`toCrawlUrl`), and decodes percent-encoded ones for display and search (`readableUrl`).
 - `limits.ts` holds the hard caps, which the landing page's spec list also reads, and small rules shared with the UI, like what counts as slow (`isSlow`, 1 second or more).
