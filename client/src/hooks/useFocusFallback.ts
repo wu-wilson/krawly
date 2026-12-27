@@ -11,7 +11,9 @@ export const useFocusFallback = (): React.RefObject<HTMLElement | null> => {
         if (state.nodes === prev.nodes) return;
         const focused = document.activeElement;
         const checkAfterRender = () => {
-          if (!focused?.isConnected && document.activeElement === document.body) fallbackRef.current?.focus({ preventScroll: true });
+          const focusedControlLeft = !focused?.isConnected;
+          const nothingElseTookFocus = document.activeElement === document.body;
+          if (focusedControlLeft && nothingElseTookFocus) fallbackRef.current?.focus({ preventScroll: true });
         };
         setTimeout(checkAfterRender, 0);
       }),

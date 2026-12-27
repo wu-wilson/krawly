@@ -143,6 +143,10 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
     set(idleCrawl());
   };
 
+  const dropPreviousAnswers = (ids: string[]) => {
+    for (const id of ids) get().updateNode(id, { recheck: undefined });
+  };
+
   return {
     ...idleCrawl(),
     filter: { ...DEFAULT_FILTER, ...initialUrlState.filter },
@@ -154,7 +158,7 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
     },
 
     beginRecheck: (ids: string[]) => {
-      for (const id of ids) get().updateNode(id, { recheck: undefined });
+      dropPreviousAnswers(ids);
       set({ status: 'crawling', recheckIds: ids });
     },
 

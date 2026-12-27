@@ -11,7 +11,7 @@ type PageAnswer = Pick<
 interface PageCheck {
   response: ProxyResponse;
   answer: PageAnswer;
-  readsLinks: boolean;
+  crawlReadsLinks: boolean;
 }
 
 const PROXY_REPLY_HEAD_START_MS = 2000;
@@ -80,13 +80,13 @@ export const checkPage = async (
   scopeUrl: string,
   signal: AbortSignal,
 ): Promise<PageCheck> => {
-  const readsLinks = followsLinks(page.resourceType, page.depth, isSameHost(page.url, scopeUrl));
-  const response = await fetchViaProxy(proxyBaseUrl, page.url, !readsLinks, signal);
+  const crawlReadsLinks = followsLinks(page.resourceType, page.depth, isSameHost(page.url, scopeUrl));
+  const response = await fetchViaProxy(proxyBaseUrl, page.url, !crawlReadsLinks, signal);
   const redirected = response.redirects.length > 0;
 
   return {
     response,
-    readsLinks,
+    crawlReadsLinks,
     answer: {
       status: classifyStatus(response.status, redirected),
       httpStatus: response.status,

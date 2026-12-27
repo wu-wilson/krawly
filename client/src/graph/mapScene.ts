@@ -48,8 +48,8 @@ interface NodeMotion {
   moveStart: number;
   appearAt: number;
   fetchStart: number | null;
-  resolvedAt: number | null;
-  answeredAt: number | null;
+  firstSettledAt: number | null;
+  lastSettledAt: number | null;
   focus: Record<FocusChannel, Ease> | null;
 }
 
@@ -85,7 +85,7 @@ const isUnresolved = (status: NodeStatus): boolean => status === 'queued' || sta
 
 const hasFetchPulse = (node: CrawlNode): boolean => isBeingChecked(node) && node.parentId !== null;
 
-const wasAnswered = (before: CrawlNode, after: CrawlNode): boolean =>
+const justSettled = (before: CrawlNode, after: CrawlNode): boolean =>
   (isUnresolved(before.status) && !isUnresolved(after.status)) || (before.recheck === 'checking' && after.recheck === 'answered');
 
 const easedValue = (ease: Ease, now: number): number =>
@@ -125,7 +125,7 @@ export const createMapScene = (): MapScene => {
       const existing = motions.get(node.id);
       if (!existing) {
         const appearAt = now + Math.min(added * STAGGER_MS, MAX_STAGGER_MS);
-        const resolvedAt = isUnresolved(node.status) ? null : appearAt;
+        const firstSettledAt = isUnresolved(node.status) ? null : appearAt;
         motions.set(node.id, {
           node,
           placed: false,
@@ -138,17 +138,17 @@ export const createMapScene = (): MapScene => {
           moveStart: now,
           appearAt,
           fetchStart: isBeingChecked(node) ? now : null,
-          resolvedAt,
-          answeredAt: resolvedAt,
+          firstSettledAt,
+          lastSettledAt: firstSettledAt,
           focus: null,
         });
         added += 1;
         continue;
       }
       if (isBeingChecked(node) && !isBeingChecked(existing.node)) existing.fetchStart = now;
-      if (wasAnswered(existing.node, node)) {
-        existing.answeredAt = Math.max(now, existing.appearAt);
-        existing.resolvedAt ??= existing.answeredAt;
+      if (justSettled(existing.node, node)) {
+        existing.lastSettledAt = Math.max(now, existing.appearAt);
+        existing.firstSettledAt ??= existing.lastSettledAt;
       }
       existing.node = node;
     }
@@ -192,7 +192,7 @@ export const createMapScene = (): MapScene => {
     const labels: FrameLabel[] = [];
     const selectionRings: FrameRing[] = [];
     let startRing: FrameRing | null = null;
-    const crawling = Array.from(motions.values()).some((m) => isUnresolved(m.node.status));
+    const pagesStillSliding = Array.from(motions.values()).some((m) => isUnresolved(m.node.status));
 
     for (const m of motions.values()) {
       if (now < m.appearAt) continue;
@@ -221,13 +221,13 @@ export const createMapScene = (): MapScene => {
         edges.push({ curve, childEdgeAt, grow: edgeGrow(now - m.appearAt), alpha, trail: easedValue(m.focus.trail, now) });
       }
 
-      const resolvedAge = m.resolvedAt === null ? null : now - m.resolvedAt;
-      const answeredAge = m.answeredAt === null ? null : now - m.answeredAt;
+      const sinceFirstSettled = m.firstSettledAt === null ? null : now - m.firstSettledAt;
+      const sinceLastSettled = m.lastSettledAt === null ? null : now - m.lastSettledAt;
       nodes.push({
         x: at.x,
         y: at.y,
-        r: nodeRadius(now - m.appearAt, answeredAge),
-        labelClearance: nodeRadius(now - m.appearAt, resolvedAge),
+        r: nodeRadius(now - m.appearAt, sinceLastSettled),
+        labelClearance: nodeRadius(now - m.appearAt, sinceFirstSettled),
         glyph: isBeingChecked(node) ? 'fetching' : GLYPHS[node.status],
         alpha,
       });
@@ -237,12 +237,12 @@ export const createMapScene = (): MapScene => {
         pulses.push({ x, y, alpha });
       }
 
-      if ((node.status === 'broken' || node.status === 'redirect') && answeredAge !== null) {
-        const ripple = rippleAt(at.x, at.y, answeredAge, node.status);
+      if ((node.status === 'broken' || node.status === 'redirect') && sinceLastSettled !== null) {
+        const ripple = rippleAt(at.x, at.y, sinceLastSettled, node.status);
         if (ripple) ripples.push({ ...ripple, alpha: ripple.alpha * alpha });
       }
 
-      const labelAlpha = resolvedAge === null ? 0 : labelFade(resolvedAge);
+      const labelAlpha = sinceFirstSettled === null ? 0 : labelFade(sinceFirstSettled);
       if (node.parentId === null) {
         startRing = { x: at.x, y: at.y, alpha: labelAlpha * alpha };
         labels.push({
@@ -251,7 +251,7 @@ export const createMapScene = (): MapScene => {
           isStartLabel: true,
           hovered: node.id === focus.hoveredId,
           alpha: labelAlpha * Math.max(alpha, hover),
-          overPageAlpha: labelAlpha * Math.max(crawling ? alpha : 0, hover),
+          overPageAlpha: labelAlpha * Math.max(pagesStillSliding ? alpha : 0, hover),
         });
       } else {
         const sectionAlpha = labelAlpha * alpha * easedValue(m.focus.section, now);
@@ -261,7 +261,7 @@ export const createMapScene = (): MapScene => {
             text: focus.labelFor(node),
             hovered: node.id === focus.hoveredId,
             alpha: Math.max(sectionAlpha, hover),
-            overPageAlpha: Math.max(crawling ? sectionAlpha : 0, hover),
+            overPageAlpha: Math.max(pagesStillSliding ? sectionAlpha : 0, hover),
           });
         }
       }
@@ -277,9 +277,9 @@ export const createMapScene = (): MapScene => {
     for (const m of motions.values()) {
       if (hasFetchPulse(m.node)) return true;
       if (now - m.moveStart < MOVE_MS || now < m.appearAt + Math.max(MOTION.grow, MOTION.pop)) return true;
-      if (m.answeredAt !== null) {
+      if (m.lastSettledAt !== null) {
         const ripples = m.node.status === 'broken' || m.node.status === 'redirect';
-        if (now - m.answeredAt < (ripples ? MOTION.ripple : Math.max(MOTION.settle, MOTION.labelFade))) return true;
+        if (now - m.lastSettledAt < (ripples ? MOTION.ripple : Math.max(MOTION.settle, MOTION.labelFade))) return true;
       }
       const eases = m.focus;
       if (eases && FOCUS_CHANNELS.some((channel) => now - eases[channel].start < MOTION.focus)) return true;

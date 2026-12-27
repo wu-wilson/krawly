@@ -15,6 +15,8 @@ interface Rechecker {
   stop: () => void;
 }
 
+const STOPPED_BEFORE_ANSWER: Partial<CrawlNode> = { recheck: undefined };
+
 export const createRechecker = (proxyBaseUrl: string, scopeUrl: string, callbacks: RecheckerCallbacks): Rechecker => {
   const queue = createCheckQueue(callbacks.onComplete);
 
@@ -24,7 +26,7 @@ export const createRechecker = (proxyBaseUrl: string, scopeUrl: string, callback
       const { answer } = await checkPage(proxyBaseUrl, page, scopeUrl, signal);
       callbacks.onNodeUpdated(page.id, { ...answer, recheck: 'answered' });
     } catch {
-      callbacks.onNodeUpdated(page.id, { recheck: undefined });
+      callbacks.onNodeUpdated(page.id, STOPPED_BEFORE_ANSWER);
     }
   };
 
