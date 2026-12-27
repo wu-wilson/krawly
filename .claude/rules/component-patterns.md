@@ -45,7 +45,7 @@ Wording about pages lives in `engine/statusText.ts`, and wording for empty and f
 
 Copy is plain sentences with no em dashes or colons. Krawly is spelled with a K only as the product name, so "crawl" stays "crawl".
 
-After rechecking a single page, the status sentence says "The page is still broken", because "1 page is still broken" would read as the site's total.
+After rechecking a single page, the status sentence says "The page is still broken" or "The page couldn't be checked", because "1 page" would read as the site's total. When only some of the pages could be checked, it's kept short enough for both counts to fit on a 320px screen.
 
 ## Clipboard
 

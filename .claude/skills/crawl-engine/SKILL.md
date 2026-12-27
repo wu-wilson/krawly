@@ -38,10 +38,11 @@ Once a crawl is over, whether it finished or was stopped, "Check broken again" r
 
 A recheck never adds pages or edges. If a fixed page has links, they aren't followed, and its details say so.
 
-A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page that wasn't reached as it was. The recheck's own progress goes in the node's `recheck`:
+A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page as it was if no answer comes. The recheck's own progress goes in the node's `recheck`:
 
 - `checking`: its request is in flight, so it reads "Checking" and gets the map's fetching ring. Stopping drops the request and clears this. Pages still waiting for a slot aren't marked.
-- `answered`: its new answer is in, recorded as a crawl would record it, even when it's another error or the proxy failed. A page that was answered and isn't `broken` any more counts as fixed (`isFixed` in `limits.ts`).
+- `answered`: its new answer is in, recorded as a crawl would record it, even when it's another error. A page that was answered and isn't `broken` any more counts as fixed (`isFixed` in `limits.ts`).
+- `proxyFailed`: the proxy couldn't check it (see Node Statuses), so there's no new answer. It counts as neither checked nor fixed.
 
 A page that's checked again loses its old mark first. The JSON export leaves `recheck` out.
 
@@ -89,7 +90,7 @@ A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its o
 - `broken`: a 4xx, a 5xx, or no response (timeout, unknown host, private address, too many redirects), even after a redirect. A fault while handling a page also marks it broken, so the rest of the crawl carries on.
 - `skipped`: queued or in flight when the crawl was stopped. The UI says "Not checked", and it doesn't count as broken.
 
-When the proxy itself fails (a 429, an outage, no answer in time, or a reply without the expected shape), the page is recorded as a failed request rather than with the target's status, and its copy blames the proxy instead of the site.
+When the proxy itself fails (a 429, an outage, no answer in time, or a reply without the expected shape), `checkPage` reports `proxyFailed`, so it can't be taken for the site's answer. A crawl has no earlier result to show, so it records the page as a failed request, and the copy blames the proxy instead of the site.
 
 ## Hard Caps
 
@@ -108,7 +109,7 @@ The engine reports discoveries and updates through `CrawlerCallbacks`. `hooks/us
 
 The store also records when the crawl ended, how long it was paused, and whether it finished or was stopped, for the status sentence ("Crawled 46 pages in 4.0 seconds", "Stopped at 23 pages").
 
-A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `complete`), so the same controls work for both. `recheckIds` holds the pages in the latest one. From then on the status sentence is about them ("2 of 3 broken pages now work"), counted from their nodes by `recheckProgress`.
+A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `complete`), so the same controls work for both. `recheckIds` holds the pages in the latest one. From then on the status sentence is about them ("2 of 3 broken pages now work", "1 of 3 works, 1 couldn't be checked"), counted from their nodes by `recheckProgress`.
 
 ## The Proxy
 
