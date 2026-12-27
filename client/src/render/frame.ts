@@ -6,6 +6,7 @@ export interface FrameNode {
   x: number;
   y: number;
   r: number;
+  labelClearance?: number;
   glyph: NodeGlyph;
   alpha?: number;
 }

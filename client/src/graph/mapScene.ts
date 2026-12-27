@@ -1,3 +1,4 @@
+import { isBeingChecked } from '../engine/limits';
 import { bowedLink, pointOnCubic } from '../render/cubic';
 import { labelPlacement, startLabelPlacement } from '../render/labels';
 import {
@@ -48,6 +49,7 @@ interface NodeMotion {
   appearAt: number;
   fetchStart: number | null;
   resolvedAt: number | null;
+  answeredAt: number | null;
   focus: Record<FocusChannel, Ease> | null;
 }
 
@@ -81,7 +83,10 @@ const GLYPHS: Record<NodeStatus, NodeGlyph> = {
 
 const isUnresolved = (status: NodeStatus): boolean => status === 'queued' || status === 'pending';
 
-const hasFetchPulse = (node: CrawlNode): boolean => node.status === 'pending' && node.parentId !== null;
+const hasFetchPulse = (node: CrawlNode): boolean => isBeingChecked(node) && node.parentId !== null;
+
+const wasAnswered = (before: CrawlNode, after: CrawlNode): boolean =>
+  (isUnresolved(before.status) && !isUnresolved(after.status)) || (before.recheck === 'checking' && after.recheck === 'answered');
 
 const easedValue = (ease: Ease, now: number): number =>
   ease.from + (ease.to - ease.from) * easeOutCubic(clamp01((now - ease.start) / MOTION.focus));
@@ -120,6 +125,7 @@ export const createMapScene = (): MapScene => {
       const existing = motions.get(node.id);
       if (!existing) {
         const appearAt = now + Math.min(added * STAGGER_MS, MAX_STAGGER_MS);
+        const resolvedAt = isUnresolved(node.status) ? null : appearAt;
         motions.set(node.id, {
           node,
           placed: false,
@@ -131,18 +137,18 @@ export const createMapScene = (): MapScene => {
           depth: 0,
           moveStart: now,
           appearAt,
-          fetchStart: node.status === 'pending' ? now : null,
-          resolvedAt: isUnresolved(node.status) ? null : appearAt,
+          fetchStart: isBeingChecked(node) ? now : null,
+          resolvedAt,
+          answeredAt: resolvedAt,
           focus: null,
         });
         added += 1;
         continue;
       }
-      if (existing.node.status !== node.status) {
-        if (node.status === 'pending') existing.fetchStart = now;
-        if (isUnresolved(existing.node.status) && !isUnresolved(node.status)) {
-          existing.resolvedAt = Math.max(now, existing.appearAt);
-        }
+      if (isBeingChecked(node) && !isBeingChecked(existing.node)) existing.fetchStart = now;
+      if (wasAnswered(existing.node, node)) {
+        existing.answeredAt = Math.max(now, existing.appearAt);
+        existing.resolvedAt ??= existing.answeredAt;
       }
       existing.node = node;
     }
@@ -216,15 +222,23 @@ export const createMapScene = (): MapScene => {
       }
 
       const resolvedAge = m.resolvedAt === null ? null : now - m.resolvedAt;
-      nodes.push({ x: at.x, y: at.y, r: nodeRadius(now - m.appearAt, resolvedAge), glyph: GLYPHS[node.status], alpha });
+      const answeredAge = m.answeredAt === null ? null : now - m.answeredAt;
+      nodes.push({
+        x: at.x,
+        y: at.y,
+        r: nodeRadius(now - m.appearAt, answeredAge),
+        labelClearance: nodeRadius(now - m.appearAt, resolvedAge),
+        glyph: isBeingChecked(node) ? 'fetching' : GLYPHS[node.status],
+        alpha,
+      });
 
-      if (node.status === 'pending' && curve && m.fetchStart !== null) {
+      if (isBeingChecked(node) && curve && m.fetchStart !== null) {
         const [x, y] = pointOnCubic(curve, easeInOutQuad(((now - m.fetchStart) % PULSE_MS) / PULSE_MS) * childEdgeAt);
         pulses.push({ x, y, alpha });
       }
 
-      if ((node.status === 'broken' || node.status === 'redirect') && resolvedAge !== null) {
-        const ripple = rippleAt(at.x, at.y, resolvedAge, node.status);
+      if ((node.status === 'broken' || node.status === 'redirect') && answeredAge !== null) {
+        const ripple = rippleAt(at.x, at.y, answeredAge, node.status);
         if (ripple) ripples.push({ ...ripple, alpha: ripple.alpha * alpha });
       }
 
@@ -263,9 +277,9 @@ export const createMapScene = (): MapScene => {
     for (const m of motions.values()) {
       if (hasFetchPulse(m.node)) return true;
       if (now - m.moveStart < MOVE_MS || now < m.appearAt + Math.max(MOTION.grow, MOTION.pop)) return true;
-      if (m.resolvedAt !== null) {
+      if (m.answeredAt !== null) {
         const ripples = m.node.status === 'broken' || m.node.status === 'redirect';
-        if (now - m.resolvedAt < (ripples ? MOTION.ripple : Math.max(MOTION.settle, MOTION.labelFade))) return true;
+        if (now - m.answeredAt < (ripples ? MOTION.ripple : Math.max(MOTION.settle, MOTION.labelFade))) return true;
       }
       const eases = m.focus;
       if (eases && FOCUS_CHANNELS.some((channel) => now - eases[channel].start < MOTION.focus)) return true;
