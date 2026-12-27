@@ -15,9 +15,9 @@ export const ignoreRepeatsThatActAgain = (): void => {
 };
 
 const mayRepeat = (e: KeyboardEvent, press: KeyboardEvent | null): boolean => {
+  if (e.key === 'Escape') return false;
   const types = e.key.length === 1;
-  const acts = e.key === 'Enter' || e.key === 'Escape';
-  if (!types && !acts) return true;
+  if (!types && e.key !== 'Enter') return true;
   if (!press || press.defaultPrevented || press.target !== e.target) return false;
   return types || (e.target instanceof Element && e.target.closest('[data-repeats-while-held]') !== null);
 };
