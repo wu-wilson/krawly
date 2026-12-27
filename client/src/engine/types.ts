@@ -32,6 +32,7 @@ export interface CrawlNode {
   headers: Record<string, string> | null;
   parentId: string | null;
   recheck?: 'checking' | 'answered' | 'proxyFailed';
+  keptEarlierResult?: boolean;
 }
 
 export interface RecheckProgress {

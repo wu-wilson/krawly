@@ -24,7 +24,10 @@ export const createRechecker = (proxyBaseUrl: string, scopeUrl: string, callback
     callbacks.onNodeUpdated(page.id, { recheck: 'checking' });
     try {
       const { result, proxyFailed } = await checkPage(proxyBaseUrl, page, scopeUrl, signal);
-      callbacks.onNodeUpdated(page.id, proxyFailed ? { recheck: 'proxyFailed' } : { ...result, recheck: 'answered' });
+      callbacks.onNodeUpdated(
+        page.id,
+        proxyFailed ? { recheck: 'proxyFailed', keptEarlierResult: true } : { ...result, recheck: 'answered', keptEarlierResult: false },
+      );
     } catch {
       callbacks.onNodeUpdated(page.id, STOPPED_BEFORE_ANSWER);
     }

@@ -162,14 +162,20 @@ export const describeStatus = (node: CrawlNode): StatusDescription => {
   return { code: node.httpStatus, reason: reasonPhrase(node.httpStatus), tone: toneForCode(node.httpStatus) };
 };
 
+export const COULDNT_CHECK_AGAIN = { underStatus: 'Couldn’t check again', afterReason: ', couldn’t check again' } as const;
+
 export const responseMs = (node: CrawlNode): number | null => (node.httpStatus && !isBeingChecked(node) ? node.responseTime : null);
 
 export const explainNode = (node: CrawlNode, scopeHost: string): string => {
   if (isBeingChecked(node)) return 'Krawly is checking this page now.';
   if (node.status === 'queued') return 'This page is waiting its turn to be checked.';
   if (node.status === 'skipped') return 'The crawl was stopped before Krawly checked this page.';
-  if (!node.httpStatus) return explainFailure(node);
 
+  const explanation = node.httpStatus ? explainAnswer(node, scopeHost) : explainFailure(node);
+  return node.keptEarlierResult ? `${explanation} This is the earlier result, because it couldn’t be checked again.` : explanation;
+};
+
+const explainAnswer = (node: CrawlNode, scopeHost: string): string => {
   const isPage = node.resourceType === 'page';
   const external = hostOf(node.url) !== scopeHost;
   const couldHaveLinks = followsLinks(node.resourceType, node.depth, !external);

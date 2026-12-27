@@ -4,7 +4,7 @@ import { TONE_CLASS } from '../Detail/StatusCode';
 import { CountedLine } from '../UI/CountedLine';
 import { FOCUS_RING_INSET, HOVER_TRANSITION, rowBackground } from '../UI/styles';
 
-import { responseMs } from '../../engine/statusText';
+import { COULDNT_CHECK_AGAIN, responseMs } from '../../engine/statusText';
 
 import type { ReportRow } from './reportRows';
 
@@ -16,7 +16,7 @@ interface ReportListProps {
 
 export const ReportList: React.FC<ReportListProps> = ({ rows, onOpen, selectedId }) => (
   <ul aria-label="Pages found">
-    {rows.map(({ node, path, status, linkedFrom }) => {
+    {rows.map(({ node, path, status, couldntCheckAgain, linkedFrom }) => {
       const ms = responseMs(node);
       const selected = node.id === selectedId;
       return (
@@ -34,7 +34,10 @@ export const ReportList: React.FC<ReportListProps> = ({ rows, onOpen, selectedId
               <span className={`font-medium ${TONE_CLASS[status.tone]}`}>{status.code ?? ''}</span>
             </span>
             <span className="mt-px flex justify-between gap-3 text-[12.5px] text-ink-3">
-              <span className={`truncate ${status.code === null ? TONE_CLASS[status.tone] : ''}`}>{status.reason}</span>
+              <span className="flex min-w-0">
+                <span className={`truncate ${status.code === null ? TONE_CLASS[status.tone] : ''}`}>{status.reason}</span>
+                {couldntCheckAgain && <span className="flex-none">{COULDNT_CHECK_AGAIN.afterReason}</span>}
+              </span>
               {ms !== null && <span className="flex-none">{ms} ms</span>}
             </span>
             {linkedFrom && <CountedLine text={linkedFrom} />}
