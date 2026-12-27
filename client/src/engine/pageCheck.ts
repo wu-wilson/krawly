@@ -61,7 +61,7 @@ const fetchViaProxy = async (proxyBaseUrl: string, url: string, headOnly: boolea
   signal.addEventListener('abort', onAbort);
 
   try {
-    const response = await fetch(proxyUrl, { signal: timeoutController.signal });
+    const response = await fetch(proxyUrl, { cache: 'no-store', signal: timeoutController.signal });
     const data: unknown = await response.json().catch((err: unknown) => {
       // Safari reports a reply that isn't JSON as a DOMException, not an instance of SyntaxError.
       if (err instanceof Error && err.name === 'SyntaxError') return null;
