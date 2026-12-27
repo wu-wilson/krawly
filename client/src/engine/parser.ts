@@ -33,7 +33,6 @@ const srcsetUrls = (srcset: string): string[] =>
   Array.from(srcset.matchAll(LINEAR_TIME_SRCSET_CANDIDATE), (match) => match[1]);
 
 const A_TAG_NAME = /<(\/?)a(?=[\s/>])/gi;
-const NEVER_SPLIT = 'param';
 
 const parseWithoutOverrides = (html: string): Document => {
   const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -75,9 +74,9 @@ const resolveLink = (rawUrl: string | null, base: string, pageUrl: string): Pick
 };
 
 const countATags = (html: string, base: string, pageUrl: string): Map<string, number> => {
-  const doc = parseWithoutOverrides(html.replace(A_TAG_NAME, `<$1${NEVER_SPLIT}`));
+  const doc = parseWithoutOverrides(html.replace(A_TAG_NAME, '<$1param'));
   const counts = new Map<string, number>();
-  doc.querySelectorAll(`${NEVER_SPLIT}[href]`).forEach((el) => {
+  doc.querySelectorAll('param[href]').forEach((el) => {
     const address = resolveLink(el.getAttribute('href'), base, pageUrl);
     if (address && !el.closest('selectedcontent')) counts.set(address.id, (counts.get(address.id) ?? 0) + 1);
   });
