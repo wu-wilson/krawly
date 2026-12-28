@@ -18,4 +18,4 @@ Thumbs.db
 *.swo
 
 .claude/settings.local.json
-.claude/worktrees/
+**/.claude/worktrees/
