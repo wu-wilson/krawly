@@ -25,7 +25,7 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 
 1. The start URL joins the queue at depth 0.
 2. The engine takes URLs off the queue up to the concurrency cap and requests them through the proxy. A page on the crawl's host that's short of the maximum depth goes to `/fetch`. Everything else (external links, anything linked as a file, like a script or an image, and pages at the maximum depth) goes to `/head`, since its links won't be read (`followsLinks` in `limits.ts`).
-3. When `/fetch` returns a successful (2xx) HTML page, the new links on it join the queue one level deeper. Error pages are never read, since their links belong to the site's error template. Neither is a page that redirected off the crawl's host, since it isn't part of the site. The start page is the exception, because the crawl's host moves with it (see Scope).
+3. When `/fetch` returns a successful (2xx) HTML page, the new links on it join the queue one level deeper. Error pages are never read, since their links belong to the site's error template, and neither are bot checks, which can come with a 202. A page that redirected off the crawl's host isn't read either, since it isn't part of the site. The start page is the exception, because the crawl's host moves with it (see Scope).
 4. As soon as a request finishes, the next URL takes its slot, except that a depth finishes before the next one starts. That way a page is always recorded at its shortest distance from the start, however the responses are timed.
 5. The crawl ends when the queue is empty and nothing is in flight, or when it's stopped.
 
@@ -42,8 +42,8 @@ A recheck never adds pages or edges. If a fixed page has links, they aren't foll
 A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page as it was if no answer comes. The recheck's own progress goes in the node's `recheck`, which is cleared when a page joins a new one, so the status sentence only counts the latest:
 
 - `checking`: its request is in flight, so it reads "Checking" and gets the map's fetching ring. Stopping drops the request and clears this. Pages still waiting for a slot aren't marked.
-- `answered`: its new answer is in, recorded as a crawl would record it, even when it's another error. A page that was answered and isn't `broken` any more counts as fixed (`isFixed` in `limits.ts`).
-- `proxyFailed`: the proxy couldn't check it (see Node Statuses), so there's no new answer. It counts as neither checked nor fixed.
+- `answered`: its new answer is in, recorded as a crawl would record it, even when it's another error. It counts as fixed if it's now `healthy` or `redirect` (`isFixed` in `limits.ts`). A page that's now `blocked` counts as one that couldn't be checked, like one the proxy failed on.
+- `proxyFailed`: the proxy couldn't check it (see Proxy Failures), so there's no new answer. It counts as neither checked nor fixed.
 
 A page the proxy couldn't check also gets `keptEarlierResult`, which lasts until a recheck marks the page `answered`. From it, the report says "Couldn't check again", and the details say the result is an earlier one if the proxy has ever managed to check the page. A later recheck that's stopped, or that never reaches the page, leaves it in place, and it's only hidden while the page reads "Checking".
 
@@ -104,7 +104,7 @@ Both parsed copies of a page are emptied once they've been read, because Chrome 
 
 The proxy returns every redirect it received, in order, as `redirects: [{ url, status }]` beside the final response. That includes the one that goes past the redirect cap, which it doesn't follow.
 
-A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its own when there was no hop to follow. The details list the full chain for any page that redirected, including one that ended up broken.
+A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its own when there was no hop to follow. The details list the full chain for any page that redirected, including one that ended up broken or blocked.
 
 ## Node Statuses
 
@@ -112,8 +112,23 @@ A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its o
 - `pending`: being fetched.
 - `healthy`: a 2xx at the requested address.
 - `redirect`: redirected before a 2xx, or answered a 3xx the proxy doesn't follow (no destination, or a 300 or 304).
-- `broken`: a 4xx, a 5xx, or no response (timeout, unknown host, private address, too many redirects), even after a redirect. A fault while handling a page also marks it broken, so the rest of the crawl carries on.
+- `blocked`: the final response is a bot check (`isBotCheck` in `pageCheck.ts`), whatever its code or the page's type, even after a redirect.
+- `broken`: any other 4xx or 5xx, or no response (timeout, unknown host, private address, too many redirects), even after a redirect. A fault while handling a page also marks it broken, so the rest of the crawl carries on.
 - `skipped`: queued or in flight when the crawl was stopped. The UI says "Not checked", and it doesn't count as broken.
+
+### Bot Checks
+
+Some sites answer a crawler with a check that only a browser can pass, which says nothing about the page itself. Three services mark theirs with a header:
+
+- **Cloudflare:** `cf-mitigated: challenge`.
+- **AWS WAF:** `x-amzn-waf-action: challenge`, which comes with a 202, or `captcha`, which comes with a 405.
+- **DataDome:** `x-datadome: protected`, but only with a 401 or 403, since pages that load may carry it too. DataDome doesn't document this one.
+
+A site can turn Krawly away without any of these, such as with a plain 403 or 429, and that stays `broken`.
+
+A bot check's code and time aren't the page's own. So the status reads "Blocked" with no code, the CSV leaves both blank, and the page never counts as slow. The node keeps the check's `httpStatus` and headers, which the JSON export and the details' redirect chain show, but its `responseTime` is null.
+
+### Proxy Failures
 
 When the proxy itself fails (a 429, an outage, no answer in time, or a reply without the expected shape), `checkPage` reports `proxyFailed`, so it can't be taken for the site's answer. A crawl has no earlier result to show, so it records the page as a failed request, and the copy blames the proxy instead of the site.
 
