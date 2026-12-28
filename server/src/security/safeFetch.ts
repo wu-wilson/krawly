@@ -29,23 +29,7 @@ const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const META_PRESCAN_BYTES = 1024;
 const META_CHARSET_EXCEPT_UTF16 = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i;
 
-const createDispatcher = () =>
-  new Agent({ allowH2: false, connect: { lookup: lookupPublicAddressesOnly, timeout: REQUEST_TIMEOUT_MS } });
-
-// An Agent keeps a pool for every origin it has reached and never drops one, so it's replaced after this many.
-const MAX_POOLED_ORIGINS = 500;
-let dispatcher = createDispatcher();
-let pooledOrigins = new Set<string>();
-
-const dispatcherFor = (url: URL): Agent => {
-  if (!pooledOrigins.has(url.origin) && pooledOrigins.size >= MAX_POOLED_ORIGINS) {
-    dispatcher.close().catch(() => {});
-    dispatcher = createDispatcher();
-    pooledOrigins = new Set();
-  }
-  pooledOrigins.add(url.origin);
-  return dispatcher;
-};
+const dispatcher = new Agent({ allowH2: false, connect: { lookup: lookupPublicAddressesOnly, timeout: REQUEST_TIMEOUT_MS } });
 
 export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOptions): Promise<ProxyFetchResult> => {
   const startedAt = Date.now();
@@ -62,7 +46,7 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
       headers: { 'User-Agent': USER_AGENT },
       signal: clientGoneOrDeadline,
       redirect: 'manual',
-      dispatcher: dispatcherFor(url),
+      dispatcher,
     });
 
   const errorResult = (message: string): ProxyFetchResult => ({
