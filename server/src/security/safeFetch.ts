@@ -29,7 +29,8 @@ const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const META_PRESCAN_BYTES = 1024;
 const META_CHARSET_EXCEPT_UTF16 = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i;
 
-const createDispatcher = () => new Agent({ connect: { lookup: lookupPublicAddressesOnly, timeout: REQUEST_TIMEOUT_MS } });
+const createDispatcher = () =>
+  new Agent({ allowH2: false, connect: { lookup: lookupPublicAddressesOnly, timeout: REQUEST_TIMEOUT_MS } });
 
 // An Agent keeps a pool for every origin it has reached and never drops one, so it's replaced after this many.
 const MAX_POOLED_ORIGINS = 500;
