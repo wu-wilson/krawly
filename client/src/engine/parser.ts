@@ -34,6 +34,8 @@ const srcsetUrls = (srcset: string): string[] =>
 
 const A_TAG_NAME = /<(\/?)a(?=[\s/>])/gi;
 
+const CLOUDFLARE_EMAIL_PATH = '/cdn-cgi/l/email-protection';
+
 const readWithoutOverrides = <T>(html: string, read: (doc: Document) => T): T => {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const strip = (attribute: string, selector: string) =>
@@ -71,6 +73,7 @@ const resolveLink = (rawUrl: string | null, base: string, pageUrl: string): Pick
   }
   if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') return null;
   if (resolved.username || resolved.password) return null;
+  if (resolved.pathname === CLOUDFLARE_EMAIL_PATH) return null;
 
   resolved.hash = '';
   const href = resolved.toString();
