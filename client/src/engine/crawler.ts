@@ -117,7 +117,7 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
       callbacks.onNodeUpdated(id, result);
 
       const pageUrl = response.finalUrl ?? url;
-      const succeeded = response.status >= 200 && response.status < 300;
+      const succeeded = response.status >= 200 && response.status < 300 && result.status !== 'blocked';
       if (crawlReadsLinks && succeeded && isHtml(result.contentType) && response.body && isSameHost(pageUrl, scopeUrl)) {
         parseLinks(response.body, pageUrl, (links) => discoverLinks(id, depth, links));
       }

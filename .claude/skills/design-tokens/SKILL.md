@@ -63,7 +63,7 @@ Sizes are in map units, which are pixels at a zoom of 1.
 | broken | solid broken |
 | redirect | white with a 1.6 redirect ring |
 | fetching | white with a 1.4 accent ring, and an accent pulse travelling down its incoming link |
-| queued, skipped | white with a 1.2 `#9AA2B1` ring |
+| queued, skipped, blocked | white with a 1.2 `#9AA2B1` ring |
 
 - Every node settles at a radius of 4 (`NODE_R`). Queued and fetching ones wait at 85% of it, except that a page being checked again keeps its full size until its answer settles in.
 - Redirects and broken pages paint last, so a neighbour never covers a problem.

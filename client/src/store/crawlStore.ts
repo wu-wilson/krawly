@@ -58,8 +58,10 @@ export const edgeKey = (source: string, target: string): string => `${source}->$
 export const selectRoot = (state: CrawlStore): CrawlNode | undefined =>
   state.rootId ? state.nodes.get(state.rootId) : undefined;
 
-export const selectRootFailed = (state: CrawlStore): boolean =>
-  state.status === 'complete' && selectRoot(state)?.status === 'broken';
+export const selectRootFailed = (state: CrawlStore): boolean => {
+  const rootStatus = selectRoot(state)?.status;
+  return state.status === 'complete' && (rootStatus === 'broken' || rootStatus === 'blocked');
+};
 
 export const selectScopeUrl = (state: CrawlStore): string => selectRoot(state)?.finalUrl ?? state.startUrl ?? '';
 

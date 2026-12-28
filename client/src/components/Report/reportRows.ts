@@ -21,7 +21,7 @@ export interface ReportRow {
   linkedFrom: FirstAndOthers | null;
 }
 
-const STATUS_RANK: Record<NodeStatus, number> = { broken: 0, redirect: 1, skipped: 2, healthy: 3, pending: 4, queued: 5 };
+const STATUS_RANK: Record<NodeStatus, number> = { broken: 0, redirect: 1, blocked: 2, skipped: 3, healthy: 4, pending: 5, queued: 6 };
 
 const ESCAPE_OR_NUMBER = /%[\da-f]{2}|\p{Nd}+/giu;
 

@@ -78,6 +78,7 @@ const GLYPHS: Record<NodeStatus, NodeGlyph> = {
   healthy: 'healthy',
   broken: 'broken',
   redirect: 'redirect',
+  blocked: 'skipped',
   skipped: 'skipped',
 };
 

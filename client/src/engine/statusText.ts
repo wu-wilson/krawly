@@ -152,6 +152,7 @@ export const describeStatus = (node: CrawlNode): StatusDescription => {
   if (isBeingChecked(node)) return { code: null, reason: 'Checking', tone: 'muted' };
   if (node.status === 'queued') return { code: null, reason: 'Waiting', tone: 'muted' };
   if (node.status === 'skipped') return { code: null, reason: 'Not checked', tone: 'muted' };
+  if (node.status === 'blocked') return { code: null, reason: 'Blocked', tone: 'muted' };
   if (!node.httpStatus) {
     return { code: null, reason: describeFailure(node.error).reason, tone: 'broken' };
   }
@@ -170,6 +171,10 @@ export const explainNode = (node: CrawlNode, scopeHost: string): string => {
   if (isBeingChecked(node)) return 'Krawly is checking this page now.';
   if (node.status === 'queued') return 'This page is waiting its turn to be checked.';
   if (node.status === 'skipped') return 'The crawl was stopped before Krawly checked this page.';
+  if (node.status === 'blocked') {
+    const subject = node.resourceType === 'page' ? 'page' : 'file';
+    return `The site answered with a bot check, so Krawly couldn’t tell whether this ${subject} works.`;
+  }
 
   const explanation = node.httpStatus ? explainAnswer(node, scopeHost) : explainFailure(node);
   if (!node.keptEarlierResult || describeFailure(node.error).proxyAtFault) return explanation;
@@ -280,17 +285,17 @@ export const crawlSentence = (stage: Stage, pages: number, seconds: number): str
 
 export const CHECK_BROKEN_LABEL = 'Check broken again';
 
-export const recheckSentence = (stage: Stage, { pages, answered, fixed, proxyFailed }: RecheckProgress): string => {
+export const recheckSentence = (stage: Stage, { pages, answered, fixed, couldntCheck }: RecheckProgress): string => {
   if (stage === 'crawling') return `Checking ${plural(pages, 'page')} again`;
   if (stage === 'paused') return `Paused with ${answered} of ${plural(pages, 'page')} checked`;
   if (stage === 'stopped') {
     return answered === 0 ? 'Stopped before checking any pages' : `Stopped after checking ${answered} of ${plural(pages, 'page')}`;
   }
-  if (proxyFailed === pages) return pages === 1 ? 'The page couldn’t be checked' : `${pages} pages couldn’t be checked`;
+  if (couldntCheck === pages) return pages === 1 ? 'The page couldn’t be checked' : `${pages} pages couldn’t be checked`;
   const work = fixed === 1 ? 'works' : 'work';
-  if (proxyFailed > 0) {
+  if (couldntCheck > 0) {
     const answers = fixed === 0 ? `${answered} still broken` : `${fixed} of ${pages} ${work}`;
-    return `${answers}, ${proxyFailed} couldn’t be checked`;
+    return `${answers}, ${couldntCheck} couldn’t be checked`;
   }
   if (fixed === 0) return pages === 1 ? 'The page is still broken' : `${pages} pages are still broken`;
   if (fixed === pages) {

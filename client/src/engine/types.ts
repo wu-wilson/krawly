@@ -6,6 +6,7 @@ export type NodeStatus =
   | 'healthy'
   | 'redirect'
   | 'broken'
+  | 'blocked'
   | 'skipped';
 
 export type ResourceType = 'page' | 'script' | 'stylesheet' | 'image' | 'media' | 'font' | 'other';
@@ -39,7 +40,7 @@ export interface RecheckProgress {
   pages: number;
   answered: number;
   fixed: number;
-  proxyFailed: number;
+  couldntCheck: number;
 }
 
 export interface CrawlEdge {

@@ -17,9 +17,9 @@ const STATUS_WORD: Record<Exclude<FilterState['statusFilter'], 'all'>, string> =
 };
 
 const GOOD_NEWS: Record<Exclude<FilterState['statusFilter'], 'all'>, EmptyCopy> = {
-  broken: { title: 'No broken pages', body: 'Every page Krawly checked loaded without an error.' },
+  broken: { title: 'No broken pages', body: 'Every page Krawly could check loaded without an error.' },
   redirects: { title: 'No redirects', body: 'No page Krawly checked redirected before it loaded.' },
-  slow: { title: 'No slow pages', body: `Every page that responded did so in under ${plural(SLOW_RESPONSE_MS / 1000, 'second')}.` },
+  slow: { title: 'No slow pages', body: `Every page that loaded did so in under ${plural(SLOW_RESPONSE_MS / 1000, 'second')}.` },
 };
 
 export const noMatchCopy = ({ statusFilter, typeFilter, search }: FilterState): EmptyCopy => {
@@ -40,11 +40,17 @@ export const noMatchCopy = ({ statusFilter, typeFilter, search }: FilterState): 
   if (typeFilter === 'all') return GOOD_NEWS[statusFilter];
   return {
     title: `No ${STATUS_WORD[statusFilter]} ${type}`,
-    body: `None of the ${type} Krawly checked are ${STATUS_WORD[statusFilter]}.`,
+    body: `None of the ${type} Krawly could check are ${STATUS_WORD[statusFilter]}.`,
   };
 };
 
 export const rootFailedCopy = (root: CrawlNode, host: string): EmptyCopy => {
+  if (root.status === 'blocked') {
+    return {
+      title: `${host} blocked Krawly`,
+      body: 'The site answered with a bot check, so Krawly couldn’t read the start page and there’s nothing to map. Try again in a moment, or start from a different address.',
+    };
+  }
   const { code, reason } = describeStatus(root);
   if (code) {
     return {

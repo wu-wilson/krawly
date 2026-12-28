@@ -27,6 +27,12 @@ const classifyStatus = (httpStatus: number, redirected: boolean): NodeStatus => 
   return 'broken';
 };
 
+const isBotCheck = ({ status, headers }: ProxyResponse): boolean =>
+  headers['cf-mitigated'] === 'challenge' ||
+  headers['x-amzn-waf-action'] === 'challenge' ||
+  headers['x-amzn-waf-action'] === 'captcha' ||
+  (headers['x-datadome'] === 'protected' && (status === 401 || status === 403));
+
 const isProxyResponse = (data: unknown): data is ProxyResponse =>
   typeof data === 'object' &&
   data !== null &&
@@ -90,15 +96,16 @@ export const checkPage = async (
   const crawlReadsLinks = followsLinks(page.resourceType, page.depth, isSameHost(page.url, scopeUrl));
   const { response, proxyFailed } = await fetchViaProxy(proxyBaseUrl, page.url, !crawlReadsLinks, signal);
   const redirected = response.redirects.length > 0;
+  const blocked = isBotCheck(response);
 
   return {
     response,
     proxyFailed,
     crawlReadsLinks,
     result: {
-      status: classifyStatus(response.status, redirected),
+      status: blocked ? 'blocked' : classifyStatus(response.status, redirected),
       httpStatus: response.status,
-      responseTime: response.responseTime,
+      responseTime: blocked ? null : response.responseTime,
       headers: response.headers,
       contentType: response.headers['content-type'] ?? null,
       error: response.error ?? null,
