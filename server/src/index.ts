@@ -32,7 +32,7 @@ const server = app.listen(PORT, (err?: Error) => {
   console.log(`Krawly proxy listening on port ${PORT}`);
 });
 
-process.once('SIGTERM', () => {
+process.on('SIGTERM', () => {
   server.maxRequestsPerSocket = 1;
   server.close();
 });
