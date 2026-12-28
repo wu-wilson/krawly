@@ -163,4 +163,4 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 ### Running It
 
 - Targets and errors are logged in quotes, so a newline in one can't start a fake log line.
-- Railway sends SIGTERM when a new deploy takes over. The proxy then closes each connection after one more reply, since one in use by a crawl would never fall idle. `drainingSeconds` in `.railway/railway.ts` has to stay above the request timeout so open requests can finish.
+- Railway sends SIGTERM when a new deploy takes over. The proxy then closes each connection after one more reply, since one in use by a crawl would never fall idle. `drainingSeconds` in `.railway/railway.ts` has to stay above the request timeout so open requests can finish. The signal can arrive twice, once from the host and once from npm, so the handler uses `process.on`. With `process.once`, the second would kill the proxy. The start script uses `exec` so the proxy replaces npm's shell, which could otherwise stop without passing the signal on.

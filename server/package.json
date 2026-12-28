@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "UV_THREADPOOL_SIZE=64 tsx watch src/index.ts",
     "build": "tsc",
-    "start": "UV_THREADPOOL_SIZE=64 node dist/index.js"
+    "start": "UV_THREADPOOL_SIZE=64 exec node dist/index.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
