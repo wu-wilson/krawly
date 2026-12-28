@@ -150,6 +150,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - Requests go over HTTP/1.1. undici would use HTTP/2 wherever a site offers it, which can change how the site responds, so `allowH2` is off.
 - Raw bytes in a `Location` header are escaped one by one, so the destination is requested as the server sent it, whatever its encoding.
 - Pages are decoded by their byte-order mark, then the charset in their Content-Type, then a `<meta>` near the top, and UTF-8 otherwise. That way links in a legacy encoding resolve as they would in a browser.
+- A response compressed more than once keeps its status and headers but has no body, so its links aren't read. undici starts decoding before `fetch` returns, so an interceptor on the agent empties each chunk first. The empty chunks are still passed on, because undici uses them to close a 205 that wrongly has a body.
 - A request the browser abandons is abandoned upstream too. `onRequestOrResponseClose` listens for `close` on both the request and the response because when a socket drops, Node 22.16 never closes the response to a pipelined request still queued on it, only the request. Node 26.15 closes both.
 - The npm scripts raise `UV_THREADPOOL_SIZE` because each DNS lookup holds a pool thread until it answers. Node's default of 4 lets only two run at once, so a couple of dead hosts would hold up every other site.
 
