@@ -157,6 +157,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 
 - Each visitor has a rate limit (`RATE_LIMIT_PER_MINUTE`) and a cap on open requests (`MAX_IN_FLIGHT_PER_IP`), whose defaults are in the README. The cap is there because each open request can hold a large page in memory. `/fetch` and `/head` share it, and it leaves room for a few crawls at a time.
 - A visitor is counted by `X-Real-IP` rather than through Express's `trust proxy`. When the header is missing, as in local dev, the socket's address is used. IPv6 is counted by a whole block (`IPV6_CLIENT_PREFIX_LENGTH`), since providers hand each customer a block of addresses to rotate through.
+- A connection to a site is closed once it has been idle for `MAX_IDLE_CONNECTION_MS`, even if the site asks for longer. A site can ask for minutes, and one visitor could use that to hold thousands open.
 
 ### Running It
 
