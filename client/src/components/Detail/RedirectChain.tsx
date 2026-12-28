@@ -4,6 +4,7 @@ import { TONE_CLASS } from './StatusCode';
 
 import { displayPath, reasonPhrase, toneForCode } from '../../engine/statusText';
 
+import type { StatusTone } from '../../engine/statusText';
 import type { CrawlNode } from '../../engine/types';
 
 interface RedirectChainProps {
@@ -14,13 +15,15 @@ interface RedirectChainProps {
 export const RedirectChain: React.FC<RedirectChainProps> = ({ node, scopeHost }) => {
   const { redirects, finalUrl, httpStatus } = node;
   const hops = finalUrl && httpStatus ? [...redirects, { url: finalUrl, status: httpStatus }] : redirects;
+  const toneOf = (status: number, i: number): StatusTone =>
+    node.status === 'blocked' && i === redirects.length ? 'muted' : toneForCode(status);
 
   return (
     <ol>
       {hops.map((hop, i) => (
         <li key={`${hop.url}-${i}`} className="flex h-8 items-center gap-2.5 text-[12.5px]">
           <span
-            className={`w-8 flex-none font-medium tabular-nums ${TONE_CLASS[toneForCode(hop.status)]}`}
+            className={`w-8 flex-none font-medium tabular-nums ${TONE_CLASS[toneOf(hop.status, i)]}`}
             title={reasonPhrase(hop.status)}
           >
             {hop.status}

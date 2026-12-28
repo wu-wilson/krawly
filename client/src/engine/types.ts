@@ -6,6 +6,7 @@ export type NodeStatus =
   | 'healthy'
   | 'redirect'
   | 'broken'
+  | 'blocked'
   | 'skipped';
 
 export type ResourceType = 'page' | 'script' | 'stylesheet' | 'image' | 'media' | 'font' | 'other';

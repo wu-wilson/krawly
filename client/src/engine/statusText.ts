@@ -152,6 +152,7 @@ export const describeStatus = (node: CrawlNode): StatusDescription => {
   if (isBeingChecked(node)) return { code: null, reason: 'Checking', tone: 'muted' };
   if (node.status === 'queued') return { code: null, reason: 'Waiting', tone: 'muted' };
   if (node.status === 'skipped') return { code: null, reason: 'Not checked', tone: 'muted' };
+  if (node.status === 'blocked') return { code: null, reason: 'Blocked', tone: 'muted' };
   if (!node.httpStatus) {
     return { code: null, reason: describeFailure(node.error).reason, tone: 'broken' };
   }
@@ -170,6 +171,10 @@ export const explainNode = (node: CrawlNode, scopeHost: string): string => {
   if (isBeingChecked(node)) return 'Krawly is checking this page now.';
   if (node.status === 'queued') return 'This page is waiting its turn to be checked.';
   if (node.status === 'skipped') return 'The crawl was stopped before Krawly checked this page.';
+  if (node.status === 'blocked') {
+    const subject = node.resourceType === 'page' ? 'page' : 'file';
+    return `The site answered with a bot check, so Krawly couldn’t tell whether this ${subject} works.`;
+  }
 
   const explanation = node.httpStatus ? explainAnswer(node, scopeHost) : explainFailure(node);
   if (!node.keptEarlierResult || describeFailure(node.error).proxyAtFault) return explanation;
