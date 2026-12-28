@@ -27,9 +27,14 @@ export interface ProxyFetchOptions {
 
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const META_PRESCAN_BYTES = 1024;
+const MAX_IDLE_CONNECTION_MS = 4000;
 const META_CHARSET_EXCEPT_UTF16 = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i;
 
-const dispatcher = new Agent({ allowH2: false, connect: { lookup: lookupPublicAddressesOnly, timeout: REQUEST_TIMEOUT_MS } });
+const dispatcher = new Agent({
+  allowH2: false,
+  keepAliveMaxTimeout: MAX_IDLE_CONNECTION_MS,
+  connect: { lookup: lookupPublicAddressesOnly, timeout: REQUEST_TIMEOUT_MS },
+});
 
 export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOptions): Promise<ProxyFetchResult> => {
   const startedAt = Date.now();
