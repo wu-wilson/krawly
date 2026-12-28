@@ -3,7 +3,7 @@ import { Agent, fetch } from 'undici';
 import { REQUEST_TIMEOUT_MS, MAX_BODY_SIZE_BYTES, USER_AGENT, MAX_REDIRECTS } from '../constants';
 import { assertIpLiteralIsPublic, assertNoCredentials, BlockedUrlError, lookupPublicAddressesOnly } from './urlGuard';
 
-import type { Response } from 'undici';
+import type { Dispatcher, Response } from 'undici';
 
 interface RedirectHop {
   url: string;
@@ -28,13 +28,35 @@ export interface ProxyFetchOptions {
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const META_PRESCAN_BYTES = 1024;
 const MAX_IDLE_CONNECTION_MS = 4000;
+const NO_DATA = Buffer.alloc(0);
 const META_CHARSET_EXCEPT_UTF16 = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i;
+
+const isCompressedMoreThanOnce = (contentEncoding: string | string[] | undefined): boolean =>
+  [contentEncoding].flat().join().includes(',');
+
+const dropBodiesCompressedMoreThanOnce: Dispatcher.DispatcherComposeInterceptor = (dispatch) => (options, handler) => {
+  let dropBody = false;
+  return dispatch(options, {
+    onRequestStart: (controller, context) => handler.onRequestStart?.(controller, context),
+    onRequestUpgrade: (controller, status, headers, socket) => handler.onRequestUpgrade?.(controller, status, headers, socket),
+    onBodySent: (chunk) => handler.onBodySent?.(chunk),
+    onRequestSent: () => handler.onRequestSent?.(),
+    onResponseStarted: () => handler.onResponseStarted?.(),
+    onResponseStart: (controller, status, headers, statusText) => {
+      dropBody = isCompressedMoreThanOnce(headers['content-encoding']);
+      handler.onResponseStart?.(controller, status, headers, statusText);
+    },
+    onResponseData: (controller, chunk) => handler.onResponseData?.(controller, dropBody ? NO_DATA : chunk),
+    onResponseEnd: (controller, trailers) => handler.onResponseEnd?.(controller, trailers),
+    onResponseError: (controller, error) => handler.onResponseError?.(controller, error),
+  });
+};
 
 const dispatcher = new Agent({
   allowH2: false,
   keepAliveMaxTimeout: MAX_IDLE_CONNECTION_MS,
   connect: { lookup: lookupPublicAddressesOnly, timeout: REQUEST_TIMEOUT_MS },
-});
+}).compose(dropBodiesCompressedMoreThanOnce);
 
 export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOptions): Promise<ProxyFetchResult> => {
   const startedAt = Date.now();
@@ -94,7 +116,7 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
 
       const html = (headers['content-type'] ?? '').toLowerCase().includes('text/html');
       let body: string | null = null;
-      if (headOnly || !response.ok || !html) await discardBody(response);
+      if (headOnly || !response.ok || !html || isCompressedMoreThanOnce(headers['content-encoding'])) await discardBody(response);
       else body = await readCappedBody(response);
 
       return {
