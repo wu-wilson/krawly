@@ -48,7 +48,7 @@ export const rootFailedCopy = (root: CrawlNode, host: string): EmptyCopy => {
   if (root.status === 'blocked') {
     return {
       title: `${host} blocked Krawly`,
-      body: 'The site answered with a bot check, so Krawly couldn’t read the start page and there’s nothing to map. Try again in a moment, or try a different address.',
+      body: 'The site answered with a bot check, so Krawly couldn’t read the start page and there’s nothing to map. Try again in a moment, or start from a different address.',
     };
   }
   const { code, reason } = describeStatus(root);
