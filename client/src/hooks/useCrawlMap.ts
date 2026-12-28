@@ -45,7 +45,7 @@ const LABEL_PX = 11.5;
 const HIT_PX = 8;
 const TOUCH_HIT_PX = 18;
 const DOUBLE_CLICK = { ms: 500, px: 6 };
-const DOUBLE_TAP = { ms: 500, px: 24 };
+export const DOUBLE_TAP = { ms: 500, px: 24 };
 
 export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseCrawlMapOptions): UseCrawlMapReturn => {
   const containerRef = useRef<HTMLDivElement>(null);

@@ -10,7 +10,7 @@ import type { ReportRow } from './reportRows';
 
 interface ReportListProps {
   rows: ReportRow[];
-  onOpen: (id: string) => void;
+  onOpen: (id: string, e: React.MouseEvent) => void;
   selectedId: string | null;
 }
 
@@ -23,7 +23,7 @@ export const ReportList: React.FC<ReportListProps> = ({ rows, onOpen, selectedId
         <li key={node.id}>
           <button
             type="button"
-            onClick={() => onOpen(node.id)}
+            onClick={(e) => onOpen(node.id, e)}
             title={node.url}
             aria-current={selected || undefined}
             className={`block w-full border-b border-line-soft px-4 py-[11px] sm:px-5 tabular-nums

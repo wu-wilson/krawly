@@ -14,7 +14,7 @@ interface ReportTableProps {
   rows: ReportRow[];
   sort: SortState;
   onSort: (field: SortField) => void;
-  onOpen: (id: string) => void;
+  onOpen: (id: string, e: React.MouseEvent) => void;
   selectedId: string | null;
 }
 
@@ -72,7 +72,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
             <span role="cell">
               <button
                 type="button"
-                onClick={() => onOpen(node.id)}
+                onClick={(e) => onOpen(node.id, e)}
                 title={node.url}
                 className={`block w-full text-left outline-none after:absolute after:inset-0 ${ROW_SCROLL_BOX}`}
               >
