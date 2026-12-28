@@ -40,7 +40,7 @@ export interface RecheckProgress {
   pages: number;
   answered: number;
   fixed: number;
-  proxyFailed: number;
+  couldntCheck: number;
 }
 
 export interface CrawlEdge {

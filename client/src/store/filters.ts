@@ -66,11 +66,11 @@ export const computeStats = (nodes: Map<string, CrawlNode>): CrawlStats => {
 };
 
 export const recheckProgress = (nodes: Map<string, CrawlNode>, ids: string[]): RecheckProgress => {
-  const progress = { pages: ids.length, answered: 0, fixed: 0, proxyFailed: 0 };
+  const progress = { pages: ids.length, answered: 0, fixed: 0, couldntCheck: 0 };
   for (const id of ids) {
     const node = nodes.get(id);
-    if (node?.recheck === 'answered') progress.answered++;
-    if (node?.recheck === 'proxyFailed') progress.proxyFailed++;
+    if (node?.recheck === 'proxyFailed' || node?.status === 'blocked') progress.couldntCheck++;
+    else if (node?.recheck === 'answered') progress.answered++;
     if (node && isFixed(node)) progress.fixed++;
   }
   return progress;
