@@ -69,6 +69,7 @@ The parser skips anything where a check would report a false error:
 
 - `<link>` tags count only for rels that load a resource, such as stylesheets, icons, and preloads. Hints like `preconnect` and `dns-prefetch`, feeds, and endpoints like pingback don't.
 - Forms count only when they submit with GET.
+- Links to `/cdn-cgi/l/email-protection` never count. Cloudflare puts them in place of email addresses, and requesting one returns a 404.
 
 For everything else:
 
