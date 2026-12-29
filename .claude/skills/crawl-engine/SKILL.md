@@ -25,8 +25,8 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 ## Flow
 
 1. The start URL joins the queue at depth 0.
-2. The engine takes URLs off the queue up to the concurrency cap and requests them through the proxy. A page on the crawl's host that's short of the maximum depth goes to `/fetch`. Everything else (external links, anything linked as a file, like a script or an image, and pages at the maximum depth) goes to `/head`, since its links won't be read (`followsLinks` in `scope.ts`).
-3. When `/fetch` returns a successful (2xx) HTML page, the new links on it join the queue one level deeper. Error pages are never read, since their links belong to the site's error template, and neither are bot checks, which can come with a 202. A page that redirected off the crawl's host isn't read either, since it isn't part of the site. The start page is the exception, because the crawl's host moves with it (see Scope).
+2. The engine takes URLs off the queue up to the concurrency cap and requests them through the proxy. A page in the crawl's scope that's short of the maximum depth goes to `/fetch`. Everything else (links that leave the scope, anything linked as a file, like a script or an image, and pages at the maximum depth) goes to `/head`, since its links won't be read (`followsLinks` in `scope.ts`).
+3. When `/fetch` returns a successful (2xx) HTML page, the new links on it join the queue one level deeper. Error pages are never read, since their links belong to the site's error template, and neither are bot checks, which can come with a 202. A page that redirected out of the crawl's scope isn't read either. The start page is the exception, because the scope moves with it (see Scope).
 4. As soon as a request finishes, the next URL takes its slot, except that a depth finishes before the next one starts. That way a page is always recorded at its shortest distance from the start, however the responses are timed.
 5. The crawl ends when the queue is empty and nothing is in flight, or when it's stopped.
 
@@ -52,7 +52,19 @@ The JSON export leaves both fields out.
 
 ## Scope
 
-The crawl's host starts as the start URL's host. If the start page redirects to another host (example.com to www.example.com), the scope follows the final URL, so the rest of the site isn't treated as external. After any redirect, the final URL also becomes an alias of the start page, so links back to it join the start node instead of adding a duplicate.
+The start address sets what the crawl covers. A bare host covers the whole site, and an address with a path covers only that section of it. Links that leave the scope, to the rest of the site or to another one, are checked and shown but not followed. `scope.ts` holds the whole rule, as one address whose host and path are the scope.
+
+- `/docs` covers itself and everything under it, but not `/docs-old`. Paths match a segment at a time, ignoring case, percent-encoding, and extra slashes, since sites link to the same place in different ways.
+- An address that names a page file (`PAGE_FILE`) covers its folder, since nothing sits under a file. So `/docs/intro.html` covers `/docs`, and `/index.html` the whole site. It's a list of extensions because a dot alone can be a version or a name, as in `/3.12` or `/next.js`.
+- The query and fragment don't count.
+
+A start page that redirects can move the scope, so the host always follows the final URL. The path comes from the first of these that covers where the redirect landed:
+
+1. **The start address.** `/docs` going to `/docs/intro` still covers `/docs`, and example.com going to www.example.com/en covers the whole site.
+2. **The first address on the final host.** example.com/docs going to docs.example.com and then to its `/welcome` covers all of docs.example.com.
+3. **The final URL.** `/docs` going to `/en/docs` covers `/en/docs`.
+
+After any redirect, the final URL also becomes an alias of the start page, so links back to it join the start node instead of adding a duplicate.
 
 ## Addresses
 

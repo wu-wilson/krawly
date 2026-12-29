@@ -5,7 +5,7 @@ import { useMapGestures } from './useMapGestures';
 import { useCrawlStore } from '../store/crawlStore';
 import { filterNodes, isFilterActive } from '../store/filters';
 
-import { displayPath, mapLabel } from '../engine/statusText';
+import { displayPath, shortPath } from '../engine/statusText';
 import { MAX_STRETCH, stretchFor } from '../graph/layout';
 import { createMapScene } from '../graph/mapScene';
 import { MAX_SHEET_SHARE, centerOn, fitView, isInView, screenToMap, zoomAround } from '../graph/viewMath';
@@ -85,7 +85,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
       const host = hostRef.current;
       const frame = scene.frame(now, {
         ...focusRef.current,
-        labelFor: (node: CrawlNode) => mapLabel(displayPath(node.url, host)),
+        labelFor: (node: CrawlNode) => shortPath(displayPath(node.url, host)),
         labelSize: LABEL_PX / view.k,
       });
       const { insetRight, insetBottom } = area();

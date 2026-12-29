@@ -212,6 +212,11 @@ const explainAnswer = (node: CrawlNode, scopeUrl: string): string => {
     sentence = fixed
       ? 'This page works now. It’s on another site, so Krawly didn’t follow its links.'
       : 'This page is on another site, so Krawly checked it without following its links.';
+  } else if (!isInScope(node.url, scopeUrl)) {
+    const section = sectionName(scopeUrl);
+    sentence = fixed
+      ? `This page works now. It’s outside ${section}, so Krawly didn’t follow its links.`
+      : `This page is outside ${section}, so Krawly checked it without following its links.`;
   } else if (node.depth >= CRAWL_LIMITS.maxDepth) {
     sentence = fixed
       ? `This page works now. It’s ${clicksFromStart(node.depth)}, so Krawly didn’t read its links.`
@@ -307,15 +312,17 @@ export const recheckSentence = (stage: Stage, { pages, answered, fixed, couldntC
   return `${fixed} of ${pages} broken pages now ${work}`;
 };
 
-const MAX_LABEL_CHARS = 28;
+const MAX_SHORT_PATH_CHARS = 28;
 
-export const mapLabel = (path: string): string => {
-  if (path.length <= MAX_LABEL_CHARS) return path;
+export const shortPath = (path: string): string => {
+  if (path.length <= MAX_SHORT_PATH_CHARS) return path;
   const segments = path.split('/').filter(Boolean);
   const short = segments.length > 1 ? `…/${segments[segments.length - 1]}` : path;
   const wholeChars = Array.from(short);
-  return wholeChars.length <= MAX_LABEL_CHARS ? short : `${wholeChars.slice(0, MAX_LABEL_CHARS - 1).join('')}…`;
+  return wholeChars.length <= MAX_SHORT_PATH_CHARS ? short : `${wholeChars.slice(0, MAX_SHORT_PATH_CHARS - 1).join('')}…`;
 };
+
+const sectionName = (scopeUrl: string): string => shortPath(displayPath(scopeUrl, hostOf(scopeUrl)));
 
 export const displayPath = (url: string, scopeHost: string): string => {
   try {
