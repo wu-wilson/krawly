@@ -47,7 +47,7 @@ Narrower screens adjust it in `index.css` (`.silk-upper` and `.silk-lower`):
 
 ## App Chrome
 
-- **Top bar:** below `lg`, Check broken again shows only its icon, and so does Export beside it, so the status sentence keeps its room (`iconOnlyBelowLg` on `Button`). Below `md` the mark stands in for the logo, and the host sits over the status sentence. Below `sm` the actions move into a "more" menu, the Graph/Report switch moves to the row below, and a copied share link is confirmed in place of the status sentence. The host is cut short before the status sentence is.
+- **Top bar:** below `lg`, Retry broken links shows only its icon, and so does Export beside it, so the status sentence keeps its room (`iconOnlyBelowLg` on `Button`). Below `md` the mark stands in for the logo, and the host sits over the status sentence. Below `sm` the actions move into a "more" menu, the Graph/Report switch moves to the row below, and a copied share link is confirmed in place of the status sentence. The host is cut short before the status sentence is.
 - **Filters:** from `sm` up, the tabs and the type select scroll sideways if space runs out. Below `sm`, one native select replaces the tabs, and there are no type or search controls. So when a shared link brings those filters, a row names them with a Clear button.
 - **Notice:** the bar under the filters holds the notes on what the crawl covers. The page limit's note shares a line with the other one where they fit, and a long path is shortened the way the map's labels are, so the bar stays short on phones.
 
