@@ -198,6 +198,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - Both record types are asked for at once, and both have to answer or give up before anything is dialed, since either could hold a private address. If only one gives addresses, those are used.
 - If neither does, the host is unknown only when both say there's no such record. Otherwise the lookup failed or timed out.
 - IPv4 addresses come first, so a site still loads where IPv6 doesn't work.
+- An address that doesn't answer within `TRY_NEXT_ADDRESS_AFTER_MS` is given up for the next one. Node's own half a second is too short when a connection's first packet gets lost, since the retry comes a second later. If the rest fail too, the page reads "Couldn't connect" rather than "Timed out", because the site didn't get the full 10 seconds.
 
 ### Making the Request
 
@@ -212,9 +213,9 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 
 ### Handling Errors
 
-- A site's failure is a normal answer, a 200 with `status: 0` and an `error`. In the code it's always a `SiteError`, which the target checks throw themselves and `throwSiteError` makes from anything undici reports.
-- Anything else is a bug in the proxy. It reaches `errorHandler`, which logs it with its stack trace and answers with a 500, so the app blames the proxy instead of the site.
-- The lookup and the interceptor run inside undici, so a bug in either looks like a failed request. `isProxyBug` spots one by its error, a kind JavaScript throws itself and with no `code`. Node's errors do have a `code`, and since a site can cause some of them, they count as the site's. So does anything else, because a list of network errors with one missing would blame the proxy for a site's failure.
+- A site's failure is a normal answer, a 200 with `status: 0` and an `error`. `proxyFetch` returns it for a redirect it won't follow, and for any `SiteError`, which the target checks throw themselves and `throwSiteError` makes from anything undici reports.
+- Any other error is a bug in the proxy. It reaches `errorHandler`, which logs it with its stack trace and answers with a 500, so the app blames the proxy instead of the site.
+- The lookup and the interceptor run inside undici, so a bug in either looks like a failed request. `isProxyBug` spots one by its error, a kind JavaScript throws itself and with no `code`. Node's errors do have a `code`, and since a site can cause some of them, they count as the site's. So does anything else, because a list of network errors with one missing would blame the proxy for a site's failure. It can't spot a bug in the interceptor's `onResponseData`, where undici swallows the error, so the page times out and nothing is logged.
 
 ### Limiting Visitors
 
