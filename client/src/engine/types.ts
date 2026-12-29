@@ -36,6 +36,12 @@ export interface CrawlNode {
   keptEarlierResult?: boolean;
 }
 
+export interface RunControls {
+  pause: () => void;
+  resume: () => void;
+  stop: () => void;
+}
+
 export interface RecheckProgress {
   pages: number;
   answered: number;

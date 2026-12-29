@@ -26,7 +26,7 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 
 1. The start URL joins the queue at depth 0.
 2. The engine takes URLs off the queue up to the concurrency cap and requests them through the proxy. A page in the crawl's scope that's short of the maximum depth goes to `/fetch`. Everything else (links that leave the scope, anything linked as a file, like a script or an image, and pages at the maximum depth) goes to `/head`, since its links won't be read (`followsLinks` in `scope.ts`).
-3. When `/fetch` returns a successful (2xx) HTML page, the new links on it join the queue one level deeper, though in a section crawl the ones that leave the section wait (see Section Pages First). Error pages are never read, since their links belong to the site's error template, and neither are bot checks, which can come with a 202. A page that redirected out of the crawl's scope isn't read either. The start page is the exception, because the scope moves with it (see Scope).
+3. When `/fetch` returns a page's body, which it does only for a successful (2xx) HTML page, the new links in it join the queue one level deeper, though in a section crawl the ones that leave the section wait (see Section Pages First). Error pages are never read, since their links belong to the site's error template, and neither are bot checks, which can come with a 202. A page that redirected out of the crawl's scope isn't read either. The start page is the exception, because the scope moves with it (see Scope).
 4. As soon as a request finishes, the next URL takes its slot, except that a depth finishes before the next one starts. That way a page is always recorded at its shortest distance from the start, however the responses are timed.
 5. The crawl ends when the queue is empty and nothing is in flight, or when it's stopped.
 
@@ -134,7 +134,7 @@ Both parsed copies of a page are emptied once they've been read, because Chrome 
 
 The proxy returns every redirect it received, in order, as `redirects: [{ url, status }]` beside the final response. That includes the one that goes past the redirect cap, which it doesn't follow.
 
-A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its own when there was no hop to follow. The details list the full chain for any page that redirected, including one that ended up broken or blocked.
+A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its own when there was no hop to follow. The details list the full chain for any page that redirected, including one that ended up broken or blocked. Node accepts some hosts that Firefox and Safari refuse, so when the browser can't parse an address, `displayPath` shows it whole.
 
 ## Node Statuses
 
@@ -190,6 +190,15 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - `lookupPublicAddressesOnly` checks what a hostname resolves to. IP literals never reach a lookup, so `assertIpLiteralIsPublic` checks those, and it lets every hostname through, so it's no protection on its own.
 - `assertNoCredentials` runs first, because fetch would echo a URL's credentials back in its error.
 
+### Looking Up Hosts
+
+- Lookups use Node's `Resolver`, which asks the DNS servers directly and doesn't tie up a thread. It never reads the hosts file, so `localhost` and anything under it count as loopback by name.
+- Each lookup gets its own `Resolver`. A shared one shortens its timeout after quick answers, and would give up on a slow host after about a second.
+- A lookup stops when its request does. undici doesn't tell a lookup which request it's for, so `lookupSignal` carries that request's signal.
+- Both record types are asked for at once, and both have to answer or give up before anything is dialed, since either could hold a private address. If only one gives addresses, those are used.
+- If neither does, the host is unknown only when both say there's no such record. Otherwise the lookup failed or timed out.
+- IPv4 addresses come first, so a site still loads where IPv6 doesn't work.
+
 ### Making the Request
 
 - A HEAD that gets an error is repeated as a GET, since some servers only answer a GET properly. A 429 isn't, because it's asking for fewer requests.
@@ -197,17 +206,18 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - Requests go over HTTP/1.1. undici would use HTTP/2 wherever a site offers it, which can change how the site responds, so `allowH2` is off.
 - Raw bytes in a `Location` header are escaped one by one, so the destination is requested as the server sent it, whatever its encoding.
 - Pages are decoded by their byte-order mark, then the charset in their Content-Type, then a `<meta>` near the top, and UTF-8 otherwise. That way links in a legacy encoding resolve as they would in a browser.
+- `MAX_BODY_SIZE_BYTES` limits a page's own bytes, and writing them as JSON can make them longer. A page whose JSON would be over twice that limit is cut to a length that always fits. Few real pages grow that much, but one near the limit in an old encoding can, like Thai in windows-874.
 - A response compressed more than once keeps its status and headers but has no body, so its links aren't read. undici starts decoding before `fetch` returns, so an interceptor on the agent empties each chunk first. The empty chunks are still passed on, because undici uses them to close a 205 that wrongly has a body.
 - A request the browser abandons is abandoned upstream too. `onRequestOrResponseClose` listens for `close` on both the request and the response because when a socket drops, Node 22.16 never closes the response to a pipelined request still queued on it, only the request. Node 26.15 closes both.
-- The npm scripts raise `UV_THREADPOOL_SIZE` because each DNS lookup holds a pool thread until it answers. Node's default of 4 lets only two run at once, so a couple of dead hosts would hold up every other site.
 
 ### Limiting Visitors
 
 - Each visitor has a rate limit (`RATE_LIMIT_PER_MINUTE`) and a cap on open requests (`MAX_IN_FLIGHT_PER_IP`), whose defaults are in the README. The cap is there because each open request can hold a large page in memory. `/fetch` and `/head` share it, and it leaves room for a few crawls at a time.
 - A visitor is counted by `X-Real-IP` rather than through Express's `trust proxy`. When the header is missing, as in local dev, the socket's address is used. IPv6 is counted by a whole block (`IPV6_CLIENT_PREFIX_LENGTH`), since providers hand each customer a block of addresses to rotate through.
+- A visitor's connection is closed if a reply on it hasn't been fully sent within `REPLY_TIMEOUT_MS` of its request arriving. That's 2 seconds after the client gives up, so nobody still waiting is cut off. `TimeLimitedResponse` is the class the server makes every reply from, so none goes without the limit. It's the socket that gets destroyed, since Node doesn't fully clean up a response destroyed while it's still waiting its turn on the connection.
 - A connection to a site is closed once it has been idle for `MAX_IDLE_CONNECTION_MS`, even if the site asks for longer. A site can ask for minutes, and one visitor could use that to hold thousands open.
 
 ### Running It
 
 - Targets and errors are logged in quotes, so a newline in one can't start a fake log line.
-- Railway sends SIGTERM when a new deploy takes over. The proxy then closes each connection after one more reply, since one in use by a crawl would never fall idle. `drainingSeconds` in `.railway/railway.ts` has to stay above the request timeout so open requests can finish. The signal can arrive twice, once from the host and once from npm, so the handler uses `process.on`. With `process.once`, the second would kill the proxy. The start script uses `exec` so the proxy replaces npm's shell, which could otherwise stop without passing the signal on.
+- Railway sends SIGTERM when a new deploy takes over. The proxy then closes each connection after one more reply, since one in use by a crawl would never fall idle. `drainingSeconds` in `.railway/railway.ts` has to stay above `REPLY_TIMEOUT_MS` so open requests can finish. The signal can arrive twice, once from the host and once from npm, so the handler uses `process.on`. With `process.once`, the second would kill the proxy. The start script uses `exec` so the proxy replaces npm's shell, which could otherwise stop without passing the signal on.

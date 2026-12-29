@@ -13,9 +13,10 @@ interface ProxyReply {
   proxyFailed: boolean;
 }
 
-interface PageCheck extends ProxyReply {
+interface PageCheck {
   result: PageResult;
-  crawlReadsLinks: boolean;
+  body: string | null;
+  proxyFailed: boolean;
 }
 
 const PROXY_REPLY_HEAD_START_MS = 2000;
@@ -94,15 +95,14 @@ export const checkPage = async (
   scopeUrl: string,
   signal: AbortSignal,
 ): Promise<PageCheck> => {
-  const crawlReadsLinks = followsLinks(page, scopeUrl);
-  const { response, proxyFailed } = await fetchViaProxy(proxyBaseUrl, page.url, !crawlReadsLinks, signal);
+  const headOnly = !followsLinks(page, scopeUrl);
+  const { response, proxyFailed } = await fetchViaProxy(proxyBaseUrl, page.url, headOnly, signal);
   const redirected = response.redirects.length > 0;
   const blocked = isBotCheck(response);
 
   return {
-    response,
+    body: response.body,
     proxyFailed,
-    crawlReadsLinks,
     result: {
       status: blocked ? 'blocked' : classifyStatus(response.status, redirected),
       httpStatus: response.status,

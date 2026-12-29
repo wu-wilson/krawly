@@ -1,7 +1,7 @@
 import { Agent, fetch } from 'undici';
 
 import { REQUEST_TIMEOUT_MS, MAX_BODY_SIZE_BYTES, USER_AGENT, MAX_REDIRECTS } from '../constants';
-import { assertIpLiteralIsPublic, assertNoCredentials, BlockedUrlError, lookupPublicAddressesOnly } from './urlGuard';
+import { assertIpLiteralIsPublic, assertNoCredentials, BlockedUrlError, lookupPublicAddressesOnly, lookupSignal } from './urlGuard';
 
 import type { Dispatcher, Response } from 'undici';
 
@@ -27,6 +27,8 @@ export interface ProxyFetchOptions {
 
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const META_PRESCAN_BYTES = 1024;
+const MAX_BODY_JSON_BYTES = 2 * MAX_BODY_SIZE_BYTES;
+const MAX_JSON_BYTES_PER_CHARACTER = 6;
 const MAX_IDLE_CONNECTION_MS = 4000;
 const NO_DATA = Buffer.alloc(0);
 const META_CHARSET_EXCEPT_UTF16 = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i;
@@ -68,13 +70,15 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
   const clientGoneOrDeadline = AbortSignal.any([signal, deadlineForAllHops]);
 
   const request = (url: URL, method: 'GET' | 'HEAD'): Promise<Response> =>
-    fetch(url, {
-      method,
-      headers: { 'User-Agent': USER_AGENT },
-      signal: clientGoneOrDeadline,
-      redirect: 'manual',
-      dispatcher,
-    });
+    lookupSignal.run(clientGoneOrDeadline, () =>
+      fetch(url, {
+        method,
+        headers: { 'User-Agent': USER_AGENT },
+        signal: clientGoneOrDeadline,
+        redirect: 'manual',
+        dispatcher,
+      }),
+    );
 
   const errorResult = (message: string): ProxyFetchResult => ({
     status: 0,
@@ -143,9 +147,9 @@ const firstAddressError = (err: unknown): unknown =>
 const describeError = (err: unknown): string => {
   const cause = firstAddressError(unwrapFetchFailed(err));
   if (cause instanceof BlockedUrlError) return cause.message;
-  if (cause instanceof Error && 'code' in cause && cause.code === 'ENOTFOUND') return 'Hostname could not be resolved';
-  if (cause instanceof Error && 'code' in cause && cause.code === 'EAI_AGAIN') return 'Hostname lookup failed';
   if (cause instanceof Error && cause.name === 'TimeoutError') return 'Request timed out';
+  if (cause instanceof Error && 'code' in cause && cause.code === 'ETIMEOUT') return 'Request timed out';
+  if (cause instanceof Error && 'syscall' in cause && String(cause.syscall).startsWith('query')) return 'Hostname lookup failed';
   // Node ends some certificate errors with a tip for whoever runs the server.
   return cause instanceof Error ? cause.message.split('; ')[0] : 'Unknown error';
 };
@@ -174,7 +178,12 @@ const readCappedBody = async (response: Response): Promise<string> => {
   }
 
   const bytes = Buffer.concat(chunks);
-  return decoderFor(response.headers.get('content-type'), bytes).decode(bytes);
+  return capJsonSize(decoderFor(response.headers.get('content-type'), bytes).decode(bytes));
+};
+
+const capJsonSize = (text: string): string => {
+  if (Buffer.byteLength(JSON.stringify(text)) <= MAX_BODY_JSON_BYTES) return text;
+  return text.slice(0, MAX_BODY_JSON_BYTES / MAX_JSON_BYTES_PER_CHARACTER);
 };
 
 const bomCharset = (bytes: Uint8Array): string | undefined => {

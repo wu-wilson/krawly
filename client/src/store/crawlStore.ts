@@ -107,8 +107,6 @@ const idleCrawl = (): Omit<CrawlState, 'filter' | 'view'> => ({
 
 export const useCrawlStore = create<CrawlStore>((set, get) => {
   let pendingFlush = false;
-  let dirtyNodes = false;
-  let dirtyEdges = false;
 
   const scheduleFlush = () => {
     if (pendingFlush) return;
@@ -116,18 +114,9 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
     queueMicrotask(() => {
       pendingFlush = false;
       const state = get();
-      const patch: Partial<Pick<CrawlStore, 'nodes' | 'edges' | 'stats'>> = {};
-      if (dirtyNodes) {
-        patch.nodes = new Map(state.nodes);
-        const stats = computeStats(patch.nodes);
-        if (!shallow(stats, state.stats)) patch.stats = stats;
-        dirtyNodes = false;
-      }
-      if (dirtyEdges) {
-        patch.edges = new Map(state.edges);
-        dirtyEdges = false;
-      }
-      if (Object.keys(patch).length > 0) set(patch);
+      const nodes = new Map(state.nodes);
+      const stats = computeStats(nodes);
+      set({ nodes, stats: shallow(stats, state.stats) ? state.stats : stats });
     });
   };
 
@@ -143,11 +132,7 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
     set({ status: 'complete', endTime: now, endReason: reason, ...closePause(state, now) });
   };
 
-  const resetCrawl = () => {
-    dirtyNodes = false;
-    dirtyEdges = false;
-    set(idleCrawl());
-  };
+  const resetCrawl = () => set(idleCrawl());
 
   const dropPreviousAnswers = (ids: string[]) => {
     for (const id of ids) get().updateNode(id, { recheck: undefined });
@@ -188,7 +173,6 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
     addNode: (node: CrawlNode) => {
       get().nodes.set(node.id, node);
       if (node.parentId === null) set({ rootId: node.id });
-      dirtyNodes = true;
       scheduleFlush();
     },
 
@@ -197,24 +181,16 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
       const existing = nodes.get(id);
       if (!existing) return;
       nodes.set(id, { ...existing, ...updates });
-      dirtyNodes = true;
       scheduleFlush();
     },
 
     addEdge: (edge: CrawlEdge) => {
-      const { nodes, edges } = get();
-      const key = edgeKey(edge.source, edge.target);
-      if (edges.has(key)) return;
-      edges.set(key, edge);
-
+      const { nodes, edges, updateNode } = get();
       const target = nodes.get(edge.target);
-      if (target) {
-        nodes.set(edge.target, { ...target, inbound: [...target.inbound, edge.source] });
-        dirtyNodes = true;
-      }
-
-      dirtyEdges = true;
-      scheduleFlush();
+      const key = edgeKey(edge.source, edge.target);
+      if (!target || edges.has(key)) return;
+      edges.set(key, edge);
+      updateNode(edge.target, { inbound: [...target.inbound, edge.source] });
     },
 
     selectNode: (id: string | null) => set({ selectedNodeId: id }),
