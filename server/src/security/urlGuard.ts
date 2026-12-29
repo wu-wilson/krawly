@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'async_hooks';
 import { BADNAME, NODATA, NOTFOUND, Resolver } from 'dns/promises';
 import { isIP } from 'net';
 
@@ -42,12 +43,15 @@ export const assertIpLiteralIsPublic = (url: URL): void => {
   }
 };
 
+export const lookupSignal = new AsyncLocalStorage<AbortSignal>();
+
 const withFamily = (family: number) => (ips: string[]): LookupAddress[] => ips.map((address) => ({ address, family }));
 
 const resolveHostname = async (hostname: string): Promise<LookupAddress[]> => {
   if (LOCALHOST_NAME.test(hostname)) return [{ address: '127.0.0.1', family: 4 }];
 
   const resolver = new Resolver({ timeout: LOOKUP_TIMEOUT_MS, tries: LOOKUP_TRIES });
+  lookupSignal.getStore()?.addEventListener('abort', () => resolver.cancel(), { once: true });
   const answers = await Promise.allSettled([
     resolver.resolve4(hostname).then(withFamily(4)),
     resolver.resolve6(hostname).then(withFamily(6)),

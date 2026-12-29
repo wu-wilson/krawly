@@ -1,7 +1,7 @@
 import { Agent, fetch } from 'undici';
 
 import { REQUEST_TIMEOUT_MS, MAX_BODY_SIZE_BYTES, USER_AGENT, MAX_REDIRECTS } from '../constants';
-import { assertIpLiteralIsPublic, assertNoCredentials, BlockedUrlError, lookupPublicAddressesOnly } from './urlGuard';
+import { assertIpLiteralIsPublic, assertNoCredentials, BlockedUrlError, lookupPublicAddressesOnly, lookupSignal } from './urlGuard';
 
 import type { Dispatcher, Response } from 'undici';
 
@@ -68,13 +68,15 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
   const clientGoneOrDeadline = AbortSignal.any([signal, deadlineForAllHops]);
 
   const request = (url: URL, method: 'GET' | 'HEAD'): Promise<Response> =>
-    fetch(url, {
-      method,
-      headers: { 'User-Agent': USER_AGENT },
-      signal: clientGoneOrDeadline,
-      redirect: 'manual',
-      dispatcher,
-    });
+    lookupSignal.run(clientGoneOrDeadline, () =>
+      fetch(url, {
+        method,
+        headers: { 'User-Agent': USER_AGENT },
+        signal: clientGoneOrDeadline,
+        redirect: 'manual',
+        dispatcher,
+      }),
+    );
 
   const errorResult = (message: string): ProxyFetchResult => ({
     status: 0,
