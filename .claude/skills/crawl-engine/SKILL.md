@@ -10,7 +10,8 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 
 ## Modules
 
-- `crawler.ts` runs the crawl: depth, scope, the URL limit, and following links.
+- `crawler.ts` runs the crawl: depth, the URL limit, and following links.
+- `scope.ts` decides what the crawl covers and whose links it reads.
 - `rechecker.ts` checks a finished crawl's broken pages again.
 - `pageCheck.ts` checks one page through the proxy and turns the reply into the node's fields.
 - `checkQueue.ts` works through the checks: concurrency, and pause, resume, and stop.
@@ -24,7 +25,7 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 ## Flow
 
 1. The start URL joins the queue at depth 0.
-2. The engine takes URLs off the queue up to the concurrency cap and requests them through the proxy. A page on the crawl's host that's short of the maximum depth goes to `/fetch`. Everything else (external links, anything linked as a file, like a script or an image, and pages at the maximum depth) goes to `/head`, since its links won't be read (`followsLinks` in `limits.ts`).
+2. The engine takes URLs off the queue up to the concurrency cap and requests them through the proxy. A page on the crawl's host that's short of the maximum depth goes to `/fetch`. Everything else (external links, anything linked as a file, like a script or an image, and pages at the maximum depth) goes to `/head`, since its links won't be read (`followsLinks` in `scope.ts`).
 3. When `/fetch` returns a successful (2xx) HTML page, the new links on it join the queue one level deeper. Error pages are never read, since their links belong to the site's error template, and neither are bot checks, which can come with a 202. A page that redirected off the crawl's host isn't read either, since it isn't part of the site. The start page is the exception, because the crawl's host moves with it (see Scope).
 4. As soon as a request finishes, the next URL takes its slot, except that a depth finishes before the next one starts. That way a page is always recorded at its shortest distance from the start, however the responses are timed.
 5. The crawl ends when the queue is empty and nothing is in flight, or when it's stopped.

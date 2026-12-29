@@ -3,6 +3,7 @@ import { shallow } from 'zustand/shallow';
 
 import { DEFAULT_FILTER, EMPTY_STATS, computeStats, filterNodes, recheckProgress } from './filters';
 
+import { crawlScope } from '../engine/scope';
 import { URL_PARAMS, readUrlState } from '../utils/urlState';
 
 import type { CrawlEdge, CrawlNode, CrawlStatus, RecheckProgress } from '../engine/types';
@@ -63,7 +64,10 @@ export const selectRootFailed = (state: CrawlStore): boolean => {
   return state.status === 'complete' && (rootStatus === 'broken' || rootStatus === 'blocked');
 };
 
-export const selectScopeUrl = (state: CrawlStore): string => selectRoot(state)?.finalUrl ?? state.startUrl ?? '';
+export const selectScopeUrl = (state: CrawlStore): string => {
+  const root = selectRoot(state);
+  return root ? crawlScope(root) : '';
+};
 
 export const selectRecheck = (state: CrawlStore): RecheckProgress | null =>
   state.recheckIds && recheckProgress(state.nodes, state.recheckIds);

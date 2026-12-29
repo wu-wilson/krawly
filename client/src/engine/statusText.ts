@@ -1,4 +1,5 @@
-import { CRAWL_LIMITS, followsLinks, isBeingChecked, isFixed, isHtml, isSlow } from './limits';
+import { CRAWL_LIMITS, isBeingChecked, isFixed, isHtml, isSlow } from './limits';
+import { followsLinks, isInScope } from './scope';
 import { hostOf, readableUrl } from './urlUtils';
 
 import type { CrawlEdge, CrawlNode, CrawlStatus, RecheckProgress, ResourceType } from './types';
@@ -167,7 +168,7 @@ export const COULDNT_CHECK_AGAIN = { underStatus: 'Couldn’t check again', afte
 
 export const responseMs = (node: CrawlNode): number | null => (node.httpStatus && !isBeingChecked(node) ? node.responseTime : null);
 
-export const explainNode = (node: CrawlNode, scopeHost: string): string => {
+export const explainNode = (node: CrawlNode, scopeUrl: string): string => {
   if (isBeingChecked(node)) return 'Krawly is checking this page now.';
   if (node.status === 'queued') return 'This page is waiting its turn to be checked.';
   if (node.status === 'skipped') return 'The crawl was stopped before Krawly checked this page.';
@@ -176,15 +177,16 @@ export const explainNode = (node: CrawlNode, scopeHost: string): string => {
     return `The site answered with a bot check, so Krawly couldn’t tell whether this ${subject} works.`;
   }
 
-  const explanation = node.httpStatus ? explainAnswer(node, scopeHost) : explainFailure(node);
+  const explanation = node.httpStatus ? explainAnswer(node, scopeUrl) : explainFailure(node);
   if (!node.keptEarlierResult || describeFailure(node.error).proxyAtFault) return explanation;
   return `${explanation} This is the earlier result, because it couldn’t be checked again.`;
 };
 
-const explainAnswer = (node: CrawlNode, scopeHost: string): string => {
+const explainAnswer = (node: CrawlNode, scopeUrl: string): string => {
   const isPage = node.resourceType === 'page';
+  const scopeHost = hostOf(scopeUrl);
   const external = hostOf(node.url) !== scopeHost;
-  const couldHaveLinks = followsLinks(node.resourceType, node.depth, !external);
+  const couldHaveLinks = followsLinks(node, scopeUrl);
   const fixed = isFixed(node);
   let sentence: string;
 
@@ -200,8 +202,8 @@ const explainAnswer = (node: CrawlNode, scopeHost: string): string => {
     else if (hops === 1) sentence = `${subject} redirects to ${target}.`;
     else if (node.headers?.location) sentence = 'This address answered with a redirect that Krawly doesn’t follow.';
     else sentence = 'This address answered with a redirect but didn’t say where to go.';
-    const landedOnSite = node.finalUrl !== null && hostOf(node.finalUrl) === scopeHost;
-    if (fixed && couldHaveLinks && landedOnSite && isHtml(node.contentType)) sentence += ' Krawly didn’t follow its links.';
+    const landedInScope = node.finalUrl !== null && isInScope(node.finalUrl, scopeUrl);
+    if (fixed && couldHaveLinks && landedInScope && isHtml(node.contentType)) sentence += ' Krawly didn’t follow its links.';
   } else if (!isPage) {
     sentence = fixed
       ? 'This file works now. Krawly doesn’t read files for links.'
