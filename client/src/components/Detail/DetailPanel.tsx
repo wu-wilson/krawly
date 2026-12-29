@@ -4,6 +4,7 @@ import { DetailContent } from './DetailContent';
 
 import { useCrawlHosts } from '../../hooks/useCrawlHosts';
 import { WIDE_QUERY } from '../../hooks/useMediaQuery';
+import { isPageZoomed } from '../../hooks/usePageZoomed';
 import { useCrawlStore } from '../../store/crawlStore';
 
 import { sheetCover } from '../../graph/viewMath';
@@ -51,7 +52,10 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
     if (!selectedId) return;
     const active = document.activeElement;
     if (active instanceof HTMLElement && !containerRef.current?.contains(active)) returnFocusRef.current = active;
-    const timer = setTimeout(() => containerRef.current?.focus({ preventScroll: true }), FOCUS_AFTER_SLIDE_STARTS_MS);
+    const timer = setTimeout(() => {
+      containerRef.current?.focus({ preventScroll: true });
+      if (!isPageZoomed()) containerRef.current?.closest('main')?.scrollIntoView({ block: 'end' });
+    }, FOCUS_AFTER_SLIDE_STARTS_MS);
     return () => clearTimeout(timer);
   }, [selectedId, focusRequest]);
 

@@ -67,7 +67,7 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className="flex h-svh flex-col overflow-hidden bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-[13px] @container"
+      className="flex min-h-svh flex-col bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-[13px] @container"
     >
       <TopBar onHome={() => goHome()} onCheckBroken={handleCheckBroken} />
       {!rootFailed && (
@@ -81,7 +81,7 @@ export const App: React.FC = () => {
           <CrawlNotice onCrawlWholeSite={handleCrawlWholeSite} />
         </>
       )}
-      <main ref={mainRef} tabIndex={-1} className="relative min-h-0 flex-1 overflow-hidden outline-none">
+      <main ref={mainRef} tabIndex={-1} className="relative min-h-44 flex-1 overflow-hidden outline-none sm:coarse:min-h-0">
         {rootFailed ? (
           <CrawlFailed onRetry={handleRetry} onChangeAddress={handleChangeAddress} onCrawlWholeSite={handleCrawlWholeSiteInstead} />
         ) : (
