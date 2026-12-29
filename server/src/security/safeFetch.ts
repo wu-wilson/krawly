@@ -32,6 +32,7 @@ const MAX_JSON_BYTES_PER_CHARACTER = 6;
 const MAX_IDLE_CONNECTION_MS = 4000;
 const TRY_NEXT_ADDRESS_AFTER_MS = 2000;
 const NO_DATA = Buffer.alloc(0);
+const JAVASCRIPT_ERRORS = [TypeError, ReferenceError, RangeError, SyntaxError];
 const META_CHARSET_EXCEPT_UTF16 = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i;
 
 const isCompressedMoreThanOnce = (contentEncoding: string | string[] | undefined): boolean =>
@@ -151,7 +152,7 @@ const firstAddressError = (err: unknown): unknown =>
   err instanceof AggregateError && err.errors[0] instanceof Error ? err.errors[0] : err;
 
 const isProxyBug = (err: unknown): boolean =>
-  (err instanceof TypeError || err instanceof ReferenceError || err instanceof RangeError) && !('code' in err);
+  err instanceof Error && !('code' in err) && JAVASCRIPT_ERRORS.some((kind) => err instanceof kind);
 
 const throwSiteError = (err: unknown): never => {
   const cause = firstAddressError(unwrapFetchFailed(err));
