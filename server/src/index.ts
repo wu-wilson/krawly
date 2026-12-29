@@ -4,6 +4,7 @@ import express from 'express';
 
 import { PORT } from './constants';
 import { createCorsMiddleware } from './middleware/cors';
+import { errorHandler } from './middleware/errorHandler';
 import { createInFlightLimiter } from './middleware/inFlightLimiter';
 import { createRateLimiter } from './middleware/rateLimiter';
 import { requestLogger } from './middleware/requestLogger';
@@ -29,6 +30,8 @@ app.get('/head', validateUrl, limitInFlight, createProxyHandler({ headOnly: true
 app.use((_req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
+
+app.use(errorHandler);
 
 const server = createServer({ ServerResponse: TimeLimitedResponse }, app);
 server.listen(PORT, () => {
