@@ -2,7 +2,9 @@ import type { FrameRipple } from './frame';
 
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
-export const prefersReducedMotion = (): boolean => window.matchMedia(REDUCED_MOTION_QUERY).matches;
+const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY);
+
+export const prefersReducedMotion = (): boolean => reducedMotion.matches;
 
 export const NODE_R = 4;
 
@@ -29,6 +31,8 @@ const RIPPLE_ALPHA: Record<FrameRipple['tone'], number[]> = {
 
 export const clamp01 = (v: number): number => Math.max(0, Math.min(1, v));
 
+export const moveProgress = (age: number, duration: number): number => (prefersReducedMotion() ? 1 : clamp01(age / duration));
+
 export const easeOutCubic = (p: number): number => 1 - Math.pow(1 - p, 3);
 
 export const easeInOutQuad = (p: number): number => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
@@ -36,19 +40,19 @@ export const easeInOutQuad = (p: number): number => (p < 0.5 ? 2 * p * p : 1 - M
 const easeBack = (p: number): number => 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2);
 
 export const nodeRadius = (appearAge: number, resolvedAge: number | null): number => {
-  const pop = easeBack(clamp01(appearAge / MOTION.pop));
-  const settle = resolvedAge === null ? WAITING_SCALE : WAITING_SCALE + SETTLE_GROWTH * easeBack(clamp01(resolvedAge / MOTION.settle));
+  const pop = easeBack(moveProgress(appearAge, MOTION.pop));
+  const settle = resolvedAge === null ? WAITING_SCALE : WAITING_SCALE + SETTLE_GROWTH * easeBack(moveProgress(resolvedAge, MOTION.settle));
   return NODE_R * pop * settle;
 };
 
-export const edgeGrow = (age: number): number => easeOutCubic(clamp01(age / MOTION.grow));
+export const edgeGrow = (age: number): number => easeOutCubic(moveProgress(age, MOTION.grow));
 
 export const labelFade = (age: number): number => clamp01(age / MOTION.labelFade);
 
 export const edgeStop = (length: number): number => Math.max(0.5, 1 - (NODE_R + 3) / length);
 
 export const rippleAt = (x: number, y: number, age: number, tone: FrameRipple['tone']): FrameRipple | null => {
-  if (age < 0 || age >= MOTION.ripple) return null;
+  if (age < 0 || age >= MOTION.ripple || prefersReducedMotion()) return null;
   const p = age / MOTION.ripple;
   const steps = RIPPLE_ALPHA[tone];
   const lastStep = steps.length - 1;
