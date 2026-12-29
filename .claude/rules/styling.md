@@ -2,16 +2,11 @@
 paths:
   - "client/src/**/*.tsx"
   - "client/src/**/*.css"
-  - "client/src/render/*.ts"
-  - "client/src/graph/*.ts"
-  - "client/src/hooks/useCrawlMap.ts"
-  - "client/src/hooks/useFrameLoop.ts"
+  - "client/src/hooks/useFocusFallback.ts"
   - "client/src/hooks/useLandingHandoff.ts"
   - "client/src/hooks/useRecentMenu.ts"
   - "client/src/components/UI/styles.ts"
-  - "client/src/components/Landing/demoCrawl.ts"
   - "client/src/components/Landing/layout.ts"
-  - "client/src/components/Landing/silkPaths.ts"
 ---
 
 # Styling
@@ -56,7 +51,7 @@ Every clickable element has a hover state, a keyboard focus outline, and a color
 - **Text fields:** focus is an ink border and `shadow-focus`. Neither shows in forced colors, so use `focus:outline-hidden`, which still outlines the field there.
 - **Forced colors:** a pressed control is underlined (`index.css`) and a primary button outlined, since the fills that set them apart are gone. The map in the landing demo keeps its light background, which its colors are drawn for (`forced-color-adjust-none`).
 
-Don't stack offset utilities to override one, since Tailwind resolves conflicts by stylesheet order, not class order.
+Compose conditional styles with template literals, and extract repeated ones into variables at the top of the file. Don't stack offset utilities to override one, since Tailwind resolves conflicts by stylesheet order, not class order.
 
 ## Moving Focus
 
@@ -77,7 +72,7 @@ Animation is a first-class concern. Hover, a text field's focus, selection, pane
 - Prefer `transform` and `opacity`, which don't trigger layout.
 - Use CSS `transition` for state changes and `@keyframes` for continuous loops. Only Canvas and values CSS can't animate, such as the landing silk's sway, are animated in script.
 - Pause a loop while it's hidden, so it stops repainting. `.loader-sweep` is in the `components` layer so that utilities, such as the one that pauses it, can override it.
-- Name timings used in script as constants next to the code that uses them. A timer that matches a CSS transition has to change with it: `SLIDE_MS` and the slide's `duration-*` class in `components/Detail/DetailPanel.tsx`, and `LANDING_FADE_MS` in `hooks/useLandingHandoff.ts` and the fade in `components/Landing/LandingPage.tsx`.
+- A timer that matches a CSS transition has to change with it: `SLIDE_MS` and the slide's `duration-*` class in `components/Detail/DetailPanel.tsx`, and `LANDING_FADE_MS` in `hooks/useLandingHandoff.ts` and the fade in `components/Landing/LandingPage.tsx`.
 - The details are laid out off screen before they open, or the first slide would have nowhere to start.
 
-Respect `prefers-reduced-motion`, with `useMediaQuery(REDUCED_MOTION_QUERY)` while rendering and `prefersReducedMotion()` elsewhere. The landing demo shows its finished map, the silk holds still, and the loading line stops sweeping. On the map, the view, pages, and links reach their spots at once, with no momentum, pulses, or ripples, while labels, filters, and the selection still fade. Pages and links get their progress from `moveProgress`, which is already done with the setting on. The landing page stays until the app takes over, since its fade would be instant and leave a blank screen. CSS transitions and smooth scrolling are off.
+Respect `prefers-reduced-motion`, with `useMediaQuery(REDUCED_MOTION_QUERY)` while rendering and `prefersReducedMotion()` elsewhere. The loading line stops sweeping, and the landing page stays until the app takes over, since its fade would be instant and leave a blank screen. CSS transitions and smooth scrolling are off.

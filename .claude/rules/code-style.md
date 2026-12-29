@@ -26,6 +26,7 @@ paths:
 
 - Component files are PascalCase. Utility and hook files are camelCase.
 - Event handlers are `handle{Event}`, like `handleShowInGraph`.
+- Timings used in script are named constants, next to the code that uses them.
 
 ## Imports
 

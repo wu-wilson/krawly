@@ -2,12 +2,10 @@
 paths:
   - "client/src/**/*.tsx"
   - "client/src/**/*.css"
-  - "client/src/components/Landing/layout.ts"
+  - "client/src/components/App/wholeSiteChance.ts"
+  - "client/src/components/Landing/*.ts"
   - "client/src/components/Report/reportRows.ts"
-  - "client/src/graph/viewMath.ts"
-  - "client/src/hooks/useCrawlMap.ts"
   - "client/src/hooks/useLandingHandoff.ts"
-  - "client/src/hooks/useMapGestures.ts"
   - "client/src/hooks/useMediaQuery.ts"
   - "client/index.html"
 ---
@@ -34,7 +32,7 @@ Base styles target the smallest screen, and responsive overrides layer on top. T
 
 The window is decoration, so it's `inert`, and a hidden sentence describes it to screen readers. On phones the top bar keeps only Share, and the filter row keeps All, Broken, and Redirects.
 
-Phones play a compact crawl, round and two rings deep, so the square window shows the whole map. The map never draws below the app's fit floor (see Graph View), so it crops the outer rings when it can't fit.
+Phones play a compact crawl, round and two rings deep, so the square window shows the whole map. The map never draws below the app's fit floor (`FIT_FLOOR`), so it crops the outer rings when it can't fit.
 
 The sample crawl's few problems are placed by hand (`HUBS` in `components/Landing/demoCrawl.ts`). All but one are within two rings so the compact crawl keeps them, and broken pages have no children, since Krawly doesn't read their links. Its response times are set so that about one page in seven is slow.
 
@@ -59,20 +57,11 @@ Narrower screens adjust it in `index.css` (`.silk-upper` and `.silk-lower`):
 
 Switching between the graph and the report is instant, with no cross-fade. Both stay mounted so the map's layout and the table's scroll survive a switch. The inactive one is `invisible`, which also takes it out of the tab order and the accessibility tree. While hidden, the report stops following the crawl, and the map stops drawing but keeps its layout current. The details are hidden with the map rather than unmounted, so they come back as they were.
 
-### Graph View
-
-The canvas fills the area below the chrome, with zoom controls (zoom out, zoom in, fit) in its bottom-right corner, clear of an open panel or sheet.
-
-The map fits itself to the visible area until the visitor pans or zooms, and the fit button turns that back on. It never grows past 1.1 scale, so ultrawide screens get a comfortable map, and never shrinks below 0.68 (`FIT_FLOOR` in `graph/viewMath.ts`), past which it centres on the start page. Fitting leaves out the area the details cover and keeps the selected page in view.
-
-Once someone has moved the map, turning a phone or resizing the window keeps their zoom and whatever was in the middle of the visible area. If that would leave no page on screen, the map fits itself again.
-
 ### Details
 
 The details are a side panel from `lg` up, and on short landscape screens where a sheet would cover the map. Otherwise they're a bottom sheet with a drag handle (`PANEL_QUERY` in `components/Detail/DetailPanel.tsx`).
 
 - Both are one container, so crossing the breakpoint keeps focus, scroll, and open disclosures.
-- On short screens the sheet stops at 60% of the map's height (`MAX_SHEET_SHARE` in `graph/viewMath.ts`), so a strip of map always shows.
 - Dragging the handle down closes the sheet, judged by where the pointer lifts, since a quick flick can end before its last move renders.
 - Its buttons are 44px and its path-trail rows 32px in the sheet and on touch screens.
 - Once a crawl or a recheck is over, a broken page's actions start with Check again, and Copy URL shrinks to its icon. At 44px, the three tighten up where they have less than 320px, so they stay on one line. Less padding is enough for the side panel (`TIGHT_BUTTON` in `components/Detail/DetailActions.tsx`), but 320px phones need smaller gaps between them too (`TIGHT_ROW`).
