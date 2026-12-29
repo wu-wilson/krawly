@@ -1,5 +1,6 @@
 ---
 paths:
+  - "client/index.html"
   - "client/src/**/*.tsx"
   - "client/src/**/*.css"
   - "client/src/components/App/wholeSiteChance.ts"
@@ -7,12 +8,11 @@ paths:
   - "client/src/components/Report/reportRows.ts"
   - "client/src/hooks/useLandingHandoff.ts"
   - "client/src/hooks/useMediaQuery.ts"
-  - "client/index.html"
 ---
 
 # Responsive Design
 
-Every screen is designed at three widths: phone (390px), desktop (1440px), and ultrawide (2560px). Check all three before calling a change done.
+How each screen adapts, from phones to ultrawide. How the map fits its view is in `map.md`.
 
 ## Breakpoints
 
@@ -30,7 +30,7 @@ Base styles target the smallest screen, and responsive overrides layer on top. T
 
 ### Demo Window
 
-The window is decoration, so it's `inert`, and a hidden sentence describes it to screen readers. On phones the top bar keeps only Share, and the filter row keeps All, Broken, and Redirects.
+The window is decoration, so it's `inert`, and a hidden sentence describes it to screen readers. On phones the top bar keeps only Share, and the filter row All, Broken, and Redirects.
 
 Phones play a compact crawl, round and two rings deep, so the square window shows the whole map. The map never draws below the app's fit floor (`FIT_FLOOR`), so it crops the outer rings when it can't fit.
 
@@ -47,15 +47,13 @@ Narrower screens adjust it in `index.css` (`.silk-upper` and `.silk-lower`):
 
 ## App Chrome
 
-- **Top bar:** the logo, the site's host, and a plain status sentence on the left, then the Graph/Report switch and the crawl's actions on the right (Pause and Stop while running, Resume and Stop while paused, Export and Share when done, after Check broken again if anything is broken). The silk loading line runs along its bottom edge during a crawl or a recheck.
-- **Narrower top bar:** below `lg`, Check broken again shows only its icon, and so does Export beside it, so the status sentence keeps its room (`iconOnlyBelowLg` on `Button`). Below `md` the mark stands in for the logo, and the host sits over the status sentence. Below `sm` the actions move into a "more" menu, the switch moves to the row below, and a copied share link is confirmed in place of the status sentence. The host is cut short before the status sentence is.
-- **Filter bar (`sm` and up):** the status tabs with their counts, the type select, and the search field, which `/` focuses while the bar is showing. The tabs and type select scroll sideways if space runs out.
-- **Phone controls (below `sm`):** the Graph/Report switch and one native select for the status filter, with counts. Phones have no type or search controls, so when a shared link brings those filters, a row below names them with a Clear button.
-- **Notice:** a bar under the filters that says when a crawl covers only one section of the site, with a Crawl whole site button, or covers the whole site because the section's address redirected. It also says when a crawl hits its page limit, and that note shares a line with either of the others where they fit. A long path is shortened the way the map's labels are, so the bar stays short on phones.
+- **Top bar:** below `lg`, Check broken again shows only its icon, and so does Export beside it, so the status sentence keeps its room (`iconOnlyBelowLg` on `Button`). Below `md` the mark stands in for the logo, and the host sits over the status sentence. Below `sm` the actions move into a "more" menu, the Graph/Report switch moves to the row below, and a copied share link is confirmed in place of the status sentence. The host is cut short before the status sentence is.
+- **Filters:** from `sm` up, the tabs and the type select scroll sideways if space runs out. Below `sm`, one native select replaces the tabs, and there are no type or search controls. So when a shared link brings those filters, a row names them with a Clear button.
+- **Notice:** the bar under the filters holds the notes on what the crawl covers. The page limit's note shares a line with the other one where they fit, and a long path is shortened the way the map's labels are, so the bar stays short on phones.
 
 ## Views
 
-Switching between the graph and the report is instant, with no cross-fade. Both stay mounted so the map's layout and the table's scroll survive a switch. The inactive one is `invisible`, which also takes it out of the tab order and the accessibility tree. While hidden, the report stops following the crawl, and the map stops drawing but keeps its layout current. The details are hidden with the map rather than unmounted, so they come back as they were.
+Switching between the graph and the report is instant, with no cross-fade. Both stay mounted so the map's layout and the table's scroll survive a switch, and the report stops following the crawl while it's hidden. The inactive one is `invisible`, which also takes it out of the tab order and the accessibility tree. The details are hidden with the map rather than unmounted, so they come back as they were.
 
 ### Details
 
@@ -71,15 +69,12 @@ The details are a side panel from `lg` up, and on short landscape screens where 
 
 ### Report View
 
-From `lg` up it's a sortable table (Page, Status, Type, Response, Depth, Links found) with problems first by default, capped at 1600px and centred on ultrawide. Pages without a response time sort after the rest in either direction. Below `lg` it's a two-line list, with address and code on top, reason and time beneath. Rows open the page on the map.
+From `lg` up it's a sortable table with problems first by default, capped at 1600px and centred on ultrawide. Pages without a response time sort after the rest in either direction. Below `lg` it's a two-line list, with address and code on top, reason and time beneath. Rows open the page on the map.
 
-Numbers in addresses sort by value, so `/page-2` comes before `/page-10`. `components/Report/reportRows.ts` pads them with zeros to compare them, because the browser's own numeric comparison puts `/page-100` before `/page-12` in Firefox 150, and reads the `20` in `%20` as a number.
-
-A broken page's row is one line taller, naming the first page found that links to it and counting the rest ("Linked from /pricing and 2 more"). A long address there is cut short before the count is. In the table the line sits under the page's name, and the other columns stay level with the name.
-
-A page that keeps its earlier result because Krawly couldn't check it again says so. In the table, "Couldn't check again" goes under its status. In the list it follows the reason, as in "Not Found, couldn't check again", and a long reason is cut short before it is. A page that turns out to be blocked has a new result, so it only says "Blocked".
-
-The table's header stays pinned, and the rows' `scroll-mt-*` matches its height so a focused row scrolls clear of it. The browser scrolls to the row's button, so the button has to be as tall as its row (`ROW_SCROLL_BOX` in `components/Report/ReportTable.tsx`), or the row's top edge would stop under the header. Change the header's height and the margin together, including their `coarse:` sizes.
+- **Numbers in addresses** sort by value, so `/page-2` comes before `/page-10`. `components/Report/reportRows.ts` pads them with zeros to compare them, because the browser's own numeric comparison reads the `20` in `%20` as a number, and in Firefox it puts `/page-100` before `/page-12`.
+- **A broken page's row** is one line taller, naming the first page found that links to it and counting the rest ("Linked from /pricing and 2 more"). In the table the line sits under the page's name, and the other columns stay level with the name.
+- **A page that keeps its earlier result** because Krawly couldn't check it again says so. In the table, "Couldn't check again" goes under its status. In the list it follows the reason, as in "Not Found, couldn't check again", and a long reason is cut short before it is. A page that turns out to be blocked has a new result, so it only says "Blocked".
+- **The table's header** stays pinned, and the rows' `scroll-mt-*` matches its height so a focused row scrolls clear of it. The browser scrolls to the row's button, so the button has to be as tall as its row (`ROW_SCROLL_BOX` in `components/Report/ReportTable.tsx`), or the row's top edge would stop under the header. Change the header's height and the margin together, including their `coarse:` sizes.
 
 ### Empty and Failed Screens
 
@@ -100,7 +95,7 @@ Touch screens wider than a phone (tablets, and phones held sideways) keep the de
 - Zoom controls, menu items, and the buttons in empty states grow to 44px, as they do on phones.
 - Labeled controls in the top bar and filter bar grow to 30 to 32px, and the home button to 36px.
 - Text fields and selects grow to 16px text, since iOS zooms the page into anything smaller when it takes focus. The address field's "https://" grows with it.
-- Where a control stays smaller than 44px but its bar has the room, `tap-area` (in `index.css`) stretches its touch area to 44px tall without changing how it looks. The view switch, the top bar's buttons, the notice's button, the report's column headers, and the landing page's Crawl site button and footer link use it.
+- Where a control stays smaller than 44px but its bar has the room, `tap-area` (in `index.css`) stretches its touch area to 44px tall without changing how it looks.
 
 ## The Page
 
