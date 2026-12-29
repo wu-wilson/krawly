@@ -9,7 +9,9 @@ import {
   edgeGrow,
   edgeStop,
   labelFade,
+  moveProgress,
   nodeRadius,
+  prefersReducedMotion,
   rippleAt,
 } from '../render/motion';
 import { layoutRadialTree } from './layout';
@@ -84,7 +86,7 @@ const GLYPHS: Record<NodeStatus, NodeGlyph> = {
 
 const isUnresolved = (status: NodeStatus): boolean => status === 'queued' || status === 'pending';
 
-const hasFetchPulse = (node: CrawlNode): boolean => isBeingChecked(node) && node.parentId !== null;
+const hasFetchPulse = (node: CrawlNode): boolean => isBeingChecked(node) && node.parentId !== null && !prefersReducedMotion();
 
 const justSettled = (before: CrawlNode, after: CrawlNode): boolean =>
   (isUnresolved(before.status) && !isUnresolved(after.status)) || (before.recheck === 'checking' && after.recheck === 'answered');
@@ -116,7 +118,7 @@ export const createMapScene = (): MapScene => {
   let sectionCount = 0;
 
   const current = (m: NodeMotion, now: number): { x: number; y: number } => {
-    const p = easeOutCubic(clamp01((now - m.moveStart) / MOVE_MS));
+    const p = easeOutCubic(moveProgress(now - m.moveStart, MOVE_MS));
     return { x: m.fromX + (m.toX - m.fromX) * p, y: m.fromY + (m.toY - m.fromY) * p };
   };
 
@@ -233,7 +235,7 @@ export const createMapScene = (): MapScene => {
         alpha,
       });
 
-      if (isBeingChecked(node) && curve && m.fetchStart !== null) {
+      if (hasFetchPulse(node) && curve && m.fetchStart !== null) {
         const [x, y] = pointOnCubic(curve, easeInOutQuad(((now - m.fetchStart) % PULSE_MS) / PULSE_MS) * childEdgeAt);
         pulses.push({ x, y, alpha });
       }
