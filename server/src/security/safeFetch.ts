@@ -1,4 +1,4 @@
-import { Agent, fetch } from 'undici';
+import { Agent, errors, fetch } from 'undici';
 
 import { REQUEST_TIMEOUT_MS, MAX_BODY_SIZE_BYTES, USER_AGENT, MAX_REDIRECTS } from '../constants';
 import { assertIpLiteralIsPublic, assertNoCredentials, lookupPublicAddressesOnly, lookupSignal, SiteError } from './urlGuard';
@@ -155,6 +155,7 @@ const throwSiteError = (err: unknown): never => {
 };
 
 const describeError = (cause: unknown): string => {
+  if (cause instanceof errors.ConnectTimeoutError) return 'Request timed out';
   if (cause instanceof Error && cause.name === 'TimeoutError') return 'Request timed out';
   if (cause instanceof Error && 'code' in cause && cause.code === 'ETIMEOUT') return 'Request timed out';
   if (cause instanceof Error && 'syscall' in cause && String(cause.syscall).startsWith('query')) return 'Hostname lookup failed';
