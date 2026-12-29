@@ -27,8 +27,8 @@ export const LinkRows: React.FC<LinkRowsProps> = ({ ids, scopeHost, wordsTo }) =
         const path = displayPath(node?.url ?? id, scopeHost);
         if (!node) {
           return (
-            <li key={id} className="flex h-8 items-center text-[12.5px] text-ink-3" title={id}>
-              <span className="truncate">{path}</span>
+            <li key={id} className="py-1.5 text-[12.5px] leading-5 text-ink-3 wrap-anywhere" title={id}>
+              {path}
             </li>
           );
         }

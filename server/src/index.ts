@@ -1,3 +1,5 @@
+import { createServer } from 'http';
+
 import express from 'express';
 
 import { PORT } from './constants';
@@ -7,6 +9,7 @@ import { createRateLimiter } from './middleware/rateLimiter';
 import { requestLogger } from './middleware/requestLogger';
 import { validateUrl } from './middleware/validateUrl';
 import { createProxyHandler } from './proxyHandler';
+import { TimeLimitedResponse } from './timeLimitedResponse';
 
 const app = express();
 app.disable('x-powered-by');
@@ -27,8 +30,8 @@ app.use((_req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
-const server = app.listen(PORT, (err?: Error) => {
-  if (err) throw err;
+const server = createServer({ ServerResponse: TimeLimitedResponse }, app);
+server.listen(PORT, () => {
   console.log(`Krawly proxy listening on port ${PORT}`);
 });
 

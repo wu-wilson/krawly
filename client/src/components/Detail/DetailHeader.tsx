@@ -47,7 +47,7 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({ node, scopeHost, lay
       <div className={sheet ? 'mt-3' : 'mt-4'}>
         <StatusCode code={status.code} reason={status.reason} tone={status.tone} ms={responseMs(node)} size={sheet ? 'md' : 'lg'} />
       </div>
-      <p className={`mt-3 text-ink-2 ${sheet ? 'text-[13px]' : 'text-[12.5px]'}`}>{explainNode(node, scopeUrl)}</p>
+      <p className={`mt-3 text-ink-2 wrap-anywhere ${sheet ? 'text-[13px]' : 'text-[12.5px]'}`}>{explainNode(node, scopeUrl)}</p>
     </div>
   );
 };
