@@ -14,6 +14,6 @@ export const wholeSiteChance = (failedRoot: CrawlNode): WholeSiteChance => {
   if (triedHomePage(failedRoot)) return 'none';
   if (status === 'blocked') return 'unsure';
   if (httpStatus) return httpStatus === 429 || httpStatus >= 500 ? 'unsure' : 'good';
-  if (redirects.length > 0) return 'good';
-  return describeFailure(error).mayBeOnePage ? 'unsure' : 'none';
+  if (describeFailure(error).mayBeOnePage) return 'unsure';
+  return redirects.length > 0 ? 'good' : 'none';
 };
