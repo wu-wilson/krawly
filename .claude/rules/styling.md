@@ -31,7 +31,7 @@ Reach for the primitives in `components/UI/` (`Button` and `ButtonLink`, `Segmen
 - Each shadow has one job: `shadow-window` (the landing demo), `shadow-menu` (dropdowns and the failed copy note), `shadow-panel` and `shadow-sheet` (the details), `shadow-field` (the landing address field), `shadow-segment` (the chosen segment), and `shadow-focus` and `shadow-error` (the glow around a focused text field, red while it's invalid). All but those last two are tinted with ink.
 - Corners stay small. Buttons and fields are 6px, smaller controls and the button inside the landing address field 5px, and the demo window, menus, and 44px touch buttons 8px, which is the most anything gets apart from the detail sheet's 12px top corners. The segmented track and boxed select sit between at 7px.
 - No pills, `rounded-full` controls, heavily rounded floating cards, or glassmorphism.
-- App text runs 12 to 15px, apart from the larger status codes in the details. Nothing primary goes below 12px, though a secondary hint such as a keyboard shortcut can.
+- App text runs 12 to 15px, apart from the larger status codes in the details and the fields on touch screens. Nothing primary goes below 12px, though a secondary hint such as a keyboard shortcut can.
 - A ghost button is padded tighter than a filled one, and the details' close button reaches into the header's padding, so their label or icon lines up with nearby text.
 - Selection is never an underline. Segmented controls lift the chosen segment onto white, filter tabs set the active tab in ink, and the selected report row takes the accent.
 
@@ -54,7 +54,7 @@ Every clickable element has a hover state, a keyboard focus outline, and a color
 - **Scrolling areas:** Firefox makes anything that scrolls a Tab stop, so the arrow keys can scroll it. One that fills its container needs `FOCUS_RING_INSET`, or its ring is clipped. The report's sticky header and rows would cover that ring, so an element beside the report draws it instead, hidden until `peer-focus-visible:` shows it. Leave the stop in place, since `tabIndex={-1}` would let a click focus the area in every browser.
 - **Room for the ring:** an outside ring needs 4px inside a scroll container. The filter bar's tab group pads itself, and the details and report have it in their content padding. The details and the page also keep 4px of scroll padding, so Tab never scrolls a ring past the edge.
 - **Text fields:** focus is an ink border and `shadow-focus`. Neither shows in forced colors, so use `focus:outline-hidden`, which still outlines the field there.
-- **Forced colors:** a pressed control is underlined (`index.css`) and a primary button outlined, since the fills that set them apart are gone.
+- **Forced colors:** a pressed control is underlined (`index.css`) and a primary button outlined, since the fills that set them apart are gone. The map in the landing demo keeps its light background, which its colors are drawn for (`forced-color-adjust-none`).
 
 Don't stack offset utilities to override one, since Tailwind resolves conflicts by stylesheet order, not class order.
 

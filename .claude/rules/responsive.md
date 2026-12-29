@@ -110,11 +110,14 @@ Touch screens wider than a phone (tablets, and phones held sideways) keep the de
 
 - Zoom controls, menu items, and the buttons in empty states grow to 44px, as they do on phones.
 - Labeled controls in the top bar and filter bar grow to 30 to 32px, and the home button to 36px.
+- Text fields and selects grow to 16px text, since iOS zooms the page into anything smaller when it takes focus. The address field's "https://" grows with it.
 - Where a control stays smaller than 44px but its bar has the room, `tap-area` (in `index.css`) stretches its touch area to 44px tall without changing how it looks. The view switch, the top bar's buttons, the notice's button, the report's column headers, and the landing page's Crawl site button and footer link use it.
 
 ## The Page
 
-- **Height:** never use `h-screen` or `min-h-screen` (`100vh`). The app shell in `App.tsx` uses `h-svh`, so the canvas doesn't resize as mobile browser bars animate, and the landing page uses `min-h-dvh`.
-- **Scroll:** the app shell never scrolls, so the page returns to the top as the app opens, or its header could be stuck above the screen. `overscroll-behavior: none` on `html` blocks pull-to-refresh and swipe-back.
-- **Keyboard:** the address field blurs on submit, so a phone's keyboard closes during the landing page's fade rather than as the app opens. `maximum-scale=1.0` in `client/index.html` stops iOS zooming into fields with text under 16px.
+- **Height:** never use `h-screen` or `min-h-screen` (`100vh`). The app shell in `App.tsx` uses `min-h-svh`, so the canvas doesn't resize as mobile browser bars animate, and the landing page uses `min-h-dvh`.
+- **Scroll:** the app usually fits the screen without scrolling, so the page returns to the top as it opens, or its header could be stuck above the screen. `overscroll-behavior: none` on `html` blocks pull-to-refresh and swipe-back.
+- **Short screens:** at 400% zoom, the notes can fill the screen on their own. So `<main>` keeps at least 176px, enough for the details to show a page's status, and the page scrolls to reach it. From `sm` up, touch screens go without that minimum (`sm:coarse:min-h-0`), so the page doesn't scroll on most phones turned sideways. Opening the details scrolls the page down to them, but not once it's pinched, since the view would move between the two taps of a double tap and the second would count.
+- **Keyboard:** the address field blurs on submit, so a phone's keyboard closes during the landing page's fade rather than as the app opens.
+- **Zoom:** a pinch zooms the page anywhere but on the map, so `client/index.html` never limits it with `maximum-scale`.
 - **Notches:** `client/index.html` declares `viewport-fit=cover`. The app shell and landing page pad by the left and right safe-area insets for landscape phones, and the headers, footer, details, zoom controls, and report by the top or bottom ones. On a header, the outer `<header>` carries the padding and its inner row the fixed height.
