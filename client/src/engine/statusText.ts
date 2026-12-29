@@ -312,7 +312,7 @@ export const crawlSentence = (stage: Stage, pages: number, seconds: number): str
   return `Crawled ${plural(pages, 'page')} in ${seconds.toFixed(1)} seconds`;
 };
 
-export const CHECK_BROKEN_LABEL = 'Check broken again';
+export const CHECK_BROKEN_LABEL = 'Retry broken links';
 
 export const recheckSentence = (stage: Stage, { pages, answered, fixed, couldntCheck }: RecheckProgress): string => {
   if (stage === 'crawling') return `Checking ${plural(pages, 'page')} again`;

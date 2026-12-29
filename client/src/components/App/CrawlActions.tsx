@@ -66,7 +66,7 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onCheckBroken, onSha
   else if (done) phoneItems = [{ label: 'Copy share link', onSelect: onShare }, ...exports];
   if (canCheckBroken) phoneItems = [{ label: CHECK_BROKEN_LABEL, onSelect: onCheckBroken }, ...phoneItems];
 
-  const doneMenuLabel = canCheckBroken ? 'Check, share, or export' : 'Share or export';
+  const doneMenuLabel = canCheckBroken ? 'Retry, share, or export' : 'Share or export';
 
   return (
     <>
