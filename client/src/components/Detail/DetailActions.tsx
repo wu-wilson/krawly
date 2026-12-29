@@ -5,8 +5,6 @@ import { Button, ButtonLink } from '../UI/Button';
 import { useCopy } from '../../hooks/useCopy';
 import { useCrawlStore } from '../../store/crawlStore';
 
-import { ignoreSecondTapOnSomethingNew } from '../../utils/doubleTap';
-
 import type { DetailLayout } from './DetailContent';
 import type { CrawlNode } from '../../engine/types';
 
@@ -45,9 +43,7 @@ export const DetailActions: React.FC<DetailActionsProps> = ({ node, layout, touc
     if (focusStayedOnDetails) checkRef.current?.focus({ preventScroll: true });
   }, [canCheckAgain]);
 
-  const handleCheckAgain = (e: React.MouseEvent) => {
-    const pressedWithPointer = e.detail > 0;
-    if (pressedWithPointer) ignoreSecondTapOnSomethingNew(e.nativeEvent);
+  const handleCheckAgain = () => {
     detailsRef.current?.focus({ preventScroll: true });
     focusedWhileCheckingRef.current = detailsRef.current;
     onCheckAgain([node]);

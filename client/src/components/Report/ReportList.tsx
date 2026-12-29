@@ -10,12 +10,12 @@ import type { ReportRow } from './reportRows';
 
 interface ReportListProps {
   rows: ReportRow[];
-  onOpen: (id: string, e: React.MouseEvent) => void;
+  onOpen: (id: string) => void;
   selectedId: string | null;
 }
 
 export const ReportList: React.FC<ReportListProps> = ({ rows, onOpen, selectedId }) => (
-  <ul aria-label="Pages found">
+  <ul aria-label="Pages found" data-slow-double-tap>
     {rows.map(({ node, path, status, couldntCheckAgain, linkedFrom }) => {
       const ms = responseMs(node);
       const selected = node.id === selectedId;
@@ -23,7 +23,7 @@ export const ReportList: React.FC<ReportListProps> = ({ rows, onOpen, selectedId
         <li key={node.id}>
           <button
             type="button"
-            onClick={(e) => onOpen(node.id, e)}
+            onClick={() => onOpen(node.id)}
             title={node.url}
             aria-current={selected || undefined}
             className={`block w-full border-b border-line-soft px-4 py-[11px] sm:px-5 tabular-nums

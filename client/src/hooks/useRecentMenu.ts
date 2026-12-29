@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
-import { ignoreSecondTapOnSomethingNew, TAP_END } from '../utils/doubleTap';
 import { forgetAllCrawls, forgetCrawl, readRecentCrawls } from '../utils/recentCrawls';
 
 import type { RecentCrawl } from '../utils/recentCrawls';
@@ -16,7 +15,7 @@ export interface RecentMenu {
   crawls: RecentCrawl[];
   active: RecentCell | null;
   onFocusMovedToCell: (cell: RecentCell) => void;
-  onPress: (cell: RecentCell, e: React.MouseEvent) => void;
+  onPress: (cell: RecentCell) => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
 }
 
@@ -53,8 +52,8 @@ export const useRecentMenu = (
     const handleTapOutside = (e: PointerEvent) => {
       if (e.target instanceof Node && !wrapRef.current?.contains(e.target)) setOpenRequested(false);
     };
-    document.addEventListener(TAP_END, handleTapOutside);
-    return () => document.removeEventListener(TAP_END, handleTapOutside);
+    document.addEventListener('pointerup', handleTapOutside);
+    return () => document.removeEventListener('pointerup', handleTapOutside);
   }, [open]);
 
   const openIfFieldEmpty = (startAt: RecentCell | null): boolean => {
@@ -85,16 +84,6 @@ export const useRecentMenu = (
     const rowNowInItsPlace = Math.min(row, remaining.length - 1);
     setCrawls(remaining);
     setActive(active?.row === row ? { row: rowNowInItsPlace, column } : null);
-  };
-
-  const handlePress = (cell: RecentCell, e: React.MouseEvent) => {
-    const pressedWithPointer = e.detail > 0;
-    if (pressedWithPointer) ignoreSecondTapOnSomethingNew(e.nativeEvent);
-    press(cell);
-  };
-
-  const handleFieldClick = (e: React.MouseEvent) => {
-    if (openIfFieldEmpty(null)) ignoreSecondTapOnSomethingNew(e.nativeEvent);
   };
 
   const handleFieldKeyUp = (e: React.KeyboardEvent) => {
@@ -138,7 +127,7 @@ export const useRecentMenu = (
   };
 
   return {
-    menu: open ? { id, ref: menuRef, crawls, active, onFocusMovedToCell: setActive, onPress: handlePress, onKeyDown: handleKeyDown } : null,
+    menu: open ? { id, ref: menuRef, crawls, active, onFocusMovedToCell: setActive, onPress: press, onKeyDown: handleKeyDown } : null,
     closeMenu,
     wrapProps: { ref: wrapRef, onBlur: handleBlur },
     fieldProps: {
@@ -149,7 +138,7 @@ export const useRecentMenu = (
         'aria-controls': open ? id : undefined,
         'aria-activedescendant': open && active ? recentCellId(id, active) : undefined,
       }),
-      onClick: handleFieldClick,
+      onClick: () => openIfFieldEmpty(null),
       onKeyDown: handleKeyDown,
       onKeyUp: handleFieldKeyUp,
     },
