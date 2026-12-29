@@ -1,5 +1,5 @@
 import { createCheckQueue } from './checkQueue';
-import { CRAWL_LIMITS, isHtml } from './limits';
+import { CRAWL_LIMITS } from './limits';
 import { firstWords } from './linkWords';
 import { checkPage } from './pageCheck';
 import { parseLinks } from './parser';
@@ -122,25 +122,21 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
     callbacks.onNodeUpdated(id, { status: 'pending' });
 
     try {
-      const { response, result, crawlReadsLinks } = await checkPage(proxyBaseUrl, page, scopeUrl, signal);
-      const redirected = response.redirects.length > 0;
-      const finalPageAnswered = response.status > 0;
-      const siteAnswered = finalPageAnswered || redirected;
+      const { result, body } = await checkPage(proxyBaseUrl, page, scopeUrl, signal);
+      const siteAnswered = !!result.httpStatus || result.redirects.length > 0;
 
       if (depth === 0 && siteAnswered) callbacks.onStartPageAnswered();
 
-      if (depth === 0 && redirected && response.finalUrl) {
+      if (depth === 0 && result.finalUrl) {
         scopeUrl = crawlScope({ url, ...result });
-        const finalId = normalizeUrl(response.finalUrl);
-        nodeIdByAlias.set(finalId, id);
+        nodeIdByAlias.set(normalizeUrl(result.finalUrl), id);
       }
 
       callbacks.onNodeUpdated(id, result);
 
-      const pageUrl = response.finalUrl ?? url;
-      const succeeded = response.status >= 200 && response.status < 300 && result.status !== 'blocked';
-      if (crawlReadsLinks && succeeded && isHtml(result.contentType) && response.body && isInScope(pageUrl, scopeUrl)) {
-        parseLinks(response.body, pageUrl, (links) => discoverLinks(id, depth, links));
+      const pageUrl = result.finalUrl ?? url;
+      if (body && result.status !== 'blocked' && isInScope(pageUrl, scopeUrl)) {
+        parseLinks(body, pageUrl, (links) => discoverLinks(id, depth, links));
       }
     } catch (err: unknown) {
       if (signal.aborted) {
