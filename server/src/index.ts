@@ -2,7 +2,7 @@ import { createServer } from 'http';
 
 import express from 'express';
 
-import { PORT } from './constants';
+import { PORT, RECEIVE_TIMEOUT_MS } from './constants';
 import { createCorsMiddleware } from './middleware/cors';
 import { errorHandler } from './middleware/errorHandler';
 import { createInFlightLimiter } from './middleware/inFlightLimiter';
@@ -33,7 +33,10 @@ app.use((_req, res) => {
 
 app.use(errorHandler);
 
-const server = createServer({ ServerResponse: TimeLimitedResponse }, app);
+const server = createServer(
+  { ServerResponse: TimeLimitedResponse, requestTimeout: RECEIVE_TIMEOUT_MS, connectionsCheckingInterval: RECEIVE_TIMEOUT_MS },
+  app,
+);
 server.listen(PORT, () => {
   console.log(`Krawly proxy listening on port ${PORT}`);
 });
