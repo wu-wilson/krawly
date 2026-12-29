@@ -5,8 +5,6 @@ import { Icon } from '../UI/Icon';
 
 import { useCrawlNotes } from '../../hooks/useCrawlNotes';
 
-import { ignoreSecondTapOnSomethingNew } from '../../utils/doubleTap';
-
 interface CrawlNoticeProps {
   onCrawlWholeSite: () => void;
 }
@@ -14,12 +12,6 @@ interface CrawlNoticeProps {
 export const CrawlNotice: React.FC<CrawlNoticeProps> = ({ onCrawlWholeSite }) => {
   const { section, redirect, limit } = useCrawlNotes();
   if (!section && !redirect && !limit) return null;
-
-  const handleCrawlWholeSite = (e: React.MouseEvent) => {
-    const pressedWithPointer = e.detail > 0;
-    if (pressedWithPointer) ignoreSecondTapOnSomethingNew(e.nativeEvent);
-    onCrawlWholeSite();
-  };
 
   return (
     <div
@@ -29,7 +21,7 @@ export const CrawlNotice: React.FC<CrawlNoticeProps> = ({ onCrawlWholeSite }) =>
       {section && (
         <div className="flex min-w-0 items-center gap-4">
           <Note>{section}</Note>
-          <Button variant="secondary" className="-my-1.5" onClick={handleCrawlWholeSite}>
+          <Button variant="secondary" className="-my-1.5" onClick={onCrawlWholeSite}>
             Crawl whole site
           </Button>
         </div>

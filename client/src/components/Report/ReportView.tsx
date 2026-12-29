@@ -15,7 +15,7 @@ import type { SortField, SortState } from './reportRows';
 
 interface ReportViewProps {
   active: boolean;
-  onShowInGraph: (id: string, e: React.MouseEvent) => void;
+  onShowInGraph: (id: string) => void;
 }
 
 export const ReportView: React.FC<ReportViewProps> = ({ active, onShowInGraph }) => {
