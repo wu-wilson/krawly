@@ -55,10 +55,10 @@ A recheck never adds pages or edges. If a fixed page has links, they aren't foll
 A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page as it was if no answer comes. The recheck's own progress goes in the node's `recheck`, which is cleared when a page joins a new one, so the status sentence only counts the latest:
 
 - `checking`: its request is in flight, so it reads "Checking" and gets the map's fetching ring. Stopping drops the request and clears this. Pages still waiting for a slot aren't marked.
-- `answered`: its new answer is in, recorded as a crawl would record it, even when it's another error. It counts as fixed if it's now `healthy` or `redirect` (`isFixed` in `limits.ts`). A page that's now `blocked` counts as one that couldn't be checked, like one the proxy failed on.
-- `proxyFailed`: the proxy couldn't check it (see Proxy Failures), so there's no new answer. It counts as neither checked nor fixed.
+- `answered`: its new answer is in, recorded as a crawl would record it, even when it's another error. It counts as fixed if it's now `healthy` or `redirect` (`isFixed` in `limits.ts`). A page that's now `blocked` counts as one that couldn't be checked, like a `failed` one.
+- `failed`: Krawly couldn't check it, because the proxy failed (see Proxy Failures) or its own code did, so there's no new answer. It counts as neither checked nor fixed.
 
-A page the proxy couldn't check also gets `keptEarlierResult`, which lasts until a recheck marks the page `answered`. From it, the report says "Couldn't check again", and the details say the result is an earlier one if the proxy has ever managed to check the page. A later recheck that's stopped, or that never reaches the page, leaves it in place, and it's only hidden while the page reads "Checking".
+A `failed` page also gets `keptEarlierResult`, which lasts until a recheck marks the page `answered`. From it, the report says "Couldn't check again", and the details say the result is an earlier one if Krawly has ever managed to check the page. A later recheck that's stopped, or that never reaches the page, leaves it in place, and it's only hidden while the page reads "Checking".
 
 The JSON export leaves both fields out.
 
@@ -143,7 +143,7 @@ A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its o
 - `healthy`: a 2xx at the requested address.
 - `redirect`: redirected before a 2xx, or answered a 3xx the proxy doesn't follow (no destination, or a 300 or 304).
 - `blocked`: the final response is a bot check (`isBotCheck` in `pageCheck.ts`), whatever its code or the page's type, even after a redirect.
-- `broken`: any other 4xx or 5xx, or no response (timeout, unknown host, invalid or private address, too many redirects), even after a redirect. A fault while handling a page also marks it broken, so the rest of the crawl carries on.
+- `broken`: any other 4xx or 5xx, or no response (timeout, unknown host, invalid or private address, too many redirects), even after a redirect. An error in Krawly's own code marks the page broken too, so the rest of the crawl carries on. Its reason is "Krawly error", and the error itself is logged to the console.
 - `skipped`: queued or in flight when the crawl was stopped. The UI says "Not checked", and it doesn't count as broken.
 
 ### Bot Checks

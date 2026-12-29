@@ -69,7 +69,7 @@ export const recheckProgress = (nodes: Map<string, CrawlNode>, ids: string[]): R
   const progress = { pages: ids.length, answered: 0, fixed: 0, couldntCheck: 0 };
   for (const id of ids) {
     const node = nodes.get(id);
-    if (node?.recheck === 'proxyFailed' || node?.status === 'blocked') progress.couldntCheck++;
+    if (node?.recheck === 'failed' || node?.status === 'blocked') progress.couldntCheck++;
     else if (node?.recheck === 'answered') progress.answered++;
     if (node && isFixed(node)) progress.fixed++;
   }

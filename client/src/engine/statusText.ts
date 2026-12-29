@@ -85,14 +85,14 @@ export const reasonPhrase = (code: number): string => {
 interface FailureCopy {
   reason: string;
   explanation: string;
-  proxyAtFault?: boolean;
+  krawlyAtFault?: boolean;
   redirectAtFault?: boolean;
   mayBeOnePage?: boolean;
 }
 
 export const explainFailure = (node: CrawlNode): string => {
   const failure = describeFailure(node.error);
-  const failedPastRedirect = node.redirects.length > 0 && !failure.redirectAtFault;
+  const failedPastRedirect = node.redirects.length > 0 && !failure.redirectAtFault && !failure.krawlyAtFault;
   return failedPastRedirect ? 'This address redirects somewhere Krawly couldn’t reach.' : failure.explanation;
 };
 
@@ -136,13 +136,21 @@ export const describeFailure = (error: string | null): FailureCopy => {
     };
   }
   if (message.includes('rate limit')) {
-    return { reason: 'Rate limited', explanation: 'Krawly’s proxy is busy, so this page wasn’t checked.', proxyAtFault: true };
+    return { reason: 'Rate limited', explanation: 'Krawly’s proxy is busy, so this page wasn’t checked.', krawlyAtFault: true };
   }
   if (message.includes('proxy unreachable')) {
-    return { reason: 'Proxy unavailable', explanation: 'Krawly couldn’t reach its own proxy, so this page wasn’t checked.', proxyAtFault: true };
+    return { reason: 'Proxy unavailable', explanation: 'Krawly couldn’t reach its own proxy, so this page wasn’t checked.', krawlyAtFault: true };
   }
   if (message.startsWith('proxy')) {
-    return { reason: 'Proxy error', explanation: 'Krawly’s proxy couldn’t handle this request, so this page wasn’t checked.', proxyAtFault: true };
+    return { reason: 'Proxy error', explanation: 'Krawly’s proxy couldn’t handle this request, so this page wasn’t checked.', krawlyAtFault: true };
+  }
+  if (message.includes('krawly error')) {
+    return {
+      reason: 'Krawly error',
+      explanation: 'Something went wrong in Krawly, so it couldn’t finish checking this page.',
+      krawlyAtFault: true,
+      mayBeOnePage: true,
+    };
   }
   return { reason: 'Couldn’t connect', explanation: 'Krawly couldn’t get a response from this address.' };
 };
@@ -182,8 +190,8 @@ export const explainNode = (node: CrawlNode, scopeUrl: string): string => {
   }
 
   const explanation = node.httpStatus ? explainAnswer(node, scopeUrl) : explainFailure(node);
-  if (!node.keptEarlierResult || describeFailure(node.error).proxyAtFault) return explanation;
-  return `${explanation} This is the earlier result, because it couldn’t be checked again.`;
+  if (!node.keptEarlierResult || describeFailure(node.error).krawlyAtFault) return explanation;
+  return `${explanation} This is the earlier result, because Krawly couldn’t check it again.`;
 };
 
 const explainAnswer = (node: CrawlNode, scopeUrl: string): string => {

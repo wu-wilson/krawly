@@ -68,6 +68,9 @@ export const rootFailedCopy = (root: CrawlNode, host: string, chance: WholeSiteC
     };
   }
   const explanation = explainFailure(root);
-  if (describeFailure(root.error).proxyAtFault) return { title: `Krawly couldn’t check ${host}`, body: `${explanation} Try again in a moment.` };
+  if (describeFailure(root.error).krawlyAtFault) {
+    const nextStep = chance === 'none' ? 'Try again in a moment.' : NEXT_STEP[chance];
+    return { title: `Krawly couldn’t check ${whatFailed}`, body: `${explanation} ${nextStep}` };
+  }
   return { title: `Krawly couldn’t reach ${whatFailed}`, body: `${explanation} ${NEXT_STEP[chance]}` };
 };
