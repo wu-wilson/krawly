@@ -27,6 +27,8 @@ export interface ProxyFetchOptions {
 
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const META_PRESCAN_BYTES = 1024;
+const MAX_BODY_JSON_BYTES = 2 * MAX_BODY_SIZE_BYTES;
+const MAX_JSON_BYTES_PER_CHARACTER = 6;
 const MAX_IDLE_CONNECTION_MS = 4000;
 const NO_DATA = Buffer.alloc(0);
 const META_CHARSET_EXCEPT_UTF16 = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i;
@@ -176,7 +178,12 @@ const readCappedBody = async (response: Response): Promise<string> => {
   }
 
   const bytes = Buffer.concat(chunks);
-  return decoderFor(response.headers.get('content-type'), bytes).decode(bytes);
+  return capJsonSize(decoderFor(response.headers.get('content-type'), bytes).decode(bytes));
+};
+
+const capJsonSize = (text: string): string => {
+  if (Buffer.byteLength(JSON.stringify(text)) <= MAX_BODY_JSON_BYTES) return text;
+  return text.slice(0, MAX_BODY_JSON_BYTES / MAX_JSON_BYTES_PER_CHARACTER);
 };
 
 const bomCharset = (bytes: Uint8Array): string | undefined => {
