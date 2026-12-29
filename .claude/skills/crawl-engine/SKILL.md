@@ -80,6 +80,8 @@ So a section can turn into the whole site, as when `/docs` goes to `/` or to a p
 
 After any redirect, the final URL also becomes an alias of the start page, so links back to it join the start node instead of adding a duplicate.
 
+Crawl whole site starts from the home page of the host the section landed on. If the start page failed, it uses the typed address's host instead, since the redirect may have gone to a site the visitor never meant, such as a sign-in page.
+
 ## Addresses
 
 A URL is requested exactly as it was linked, minus its fragment. The normalized form is only a key for spotting duplicates. Requesting it instead would turn every `/about/` link into a redirect to `/about`.

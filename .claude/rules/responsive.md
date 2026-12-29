@@ -92,7 +92,13 @@ The table's header stays pinned, and the rows' `scroll-mt-*` matches its height 
 
 ### Empty and Failed Screens
 
-When the start page itself fails, the filters and view switch disappear, and an empty state offers Try again and Change address. Empty states centre with auto margins, so one taller than its space scrolls instead of being cut at both ends.
+When the start page itself fails, the filters and view switch disappear, and an empty state offers Try again and Change address. If the address had a path and the site's home page could still load, it offers Crawl whole site too (`components/App/wholeSiteChance.ts`):
+
+- After a 4xx, or a redirect that leads nowhere, it's the main action, since trying again would get the same answer.
+- After a 429, a 5xx, a bot check, or a timeout, the trouble may pass or cover the whole site, so Try again stays the main one, even if the address redirected first.
+- When the site or Krawly's proxy can't be reached, or a redirect already led to the home page, it isn't offered.
+
+On phones, three actions don't fit on one line, so the main one gets a row above the other two. Empty states centre with auto margins, so one taller than its space scrolls instead of being cut at both ends.
 
 ## Touch
 

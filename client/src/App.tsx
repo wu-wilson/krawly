@@ -47,7 +47,14 @@ export const App: React.FC = () => {
     if (startUrl) startCrawl(startUrl);
   };
 
-  const handleCrawlWholeSite = () => startCrawl(new URL('/', selectScopeUrl(useCrawlStore.getState())).href);
+  const crawlFromHomePage = (address: string) => startCrawl(new URL('/', address).href);
+
+  const handleCrawlWholeSite = () => crawlFromHomePage(selectScopeUrl(useCrawlStore.getState()));
+
+  const handleCrawlWholeSiteInstead = () => {
+    const { startUrl } = useCrawlStore.getState();
+    if (startUrl) crawlFromHomePage(startUrl);
+  };
 
   const handleCheckBroken = () => recheck(filterBroken(useCrawlStore.getState().nodes));
 
@@ -85,7 +92,7 @@ export const App: React.FC = () => {
       )}
       <main ref={mainRef} tabIndex={-1} className="relative min-h-0 flex-1 overflow-hidden outline-none">
         {rootFailed ? (
-          <CrawlFailed onRetry={handleRetry} onChangeAddress={handleChangeAddress} />
+          <CrawlFailed onRetry={handleRetry} onChangeAddress={handleChangeAddress} onCrawlWholeSite={handleCrawlWholeSiteInstead} />
         ) : (
           <>
             <div className={`absolute inset-0 ${view === 'graph' ? '' : 'invisible'}`}>

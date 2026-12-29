@@ -87,6 +87,7 @@ interface FailureCopy {
   explanation: string;
   proxyAtFault?: boolean;
   redirectAtFault?: boolean;
+  mayBeOnePage?: boolean;
 }
 
 export const explainFailure = (node: CrawlNode): string => {
@@ -99,7 +100,7 @@ export const describeFailure = (error: string | null): FailureCopy => {
   const message = (error ?? '').toLowerCase();
   const seconds = CRAWL_LIMITS.requestTimeoutMs / 1000;
   if (message.includes('timed out')) {
-    return { reason: 'Timed out', explanation: `The site didn’t respond within ${seconds} seconds.` };
+    return { reason: 'Timed out', explanation: `The site didn’t respond within ${seconds} seconds.`, mayBeOnePage: true };
   }
   if (message.includes('could not be resolved')) {
     return { reason: 'Unknown host', explanation: 'This address doesn’t exist, so Krawly couldn’t reach it.' };
@@ -338,7 +339,7 @@ export const shortPath = (path: string): string => {
   return wholeChars.length <= MAX_SHORT_PATH_CHARS ? short : `${wholeChars.slice(0, MAX_SHORT_PATH_CHARS - 1).join('')}…`;
 };
 
-const shortName = (url: string, scopeHost: string): string => {
+export const shortName = (url: string, scopeHost: string): string => {
   const { origin, pathname } = new URL(url);
   return shortPath(displayPath(`${origin}${pathname}`, scopeHost));
 };
