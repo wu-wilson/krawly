@@ -88,6 +88,9 @@ const drawGrid = (ctx: CanvasRenderingContext2D, view: ViewTransform, dpr: numbe
     const canvas = document.createElement('canvas');
     canvas.width = wholePixelTileSize;
     canvas.height = wholePixelTileSize;
+    canvas.addEventListener('contextlost', () => {
+      cachedGridTile = null;
+    });
     const tile = canvas.getContext('2d');
     if (!tile) return;
     tile.fillStyle = MAP_COLORS.grid;
