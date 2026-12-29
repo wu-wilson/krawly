@@ -7,7 +7,6 @@ import { selectRootFailed, useCrawlStore } from '../../store/crawlStore';
 import { filterEdges, filterNodes } from '../../store/filters';
 
 import { CHECK_BROKEN_LABEL } from '../../engine/statusText';
-import { ignoreSecondTapOnSomethingNew } from '../../utils/doubleTap';
 import { exportCsv, exportJson } from '../../utils/export';
 
 import type { MenuItem } from '../UI/Menu';
@@ -56,12 +55,6 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onCheckBroken, onSha
     (done ? afterRun : pauseRef.current)?.focus();
   }, [done]);
 
-  const handleCheckBroken = (e: React.MouseEvent) => {
-    const pressedWithPointer = e.detail > 0;
-    if (pressedWithPointer) ignoreSecondTapOnSomethingNew(e.nativeEvent);
-    onCheckBroken();
-  };
-
   const exports: MenuItem[] = [
     { label: 'Download CSV', onSelect: handleCsv },
     { label: 'Download JSON', onSelect: handleJson },
@@ -96,7 +89,7 @@ export const CrawlActions: React.FC<CrawlActionsProps> = ({ onCheckBroken, onSha
         {done && (
           <>
             {canCheckBroken && (
-              <Button ref={checkRef} variant="ghost" icon="refresh" iconOnlyBelowLg title={CHECK_BROKEN_LABEL} onClick={handleCheckBroken}>
+              <Button ref={checkRef} variant="ghost" icon="refresh" iconOnlyBelowLg title={CHECK_BROKEN_LABEL} onClick={onCheckBroken}>
                 {CHECK_BROKEN_LABEL}
               </Button>
             )}

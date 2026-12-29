@@ -14,7 +14,7 @@ interface ReportTableProps {
   rows: ReportRow[];
   sort: SortState;
   onSort: (field: SortField) => void;
-  onOpen: (id: string, e: React.MouseEvent) => void;
+  onOpen: (id: string) => void;
   selectedId: string | null;
 }
 
@@ -57,7 +57,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
         })}
       </div>
     </div>
-    <div role="rowgroup">
+    <div role="rowgroup" data-slow-double-tap>
       {rows.map(({ node, path, status, couldntCheckAgain, type, linkedFrom }) => {
         const selected = node.id === selectedId;
         const ms = responseMs(node);
@@ -72,7 +72,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
             <span role="cell">
               <button
                 type="button"
-                onClick={(e) => onOpen(node.id, e)}
+                onClick={() => onOpen(node.id)}
                 title={node.url}
                 className={`block w-full text-left outline-none after:absolute after:inset-0 ${ROW_SCROLL_BOX}`}
               >
