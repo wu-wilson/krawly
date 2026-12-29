@@ -1,12 +1,12 @@
 ---
 name: design-tokens
-description: Exact color hex values, typography, map glyphs, the web-cell logo, and animation constants for Krawly's light system.
+description: Exact color hex values, typography, map glyphs, the web-cell logo, and animation timings for Krawly's light system.
 user-invocable: true
 ---
 
 # Design Tokens
 
-The exact colors, type, and timings, and how the map and logo are drawn. `.claude/rules/styling.md` covers how to apply them.
+`.claude/rules/styling.md` covers how to apply these, and `.claude/rules/map.md` how the map works.
 
 The source of truth for colors is the `@theme` block in `client/src/index.css`. Each color there is a hex `--color-*` token that Tailwind turns into utilities (`--color-accent` gives `bg-accent`, and `bg-accent/10` at 10%). The dot grid's `--graph-grid` and the silk's `--silk-*` have no utilities, so they sit on `:root` and are read with `var()`.
 
@@ -40,8 +40,7 @@ Canvas can't read CSS variables, so the map's colors are hex in `client/src/rend
 
 ### Silk
 
-- `#D9DDE3 → #8C94A1 → #2A2F3B → #0B0D12` (`--silk-1` to `--silk-4`), so threads fade from light silver into the ink black of the logo and buttons. It's used only for the landing silk, the share image (`public/og.png`), and the 2px loading line (`.loader-sweep`).
-- The landing silk draws its main bundle at 85% opacity and its back bundle at 40%.
+`#D9DDE3 → #8C94A1 → #2A2F3B → #0B0D12` (`--silk-1` to `--silk-4`), so threads fade from light silver into the ink black of the logo and buttons. It's used only for the landing silk, the share image (`public/og.png`), and the 2px loading line (`.loader-sweep`).
 
 ## Typography
 
