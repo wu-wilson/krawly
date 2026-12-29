@@ -1,3 +1,5 @@
+import { ReplyTimeoutError } from '../timeLimitedResponse';
+
 import type { Request, Response, NextFunction } from 'express';
 import type { ProxyLocals } from './validateUrl';
 
@@ -7,7 +9,8 @@ export const requestLogger = (req: Request, res: Response<unknown, Partial<Proxy
   const start = Date.now();
 
   res.on('close', () => {
-    const status = res.writableFinished ? res.statusCode : 'aborted';
+    const unsent = req.socket.errored instanceof ReplyTimeoutError ? 'cut off' : 'aborted';
+    const status = res.writableFinished ? res.statusCode : unsent;
     const { targetUrl, outcome } = res.locals;
     const page = targetUrl ? `${targetUrl.origin}${targetUrl.pathname}` : 'N/A';
     const target = `${quoteForLog(page)}${outcome === undefined ? '' : ` (${quoteForLog(outcome)})`}`;
