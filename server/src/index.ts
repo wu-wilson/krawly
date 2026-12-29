@@ -15,8 +15,8 @@ import { TimeLimitedResponse } from './timeLimitedResponse';
 const app = express();
 app.disable('x-powered-by');
 
-app.use(createCorsMiddleware());
 app.use(requestLogger);
+app.use(createCorsMiddleware());
 app.use(createRateLimiter());
 
 app.get('/', (_req, res) => {
