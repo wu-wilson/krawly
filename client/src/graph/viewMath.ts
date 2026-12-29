@@ -47,20 +47,14 @@ export const screenToMap = (view: ViewTransform, x: number, y: number): { x: num
   y: (y - view.y) / view.k,
 });
 
-export const middleOf = (area: ViewArea): { x: number; y: number } => ({
-  x: (area.width - area.insetRight) / 2,
-  y: (area.height - area.insetBottom) / 2,
+export const middleOf = (view: ViewTransform, area: ViewArea): { x: number; y: number } =>
+  screenToMap(view, (area.width - area.insetRight) / 2, (area.height - area.insetBottom) / 2);
+
+export const centerOn = (view: ViewTransform, x: number, y: number, area: ViewArea): ViewTransform => ({
+  k: view.k,
+  x: (area.width - area.insetRight) / 2 - x * view.k,
+  y: (area.height - area.insetBottom) / 2 - y * view.k,
 });
-
-export const centerOn = (view: ViewTransform, x: number, y: number, area: ViewArea): ViewTransform => {
-  const middle = middleOf(area);
-  return { k: view.k, x: middle.x - x * view.k, y: middle.y - y * view.k };
-};
-
-export const mapMiddle = (view: ViewTransform, area: ViewArea): { x: number; y: number } => {
-  const middle = middleOf(area);
-  return screenToMap(view, middle.x, middle.y);
-};
 
 export const isInView = (view: ViewTransform, x: number, y: number, area: ViewArea, margin = IN_VIEW_MARGIN): boolean => {
   const sx = x * view.k + view.x;
