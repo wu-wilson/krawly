@@ -3,7 +3,8 @@ import { CRAWL_LIMITS, isHtml } from './limits';
 import { firstWords } from './linkWords';
 import { checkPage } from './pageCheck';
 import { parseLinks } from './parser';
-import { isSameHost, normalizeUrl } from './urlUtils';
+import { crawlScope, isInScope } from './scope';
+import { normalizeUrl } from './urlUtils';
 
 import type { ParsedLink } from './parser';
 import type { CrawlEdge, CrawlNode, ResourceType } from './types';
@@ -109,7 +110,7 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
       if (depth === 0 && siteAnswered) callbacks.onStartPageAnswered();
 
       if (depth === 0 && redirected && response.finalUrl) {
-        scopeUrl = response.finalUrl;
+        scopeUrl = crawlScope({ url, ...result });
         const finalId = normalizeUrl(response.finalUrl);
         nodeIdByAlias.set(finalId, id);
       }
@@ -118,7 +119,7 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
 
       const pageUrl = response.finalUrl ?? url;
       const succeeded = response.status >= 200 && response.status < 300 && result.status !== 'blocked';
-      if (crawlReadsLinks && succeeded && isHtml(result.contentType) && response.body && isSameHost(pageUrl, scopeUrl)) {
+      if (crawlReadsLinks && succeeded && isHtml(result.contentType) && response.body && isInScope(pageUrl, scopeUrl)) {
         parseLinks(response.body, pageUrl, (links) => discoverLinks(id, depth, links));
       }
     } catch (err: unknown) {
@@ -137,9 +138,10 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
   return {
     start(url: string) {
       const id = normalizeUrl(url);
-      scopeUrl = url;
+      const startPage = createNode(id, url, 'page', 0, null);
+      scopeUrl = crawlScope(startPage);
       visited.add(id);
-      callbacks.onNodeDiscovered(createNode(id, url, 'page', 0, null));
+      callbacks.onNodeDiscovered(startPage);
       enqueue({ url, id, depth: 0, resourceType: 'page' });
       queue.start();
     },

@@ -1,5 +1,5 @@
-import { CRAWL_LIMITS, followsLinks } from './limits';
-import { isSameHost } from './urlUtils';
+import { CRAWL_LIMITS } from './limits';
+import { followsLinks } from './scope';
 
 import type { CrawlNode, NodeStatus, ProxyResponse } from './types';
 
@@ -93,7 +93,7 @@ export const checkPage = async (
   scopeUrl: string,
   signal: AbortSignal,
 ): Promise<PageCheck> => {
-  const crawlReadsLinks = followsLinks(page.resourceType, page.depth, isSameHost(page.url, scopeUrl));
+  const crawlReadsLinks = followsLinks(page, scopeUrl);
   const { response, proxyFailed } = await fetchViaProxy(proxyBaseUrl, page.url, !crawlReadsLinks, signal);
   const redirected = response.redirects.length > 0;
   const blocked = isBotCheck(response);

@@ -16,7 +16,7 @@ The store batches a crawl's updates with `queueMicrotask`. Mutations happen in p
 
 - Prefer a primitive or a stable object (`s.stats`, `selectRoot`, `selectRootFailed`, `selectNoMatches`, `s.nodes.get(id)`) over the whole Map.
 - For a handful of nodes or edges, select just those with `useShallow`, as `LinkRows` and `PathTrail` do. Edges are keyed by the two pages they join (`edgeKey`), so finding one doesn't mean searching tens of thousands.
-- Use `useCrawlHosts` and `useStatusLine` for the hosts and the status sentence.
+- Use `useCrawlHosts`, `useStatusLine`, and `useCrawlNotes` for the hosts, the status sentence, and the notes on what the crawl left out.
 - Inside event handlers, read `useCrawlStore.getState()`.
 
 Filtering and counting are pure helpers in `store/filters.ts`. Exports go through them too, so a file holds only the pages that pass the filters, and JSON only the edges between them. The CSV's Linked from column still lists every page that links to a row, including ones the filters hide. Each file's blob URL is revoked in a `setTimeout`, because revoking it right after the click can cancel the download in some browsers.
@@ -80,6 +80,8 @@ It's built in three layers, each pure where it can be:
 - **`render/`** draws one `GraphFrame` on a canvas (`drawFrame.ts`) and places labels (`labels.ts`). It knows nothing about crawls, so the landing demo uses it too.
 - **`graph/`** places the nodes (`layout.ts`), tracks each one's animation and builds frames from it (`mapScene.ts`), and eases and coasts the view (`viewMotion.ts`). The view's math is in `viewMath.ts`.
 - **`hooks/`** connects it to the page. `useCrawlMap.ts` follows the store, moves the view, and draws only while something is moving. `useMapGestures.ts` turns pointer and wheel input into gestures. `useCanvasSurface.ts` matches a canvas to its box and pixel density, and repaints right after a resize, since resizing clears a canvas.
+
+The scene only ever adds pages, so `GraphView` is keyed by the start address. Crawl whole site replaces a crawl that's still on screen, and it gets a fresh map.
 
 Hover is tested again on every frame, so the label and cursor follow the page under a still mouse as the map eases or zooms. Dragging clears it until the mouse next moves on its own.
 

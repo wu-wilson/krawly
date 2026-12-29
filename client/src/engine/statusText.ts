@@ -1,4 +1,5 @@
-import { CRAWL_LIMITS, followsLinks, isBeingChecked, isFixed, isHtml, isSlow } from './limits';
+import { CRAWL_LIMITS, isBeingChecked, isFixed, isHtml, isSlow } from './limits';
+import { followsLinks, isInScope } from './scope';
 import { hostOf, readableUrl } from './urlUtils';
 
 import type { CrawlEdge, CrawlNode, CrawlStatus, RecheckProgress, ResourceType } from './types';
@@ -167,7 +168,7 @@ export const COULDNT_CHECK_AGAIN = { underStatus: 'Couldn’t check again', afte
 
 export const responseMs = (node: CrawlNode): number | null => (node.httpStatus && !isBeingChecked(node) ? node.responseTime : null);
 
-export const explainNode = (node: CrawlNode, scopeHost: string): string => {
+export const explainNode = (node: CrawlNode, scopeUrl: string): string => {
   if (isBeingChecked(node)) return 'Krawly is checking this page now.';
   if (node.status === 'queued') return 'This page is waiting its turn to be checked.';
   if (node.status === 'skipped') return 'The crawl was stopped before Krawly checked this page.';
@@ -176,15 +177,16 @@ export const explainNode = (node: CrawlNode, scopeHost: string): string => {
     return `The site answered with a bot check, so Krawly couldn’t tell whether this ${subject} works.`;
   }
 
-  const explanation = node.httpStatus ? explainAnswer(node, scopeHost) : explainFailure(node);
+  const explanation = node.httpStatus ? explainAnswer(node, scopeUrl) : explainFailure(node);
   if (!node.keptEarlierResult || describeFailure(node.error).proxyAtFault) return explanation;
   return `${explanation} This is the earlier result, because it couldn’t be checked again.`;
 };
 
-const explainAnswer = (node: CrawlNode, scopeHost: string): string => {
+const explainAnswer = (node: CrawlNode, scopeUrl: string): string => {
   const isPage = node.resourceType === 'page';
+  const scopeHost = hostOf(scopeUrl);
   const external = hostOf(node.url) !== scopeHost;
-  const couldHaveLinks = followsLinks(node.resourceType, node.depth, !external);
+  const couldHaveLinks = followsLinks(node, scopeUrl);
   const fixed = isFixed(node);
   let sentence: string;
 
@@ -200,8 +202,8 @@ const explainAnswer = (node: CrawlNode, scopeHost: string): string => {
     else if (hops === 1) sentence = `${subject} redirects to ${target}.`;
     else if (node.headers?.location) sentence = 'This address answered with a redirect that Krawly doesn’t follow.';
     else sentence = 'This address answered with a redirect but didn’t say where to go.';
-    const landedOnSite = node.finalUrl !== null && hostOf(node.finalUrl) === scopeHost;
-    if (fixed && couldHaveLinks && landedOnSite && isHtml(node.contentType)) sentence += ' Krawly didn’t follow its links.';
+    const landedInScope = node.finalUrl !== null && isInScope(node.finalUrl, scopeUrl);
+    if (fixed && couldHaveLinks && landedInScope && isHtml(node.contentType)) sentence += ' Krawly didn’t follow its links.';
   } else if (!isPage) {
     sentence = fixed
       ? 'This file works now. Krawly doesn’t read files for links.'
@@ -210,6 +212,11 @@ const explainAnswer = (node: CrawlNode, scopeHost: string): string => {
     sentence = fixed
       ? 'This page works now. It’s on another site, so Krawly didn’t follow its links.'
       : 'This page is on another site, so Krawly checked it without following its links.';
+  } else if (!isInScope(node.url, scopeUrl)) {
+    const section = sectionName(scopeUrl);
+    sentence = fixed
+      ? `This page works now. It’s outside ${section}, so Krawly didn’t follow its links.`
+      : `This page is outside ${section}, so Krawly checked it without following its links.`;
   } else if (node.depth >= CRAWL_LIMITS.maxDepth) {
     sentence = fixed
       ? `This page works now. It’s ${clicksFromStart(node.depth)}, so Krawly didn’t read its links.`
@@ -272,6 +279,8 @@ export const recheckAnnouncement = (status: CrawlStatus, sentence: string): stri
 export const mapSummary = (host: string, counts: { total: number; broken: number; redirects: number }): string =>
   `Crawl map of ${host} with ${plural(counts.total, 'page')}, ${counts.broken} broken and ${counts.redirects} redirecting`;
 
+export const sectionSentence = (scopeUrl: string): string => `Only links inside ${sectionName(scopeUrl)} are followed in this crawl.`;
+
 export const LIMIT_SENTENCE = `Krawly checks up to ${CRAWL_LIMITS.maxUrls} pages in one crawl, so pages further from your start page aren’t included.`;
 
 type Stage = 'crawling' | 'paused' | 'stopped' | 'finished';
@@ -305,15 +314,17 @@ export const recheckSentence = (stage: Stage, { pages, answered, fixed, couldntC
   return `${fixed} of ${pages} broken pages now ${work}`;
 };
 
-const MAX_LABEL_CHARS = 28;
+const MAX_SHORT_PATH_CHARS = 28;
 
-export const mapLabel = (path: string): string => {
-  if (path.length <= MAX_LABEL_CHARS) return path;
+export const shortPath = (path: string): string => {
+  if (path.length <= MAX_SHORT_PATH_CHARS) return path;
   const segments = path.split('/').filter(Boolean);
   const short = segments.length > 1 ? `…/${segments[segments.length - 1]}` : path;
   const wholeChars = Array.from(short);
-  return wholeChars.length <= MAX_LABEL_CHARS ? short : `${wholeChars.slice(0, MAX_LABEL_CHARS - 1).join('')}…`;
+  return wholeChars.length <= MAX_SHORT_PATH_CHARS ? short : `${wholeChars.slice(0, MAX_SHORT_PATH_CHARS - 1).join('')}…`;
 };
+
+const sectionName = (scopeUrl: string): string => shortPath(displayPath(scopeUrl, hostOf(scopeUrl)));
 
 export const displayPath = (url: string, scopeHost: string): string => {
   try {

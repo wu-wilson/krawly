@@ -8,10 +8,11 @@ import { CrawlActions } from './CrawlActions';
 
 import { useCopy } from '../../hooks/useCopy';
 import { useCrawlHosts } from '../../hooks/useCrawlHosts';
+import { useCrawlNotes } from '../../hooks/useCrawlNotes';
 import { useStatusLine } from '../../hooks/useStatusLine';
 import { selectNoMatches, selectRootFailed, selectUrlSearch, useCrawlStore } from '../../store/crawlStore';
 
-import { crawlAnnouncement, LIMIT_SENTENCE, recheckAnnouncement } from '../../engine/statusText';
+import { crawlAnnouncement, recheckAnnouncement } from '../../engine/statusText';
 import { noMatchCopy } from './emptyCopy';
 import { VIEW_OPTIONS } from './options';
 
@@ -28,10 +29,10 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
   const view = useCrawlStore((s) => s.view);
   const setView = useCrawlStore((s) => s.setView);
   const rootFailed = useCrawlStore(selectRootFailed);
-  const limitReached = useCrawlStore((s) => s.limitReached);
   const rechecked = useCrawlStore((s) => s.recheckIds !== null);
   const noMatchTitle = useCrawlStore((s) => (selectNoMatches(s) && !selectRootFailed(s) ? noMatchCopy(s.filter).title : ''));
   const { host } = useCrawlHosts();
+  const { section, limit } = useCrawlNotes();
   const statusLine = useStatusLine();
   const { copy, state: copyState } = useCopy();
   const [announcing, setAnnouncing] = useState(false);
@@ -48,7 +49,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
 
   const copyResult = copyState === 'idle' ? null : COPY_RESULTS[copyState];
   const announcement = crawlAnnouncement(status, host, statusLine);
-  const crawlState = limitReached ? `${announcement}. ${LIMIT_SENTENCE}` : announcement;
+  const crawlState = rootFailed ? announcement : [`${announcement}.`, section, limit].filter(Boolean).join(' ');
   const runState = rechecked ? recheckAnnouncement(status, statusLine) : crawlState;
 
   return (
