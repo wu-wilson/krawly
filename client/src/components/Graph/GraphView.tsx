@@ -33,6 +33,7 @@ export const GraphView: React.FC<GraphViewProps> = ({ insetRight, insetBottom, a
         ref={map.canvasRef}
         role="img"
         aria-label={mapSummary(host, stats)}
+        data-slow-double-tap
         {...map.pointerHandlers}
         onContextMenu={(e) => e.preventDefault()}
         className={`absolute inset-0 h-full w-full touch-none select-none [-webkit-touch-callout:none]

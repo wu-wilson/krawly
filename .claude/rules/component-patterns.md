@@ -67,6 +67,15 @@ Holding a key sends its press again and again, and focus or a button's label can
 - Space and the other keys that type repeat only while focus stays where they were pressed, and only if no handler called `preventDefault()` on that first press. The recent crawls menu relies on that call, since its focus stays in the address field and a held Space would type there once the menu closes.
 - Everything else, like the arrow keys, Tab, and Backspace, always repeats.
 
+## Double Taps
+
+Pressing a control can take it away, move it, or cover it, and a double tap's second tap would then press whatever is there instead. So `utils/doubleTap.ts` drops a tap within 350ms and 24px of the last one if it lands on something new and the first control is no longer under the first tap. That covers every link, button, field, and canvas, so don't check for a second tap in a component.
+
+- A press counts or is dropped as a whole. If only its release were dropped, the finger would stay stuck to the map.
+- A key press always counts.
+- The map and the report's rows wait 500ms, since what comes next is the map (`data-slow-double-tap`). Keep the rest at 350ms, or Try again pressed again after a quick failure would be dropped.
+- Key a list's rows by what they show, not their position. Otherwise the next row reuses the button that was just pressed, and the second tap acts on it too.
+
 ## Conditional Styles
 
 Compose conditional styles with template literals, and extract repeated ones into variables at the top of the file.
@@ -99,7 +108,7 @@ Dragging pans with momentum, two fingers pinch and pan, the wheel zooms around t
 
 - Only the primary mouse button pans, and movement under 6px still counts as a tap. A press that catches a coasting map holds it rather than selecting.
 - A finger selects a page within 18px, a mouse within 8px.
-- When a tap opens, switches, or closes the details, a second one within 500ms and 6px does nothing (24px for a finger). The first one moves the map and can put the details or the zoom buttons under the pointer, so the second would land on something else. That second press can still start a drag.
+- When a tap opens, switches, or closes the details, a second one within 500ms and 6px does nothing (24px for a finger). The first one moves the map, so the second would land on a different page. That second press can still start a drag. When the details or the zoom buttons are under the pointer by then, "Double Taps" covers it.
 - Pages can be 11px apart on a big map, closer than two taps of a finger. So a second tap still counts if it lands on a page that hasn't moved on screen since the first.
 - One wheel event zooms by about 28% at most, to keep Ctrl with a mouse wheel usable. Mostly sideways swipes are ignored, so they don't turn off fitting.
 - Trackpad pinches zoom like a wheel. Safari also sends its own pinch events, which are ignored when the same pinch arrives as pointer or Ctrl-wheel events, so it doesn't zoom twice.

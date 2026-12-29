@@ -11,7 +11,6 @@ import { LandingPage } from './components/Landing/LandingPage';
 import { ReportView } from './components/Report/ReportView';
 
 import { useCrawl } from './hooks/useCrawl';
-import { DOUBLE_TAP } from './hooks/useCrawlMap';
 import { useFocusFallback } from './hooks/useFocusFallback';
 import { useLandingHandoff } from './hooks/useLandingHandoff';
 import { useMediaQuery } from './hooks/useMediaQuery';
@@ -20,7 +19,6 @@ import { selectRootFailed, selectScopeUrl, useCrawlStore } from './store/crawlSt
 import { filterBroken } from './store/filters';
 
 import { withoutAssumedScheme } from './engine/urlUtils';
-import { ignoreSecondTapOnSomethingNew } from './utils/doubleTap';
 
 export const App: React.FC = () => {
   const view = useCrawlStore((s) => s.view);
@@ -54,9 +52,7 @@ export const App: React.FC = () => {
   const handleCheckBroken = () => recheck(filterBroken(useCrawlStore.getState().nodes));
 
   const [focusRequest, setFocusRequest] = useState(0);
-  const handleShowInGraph = (id: string, e: React.MouseEvent) => {
-    const pressedWithPointer = e.detail > 0;
-    if (pressedWithPointer) ignoreSecondTapOnSomethingNew(e.nativeEvent, DOUBLE_TAP);
+  const handleShowInGraph = (id: string) => {
     selectNode(id);
     setView('graph');
     setFocusRequest((n) => n + 1);

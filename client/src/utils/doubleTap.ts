@@ -3,23 +3,58 @@ interface DoubleTapLimit {
   px: number;
 }
 
-const DEFAULT_LIMIT: DoubleTapLimit = { ms: 350, px: 24 };
+interface Tap {
+  event: MouseEvent;
+  control: Element | null;
+}
 
-export const TAP_END = 'pointerup';
-const TAP_EVENTS = ['pointerdown', TAP_END, 'mousedown', 'click'] as const;
+const DOUBLE_TAP: DoubleTapLimit = { ms: 350, px: 24 };
+export const SLOW_DOUBLE_TAP: DoubleTapLimit = { ms: 500, px: 24 };
+
+const CONTROLS = 'a, button, canvas, input, select';
 
 export const isSecondTap = (first: MouseEvent, e: MouseEvent, { ms, px }: DoubleTapLimit): boolean =>
   e.timeStamp - first.timeStamp <= ms && Math.hypot(e.clientX - first.clientX, e.clientY - first.clientY) <= px;
 
-export const ignoreSecondTapOnSomethingNew = (first: MouseEvent, limit = DEFAULT_LIMIT): void => {
-  const ignoreIfSecond = (e: MouseEvent) => {
-    const onSomethingNew = e.target !== first.target;
-    if (!onSomethingNew || !isSecondTap(first, e, limit)) return;
-    e.preventDefault();
-    e.stopPropagation();
+export const ignoreSecondTapsOnSomethingNew = (): void => {
+  let last: Tap | null = null;
+  let ignoredPointer: number | null = null;
+
+  const handlePointerDown = (e: PointerEvent) => {
+    const ignored = isSecondTapOnSomethingNew(last, e);
+    ignoredPointer = ignored ? e.pointerId : null;
+    if (ignored) ignore(e);
   };
-  for (const type of TAP_EVENTS) window.addEventListener(type, ignoreIfSecond, true);
-  setTimeout(() => {
-    for (const type of TAP_EVENTS) window.removeEventListener(type, ignoreIfSecond, true);
-  }, limit.ms);
+
+  const handlePointerUp = (e: PointerEvent) => {
+    if (e.pointerId === ignoredPointer) ignore(e);
+    else last = { event: e, control: controlAt(e) };
+  };
+
+  const handleMouse = (e: MouseEvent) => {
+    const pressedWithKey = e.detail === 0;
+    if (pressedWithKey) return;
+    if (ignoredPointer !== null || isSecondTapOnSomethingNew(last, e)) ignore(e);
+    else last = { event: e, control: controlAt(e) };
+  };
+
+  window.addEventListener('pointerdown', handlePointerDown, true);
+  window.addEventListener('pointerup', handlePointerUp, true);
+  window.addEventListener('mousedown', handleMouse, true);
+  window.addEventListener('click', handleMouse, true);
+};
+
+const isSecondTapOnSomethingNew = (last: Tap | null, e: MouseEvent): boolean => {
+  if (!last?.control) return false;
+  const { event: first, control } = last;
+  const limit = control.closest('[data-slow-double-tap]') ? SLOW_DOUBLE_TAP : DOUBLE_TAP;
+  return isSecondTap(first, e, limit) && controlAt(e) !== control && controlAt(first) !== control;
+};
+
+const controlAt = ({ clientX, clientY }: MouseEvent): Element | null =>
+  document.elementFromPoint(clientX, clientY)?.closest(CONTROLS) ?? null;
+
+const ignore = (e: MouseEvent): void => {
+  e.preventDefault();
+  e.stopPropagation();
 };
