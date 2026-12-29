@@ -339,7 +339,7 @@ export const shortPath = (path: string): string => {
   return wholeChars.length <= MAX_SHORT_PATH_CHARS ? short : `${wholeChars.slice(0, MAX_SHORT_PATH_CHARS - 1).join('')}…`;
 };
 
-const shortName = (url: string, scopeHost: string): string => {
+export const shortName = (url: string, scopeHost: string): string => {
   const { origin, pathname } = new URL(url);
   return shortPath(displayPath(`${origin}${pathname}`, scopeHost));
 };

@@ -1,6 +1,5 @@
 import { SLOW_RESPONSE_MS } from '../../engine/limits';
-import { describeFailure, describeStatus, explainFailure, plural, shortPath } from '../../engine/statusText';
-import { readableUrl } from '../../engine/urlUtils';
+import { describeFailure, describeStatus, explainFailure, plural, shortName } from '../../engine/statusText';
 import { TYPE_NOUNS } from './options';
 
 import type { CrawlNode } from '../../engine/types';
@@ -60,7 +59,7 @@ export const rootFailedCopy = (root: CrawlNode, host: string, chance: WholeSiteC
       body: `The site answered with a bot check, so Krawly couldn’t read the start page and there’s nothing to map. ${nextStep}`,
     };
   }
-  const whatFailed = chance === 'none' ? host : shortPath(readableUrl(new URL(root.url).pathname));
+  const whatFailed = chance === 'none' ? host : shortName(root.url, host);
   const { code, reason } = describeStatus(root);
   if (code) {
     return {
