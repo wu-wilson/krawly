@@ -1,9 +1,11 @@
 import { SLOW_RESPONSE_MS } from '../../engine/limits';
-import { describeFailure, describeStatus, explainFailure, plural } from '../../engine/statusText';
+import { describeFailure, describeStatus, explainFailure, plural, shortPath } from '../../engine/statusText';
+import { readableUrl } from '../../engine/urlUtils';
 import { TYPE_NOUNS } from './options';
 
 import type { CrawlNode } from '../../engine/types';
 import type { FilterState } from '../../store/filters';
+import type { WholeSiteChance } from './wholeSiteChance';
 
 interface EmptyCopy {
   title: string;
@@ -44,21 +46,29 @@ export const noMatchCopy = ({ statusFilter, typeFilter, search }: FilterState): 
   };
 };
 
-export const rootFailedCopy = (root: CrawlNode, host: string): EmptyCopy => {
+const NEXT_STEP: Record<WholeSiteChance, string> = {
+  none: 'Check the address, or try again in a moment.',
+  unsure: 'Try again in a moment, or crawl the whole site in case it’s only this page.',
+  good: 'Check the address, or crawl the whole site instead.',
+};
+
+export const rootFailedCopy = (root: CrawlNode, host: string, chance: WholeSiteChance): EmptyCopy => {
   if (root.status === 'blocked') {
+    const nextStep = chance === 'none' ? 'Try again in a moment, or start from a different address.' : NEXT_STEP[chance];
     return {
       title: `${host} blocked Krawly`,
-      body: 'The site answered with a bot check, so Krawly couldn’t read the start page and there’s nothing to map. Try again in a moment, or start from a different address.',
+      body: `The site answered with a bot check, so Krawly couldn’t read the start page and there’s nothing to map. ${nextStep}`,
     };
   }
+  const whatFailed = chance === 'none' ? host : shortPath(readableUrl(new URL(root.url).pathname));
   const { code, reason } = describeStatus(root);
   if (code) {
     return {
-      title: `${host} returned ${code} ${reason}`,
-      body: 'Krawly couldn’t read any links on the start page, so there’s nothing to map. Check the address, or try again in a moment.',
+      title: `${whatFailed} returned ${code} ${reason}`,
+      body: `Krawly couldn’t read any links on the start page, so there’s nothing to map. ${NEXT_STEP[chance]}`,
     };
   }
   const explanation = explainFailure(root);
   if (describeFailure(root.error).proxyAtFault) return { title: `Krawly couldn’t check ${host}`, body: `${explanation} Try again in a moment.` };
-  return { title: `Krawly couldn’t reach ${host}`, body: `${explanation} Check the address, or try again in a moment.` };
+  return { title: `Krawly couldn’t reach ${whatFailed}`, body: `${explanation} ${NEXT_STEP[chance]}` };
 };
