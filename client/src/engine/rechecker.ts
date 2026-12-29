@@ -1,18 +1,15 @@
 import { createCheckQueue } from './checkQueue';
 import { checkPage } from './pageCheck';
 
-import type { CrawlNode } from './types';
+import type { CrawlNode, RunControls } from './types';
 
 interface RecheckerCallbacks {
   onNodeUpdated: (id: string, updates: Partial<CrawlNode>) => void;
   onComplete: () => void;
 }
 
-interface Rechecker {
+interface Rechecker extends RunControls {
   start: (pages: CrawlNode[]) => void;
-  pause: () => void;
-  resume: () => void;
-  stop: () => void;
 }
 
 const STOPPED_BEFORE_ANSWER: Partial<CrawlNode> = { recheck: undefined };
