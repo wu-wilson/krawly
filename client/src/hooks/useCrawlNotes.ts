@@ -1,7 +1,7 @@
 import { selectScopeUrl, useCrawlStore } from '../store/crawlStore';
 
 import { coversWholeSite } from '../engine/scope';
-import { LIMIT_SENTENCE, sectionSentence } from '../engine/statusText';
+import { limitSentence, sectionSentence } from '../engine/statusText';
 
 interface UseCrawlNotesReturn {
   section: string | null;
@@ -10,10 +10,10 @@ interface UseCrawlNotesReturn {
 
 export const useCrawlNotes = (): UseCrawlNotesReturn => {
   const scopeUrl = useCrawlStore(selectScopeUrl);
-  const limitReached = useCrawlStore((s) => s.limitReached);
+  const firstLeftOutUrl = useCrawlStore((s) => s.firstLeftOutUrl);
 
   return {
     section: coversWholeSite(scopeUrl) ? null : sectionSentence(scopeUrl),
-    limit: limitReached ? LIMIT_SENTENCE : null,
+    limit: firstLeftOutUrl ? limitSentence(firstLeftOutUrl, scopeUrl) : null,
   };
 };

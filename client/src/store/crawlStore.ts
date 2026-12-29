@@ -30,7 +30,7 @@ interface CrawlState {
   pausedMs: number;
   pausedAt: number | null;
   endReason: EndReason | null;
-  limitReached: boolean;
+  firstLeftOutUrl: string | null;
   recheckIds: string[] | null;
 }
 
@@ -49,7 +49,7 @@ interface CrawlActions {
   setFilter: (filter: Partial<FilterState>) => void;
   clearFilters: () => void;
   setView: (view: AppView) => void;
-  setLimitReached: () => void;
+  setFirstLeftOut: (url: string) => void;
 }
 
 type CrawlStore = CrawlState & CrawlActions;
@@ -101,7 +101,7 @@ const idleCrawl = (): Omit<CrawlState, 'filter' | 'view'> => ({
   pausedMs: 0,
   pausedAt: null,
   endReason: null,
-  limitReached: false,
+  firstLeftOutUrl: null,
   recheckIds: null,
 });
 
@@ -225,6 +225,6 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
 
     setView: (view: AppView) => set({ view }),
 
-    setLimitReached: () => set({ limitReached: true }),
+    setFirstLeftOut: (url: string) => set({ firstLeftOutUrl: url }),
   };
 });

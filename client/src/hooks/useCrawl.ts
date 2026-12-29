@@ -65,8 +65,8 @@ export const useCrawl = (): UseCrawlReturn => {
       onStartPageAnswered: () => {
         if (alive) rememberCrawl({ url, startedAt });
       },
-      onLimitReached: () => {
-        if (alive) store.setLimitReached();
+      onLimitReached: (firstLeftOutUrl) => {
+        if (alive) store.setFirstLeftOut(firstLeftOutUrl);
       },
       onComplete: () => {
         if (alive) store.completeCrawl();

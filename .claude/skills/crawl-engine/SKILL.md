@@ -30,7 +30,7 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 4. As soon as a request finishes, the next URL takes its slot, except that a depth finishes before the next one starts. That way a page is always recorded at its shortest distance from the start, however the responses are timed.
 5. The crawl ends when the queue is empty and nothing is in flight, or when it's stopped.
 
-Once the crawl reaches its URL limit, new links are left out, though they still count in their page's `outbound`. The first one left out fires `onLimitReached`, which brings up the limit notice.
+Once the crawl reaches its URL limit, new links are left out, though they still count in their page's `outbound`. The first one left out fires `onLimitReached` with its address, since the limit notice depends on whether a section ran out of places for its own pages or only for links that leave it.
 
 Pausing starts no new requests, but those in flight still finish. A crawl whose queue empties while it's paused completes.
 
@@ -39,7 +39,7 @@ Pausing starts no new requests, but those in flight still finish. A crawl whose 
 In a section crawl, the section's own pages get the 200 places before any links that leave it. A site's menu can hold more links than the section has pages, and would otherwise take most of the places as soon as it's found.
 
 - Only the address decides what's the section's own. An image or script inside its path is, and one outside it isn't, even when the section's pages use it.
-- Links that leave wait in the queue below the deepest level (`OUTSIDE_LEVEL`), so by the time their turn comes, every page in the section has been found and checked.
+- Links that leave wait in the queue one level past the deepest pages (`OUTSIDE_LEVEL`), so by the time their turn comes, everything in the section has been found and checked.
 - Each one joins the map when its turn comes, while there's room. If they all joined at once, a map that looked nearly finished would suddenly jump.
 - `heldBack` keeps every edge that points to a waiting link, so it joins with the ring, parent, "Linked from" list, and link words it would have had when it was found. It never holds more links than the URL limit, since no more could fit.
 - A stopped crawl leaves out the links that are still waiting, since the map never showed them.

@@ -14,7 +14,7 @@ interface CrawlerCallbacks {
   onNodeUpdated: (id: string, updates: Partial<CrawlNode>) => void;
   onEdgeDiscovered: (edge: CrawlEdge) => void;
   onStartPageAnswered: () => void;
-  onLimitReached: () => void;
+  onLimitReached: (firstLeftOutUrl: string) => void;
   onComplete: () => void;
 }
 
@@ -60,7 +60,7 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
     if (visited.size >= CRAWL_LIMITS.maxUrls) {
       if (!limitReached) {
         limitReached = true;
-        callbacks.onLimitReached();
+        callbacks.onLimitReached(page.url);
       }
       return false;
     }
