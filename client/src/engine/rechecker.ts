@@ -16,6 +16,7 @@ interface Rechecker {
 }
 
 const STOPPED_BEFORE_ANSWER: Partial<CrawlNode> = { recheck: undefined };
+const COULDNT_CHECK: Partial<CrawlNode> = { recheck: 'failed', keptEarlierResult: true };
 
 export const createRechecker = (proxyBaseUrl: string, scopeUrl: string, callbacks: RecheckerCallbacks): Rechecker => {
   const queue = createCheckQueue(callbacks.onComplete);
@@ -24,12 +25,14 @@ export const createRechecker = (proxyBaseUrl: string, scopeUrl: string, callback
     callbacks.onNodeUpdated(page.id, { recheck: 'checking' });
     try {
       const { result, proxyFailed } = await checkPage(proxyBaseUrl, page, scopeUrl, signal);
-      callbacks.onNodeUpdated(
-        page.id,
-        proxyFailed ? { recheck: 'proxyFailed', keptEarlierResult: true } : { ...result, recheck: 'answered', keptEarlierResult: false },
-      );
-    } catch {
-      callbacks.onNodeUpdated(page.id, STOPPED_BEFORE_ANSWER);
+      callbacks.onNodeUpdated(page.id, proxyFailed ? COULDNT_CHECK : { ...result, recheck: 'answered', keptEarlierResult: false });
+    } catch (err: unknown) {
+      if (signal.aborted) {
+        callbacks.onNodeUpdated(page.id, STOPPED_BEFORE_ANSWER);
+        return;
+      }
+      console.error('Krawly couldn’t check a page again', page.url, err);
+      callbacks.onNodeUpdated(page.id, COULDNT_CHECK);
     }
   };
 

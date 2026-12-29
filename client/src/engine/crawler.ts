@@ -143,15 +143,12 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
         parseLinks(response.body, pageUrl, (links) => discoverLinks(id, depth, links));
       }
     } catch (err: unknown) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
+      if (signal.aborted) {
         callbacks.onNodeUpdated(id, SKIPPED);
         return;
       }
-      callbacks.onNodeUpdated(id, {
-        status: 'broken',
-        httpStatus: 0,
-        error: err instanceof Error ? err.message : 'Unknown error',
-      });
+      console.error('Krawly couldn’t finish checking a page', url, err);
+      callbacks.onNodeUpdated(id, { status: 'broken', httpStatus: 0, error: 'Krawly error' });
     }
   };
 

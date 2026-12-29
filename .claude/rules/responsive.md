@@ -86,7 +86,7 @@ Numbers in addresses sort by value, so `/page-2` comes before `/page-10`. `compo
 
 A broken page's row is one line taller, naming the first page found that links to it and counting the rest ("Linked from /pricing and 2 more"). A long address there is cut short before the count is. In the table the line sits under the page's name, and the other columns stay level with the name.
 
-A page that keeps its earlier result because the proxy couldn't check it again says so. In the table, "Couldn't check again" goes under its status. In the list it follows the reason, as in "Not Found, couldn't check again", and a long reason is cut short before it is. A page that turns out to be blocked has a new result, so it only says "Blocked".
+A page that keeps its earlier result because Krawly couldn't check it again says so. In the table, "Couldn't check again" goes under its status. In the list it follows the reason, as in "Not Found, couldn't check again", and a long reason is cut short before it is. A page that turns out to be blocked has a new result, so it only says "Blocked".
 
 The table's header stays pinned, and the rows' `scroll-mt-*` matches its height so a focused row scrolls clear of it. The browser scrolls to the row's button, so the button has to be as tall as its row (`ROW_SCROLL_BOX` in `components/Report/ReportTable.tsx`), or the row's top edge would stop under the header. Change the header's height and the margin together, including their `coarse:` sizes.
 
@@ -95,7 +95,7 @@ The table's header stays pinned, and the rows' `scroll-mt-*` matches its height 
 When the start page itself fails, the filters and view switch disappear, and an empty state offers Try again and Change address. If the address had a path and the site's home page could still load, it offers Crawl whole site too (`components/App/wholeSiteChance.ts`):
 
 - After a 4xx, or a redirect that leads nowhere, it's the main action, since trying again would get the same answer.
-- After a 429, a 5xx, a bot check, or a timeout, the trouble may pass or cover the whole site, so Try again stays the main one, even if the address redirected first.
+- After a 429, a 5xx, a bot check, a timeout, or an error in Krawly's own code, the trouble may pass or cover the whole site, so Try again stays the main one, even if the address redirected first.
 - When the site or Krawly's proxy can't be reached, or a redirect already led to the home page, it isn't offered.
 
 On phones, three actions don't fit on one line, so the main one gets a row above the other two. Empty states centre with auto margins, so one taller than its space scrolls instead of being cut at both ends.
