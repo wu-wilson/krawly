@@ -6,15 +6,9 @@ import { createCrawler } from '../engine/crawler';
 import { createRechecker } from '../engine/rechecker';
 import { rememberCrawl } from '../utils/recentCrawls';
 
-import type { CrawlNode } from '../engine/types';
+import type { CrawlNode, RunControls } from '../engine/types';
 
 const PROXY_URL = import.meta.env.VITE_PROXY_URL || 'http://localhost:3001';
-
-interface Run {
-  pause: () => void;
-  resume: () => void;
-  stop: () => void;
-}
 
 interface UseCrawlReturn {
   startCrawl: (url: string) => void;
@@ -30,7 +24,7 @@ export const useCrawl = (): UseCrawlReturn => {
     teardownRef.current = null;
   }, []);
 
-  const attach = useCallback((run: Run, ignoreLateAnswers: () => void) => {
+  const attach = useCallback((run: RunControls, ignoreLateAnswers: () => void) => {
     const unsubscribe = useCrawlStore.subscribe((state, prev) => {
       if (state.status === prev.status) return;
       if (state.status === 'paused') run.pause();

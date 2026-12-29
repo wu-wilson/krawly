@@ -7,7 +7,7 @@ import { crawlScope, isInScope, leavesSection } from './scope';
 import { normalizeUrl } from './urlUtils';
 
 import type { ParsedLink } from './parser';
-import type { CrawlEdge, CrawlNode, ResourceType } from './types';
+import type { CrawlEdge, CrawlNode, ResourceType, RunControls } from './types';
 
 interface CrawlerCallbacks {
   onNodeDiscovered: (node: CrawlNode) => void;
@@ -18,11 +18,8 @@ interface CrawlerCallbacks {
   onComplete: () => void;
 }
 
-interface Crawler {
+interface Crawler extends RunControls {
   start: (url: string) => void;
-  pause: () => void;
-  resume: () => void;
-  stop: () => void;
 }
 
 const OUTSIDE_LEVEL = CRAWL_LIMITS.maxDepth + 1;
