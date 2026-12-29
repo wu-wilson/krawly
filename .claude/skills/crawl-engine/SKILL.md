@@ -44,7 +44,7 @@ A crawl of a whole site holds nothing back, so links to other sites take places 
 
 ## Checking Broken Pages Again
 
-Once a crawl is over, whether it finished or was stopped, "Check broken again" rechecks every broken page, whatever the filters show, and "Check again" in a broken page's details rechecks just that one. Each gets the same request the crawl sent, since some servers answer a GET and a HEAD differently. The caps, pause, and stop are the crawl's too, but there's no waiting for a depth to finish.
+Once a crawl is over, whether it finished or was stopped, "Retry broken links" rechecks every broken page, whatever the filters show, and "Check again" in a broken page's details rechecks just that one. Each gets the same request the crawl sent, since some servers answer a GET and a HEAD differently. The caps, pause, and stop are the crawl's too, but there's no waiting for a depth to finish.
 
 A recheck never adds pages or edges. If a fixed page has links, they aren't followed, and its details say so.
 
