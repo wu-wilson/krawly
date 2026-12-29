@@ -65,6 +65,8 @@ The canvas fills the area below the chrome, with zoom controls (zoom out, zoom i
 
 The map fits itself to the visible area until the visitor pans or zooms, and the fit button turns that back on. It never grows past 1.1 scale, so ultrawide screens get a comfortable map, and never shrinks below 0.68 (`FIT_FLOOR` in `graph/viewMath.ts`), past which it centres on the start page. Fitting leaves out the area the details cover and keeps the selected page in view.
 
+Once someone has moved the map, turning a phone or resizing the window keeps their zoom and whatever was in the middle of the visible area. If that would put the selected page out of view, the map centres on it, or on the page nearest the middle when none is selected, so a map pushed to one side never ends up off screen.
+
 ### Details
 
 The details are a side panel from `lg` up, and on short landscape screens where a sheet would cover the map. Otherwise they're a bottom sheet with a drag handle (`PANEL_QUERY` in `components/Detail/DetailPanel.tsx`).

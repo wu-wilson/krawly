@@ -8,7 +8,7 @@ import { filterNodes, isFilterActive } from '../store/filters';
 import { displayPath, shortPath } from '../engine/statusText';
 import { MAX_STRETCH, stretchFor } from '../graph/layout';
 import { createMapScene } from '../graph/mapScene';
-import { MAX_SHEET_SHARE, centerOn, fitView, isInView, screenToMap, zoomAround } from '../graph/viewMath';
+import { MAX_SHEET_SHARE, centerOn, fitView, isInView, middleOf, screenToMap, zoomAround } from '../graph/viewMath';
 import { createViewMotion } from '../graph/viewMotion';
 import { drawFrame } from '../render/drawFrame';
 import { MAX_STEP_MS, NODE_R, prefersReducedMotion } from '../render/motion';
@@ -153,11 +153,16 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
     [scene, motion, animateTo, area, selectedPosition],
   );
 
-  const revealSelection = useCallback(() => {
-    const at = selectedPosition();
-    const view = motion.target();
-    if (at && !isInView(view, at.x, at.y, area())) animateTo(centerOn(view, at.x, at.y, area()));
-  }, [motion, animateTo, area, selectedPosition]);
+  const reveal = useCallback(
+    (id: string | null) => {
+      const at = id ? scene.restingPositionOf(id) : null;
+      const view = motion.target();
+      if (at && !isInView(view, at.x, at.y, area())) animateTo(centerOn(view, at.x, at.y, area()));
+    },
+    [scene, motion, animateTo, area],
+  );
+
+  const revealSelection = useCallback(() => reveal(focusRef.current.selectedId), [reveal]);
 
   useEffect(() => {
     const syncNodes = (nodes: Map<string, CrawlNode>, forceLayout: boolean) => {
@@ -198,15 +203,24 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
 
   const handleResize = (size: CanvasSize) => {
     const previous = sizeRef.current;
+    const middle = middleOf(area());
+    const lookingAt = screenToMap(motion.target(), middle.x, middle.y);
     sizeRef.current = size;
     const now = performance.now();
     if (size.width !== previous.width || size.height !== previous.height) {
+      const nearestPage = scene.hitTest(lookingAt.x, lookingAt.y, Infinity, now);
       const stretch = stretchFor(size.width, size.height);
       if (Math.abs(stretch - stretchRef.current) > 0.02) {
+        lookingAt.x *= stretch / stretchRef.current;
         stretchRef.current = stretch;
         scene.relayout(stretch, now);
       }
-      if (autoFitRef.current) refit(false);
+      if (autoFitRef.current) {
+        refit(false);
+      } else {
+        motion.jumpTo(centerOn(motion.target(), lookingAt.x, lookingAt.y, area()));
+        reveal(focusRef.current.selectedId ?? nearestPage);
+      }
     }
     if (activeRef.current) draw(now);
     requestDraw();
@@ -285,8 +299,8 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
 
   const zoomBy = (factor: number) => {
     autoFitRef.current = false;
-    const { width, height, insetRight: right, insetBottom: bottom } = area();
-    animateTo(zoomAround(motion.target(), factor, (width - right) / 2, (height - bottom) / 2), ZOOM_MS);
+    const middle = middleOf(area());
+    animateTo(zoomAround(motion.target(), factor, middle.x, middle.y), ZOOM_MS);
   };
 
   return {
