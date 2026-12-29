@@ -115,5 +115,6 @@ Touch screens wider than a phone (tablets, and phones held sideways) keep the de
 
 - **Height:** never use `h-screen` or `min-h-screen` (`100vh`). The app shell in `App.tsx` uses `h-svh`, so the canvas doesn't resize as mobile browser bars animate, and the landing page uses `min-h-dvh`.
 - **Scroll:** the app shell never scrolls, so the page returns to the top as the app opens, or its header could be stuck above the screen. `overscroll-behavior: none` on `html` blocks pull-to-refresh and swipe-back.
-- **Keyboard:** the address field blurs on submit, so a phone's keyboard closes during the landing page's fade rather than as the app opens. `maximum-scale=1.0` in `client/index.html` stops iOS zooming into fields with text under 16px.
+- **Keyboard:** the address field blurs on submit, so a phone's keyboard closes during the landing page's fade rather than as the app opens.
+- **Zoom:** a pinch zooms the page anywhere but on the map, so `client/index.html` never limits it with `maximum-scale`.
 - **Notches:** `client/index.html` declares `viewport-fit=cover`. The app shell and landing page pad by the left and right safe-area insets for landscape phones, and the headers, footer, details, zoom controls, and report by the top or bottom ones. On a header, the outer `<header>` carries the padding and its inner row the fixed height.
