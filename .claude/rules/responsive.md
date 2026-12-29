@@ -53,7 +53,7 @@ Narrower screens adjust it in `index.css` (`.silk-upper` and `.silk-lower`):
 - **Narrower top bar:** below `lg`, Check broken again shows only its icon, and so does Export beside it, so the status sentence keeps its room (`iconOnlyBelowLg` on `Button`). Below `md` the mark stands in for the logo, and the host sits over the status sentence. Below `sm` the actions move into a "more" menu, the switch moves to the row below, and a copied share link is confirmed in place of the status sentence. The host is cut short before the status sentence is.
 - **Filter bar (`sm` and up):** the status tabs with their counts, the type select, and the search field, which `/` focuses while the bar is showing. The tabs and type select scroll sideways if space runs out.
 - **Phone controls (below `sm`):** the Graph/Report switch and one native select for the status filter, with counts. Phones have no type or search controls, so when a shared link brings those filters, a row below names them with a Clear button.
-- **Notice:** a bar under the filters that says when a crawl covers only one section of the site, with a Crawl whole site button, and when it hits its page limit. The two notes share a line where they fit. A long section is shortened the way the map's labels are, so the bar stays short on phones.
+- **Notice:** a bar under the filters that says when a crawl covers only one section of the site, with a Crawl whole site button, or covers the whole site because the section's address redirected. It also says when a crawl hits its page limit, and that note shares a line with either of the others where they fit. A long path is shortened the way the map's labels are, so the bar stays short on phones.
 
 ## Views
 

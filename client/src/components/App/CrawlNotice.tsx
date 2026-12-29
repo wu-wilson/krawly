@@ -12,8 +12,8 @@ interface CrawlNoticeProps {
 }
 
 export const CrawlNotice: React.FC<CrawlNoticeProps> = ({ onCrawlWholeSite }) => {
-  const { section, limit } = useCrawlNotes();
-  if (!section && !limit) return null;
+  const { section, redirect, limit } = useCrawlNotes();
+  if (!section && !redirect && !limit) return null;
 
   const handleCrawlWholeSite = (e: React.MouseEvent) => {
     const pressedWithPointer = e.detail > 0;
@@ -34,6 +34,7 @@ export const CrawlNotice: React.FC<CrawlNoticeProps> = ({ onCrawlWholeSite }) =>
           </Button>
         </div>
       )}
+      {redirect && <Note>{redirect}</Note>}
       {limit && <Note>{limit}</Note>}
     </div>
   );
