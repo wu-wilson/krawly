@@ -94,7 +94,7 @@ Where labels compete for room:
 - A label that would overlap another is left out. A hovered label wins, then the start page's unless a filter has dimmed it, then the brightest.
 - The start page's label is shortened with "…" where it would pass the visible map's right edge, which is the side panel's edge when that's open. It's left out while the view has pushed it past another edge.
 - Checking pages again never changes a label. Labels keep clear of each page's settled size (`labelClearance`), not the size it has as an answer eases in.
-- Labels give way to pages only once the crawl ends, since pages keep sliding under them until then. The start page's is shortened before the first page in its way, and any label that would still cover one is left out, unless a hover brings it up whole.
+- Labels give way to pages only once the crawl ends, since pages keep sliding under them until then. The start page's is shortened before the first page in its way, and any label that would still cover one, even with just its halo, is left out, unless a hover brings it up whole.
 
 ## Logo and Icons
 

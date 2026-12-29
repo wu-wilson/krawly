@@ -8,7 +8,7 @@ import { filterNodes, isFilterActive } from '../store/filters';
 import { displayPath, shortPath } from '../engine/statusText';
 import { MAX_STRETCH, stretchFor } from '../graph/layout';
 import { createMapScene } from '../graph/mapScene';
-import { MAX_SHEET_SHARE, centerOn, fitView, isInView, screenToMap, zoomAround } from '../graph/viewMath';
+import { MAX_SHEET_SHARE, centerOn, fitView, isInView, middleOf, screenToMap, zoomAround } from '../graph/viewMath';
 import { createViewMotion } from '../graph/viewMotion';
 import { drawFrame } from '../render/drawFrame';
 import { MAX_STEP_MS, NODE_R, prefersReducedMotion } from '../render/motion';
@@ -197,15 +197,21 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
 
   const handleResize = (size: CanvasSize) => {
     const previous = sizeRef.current;
+    const lookingAt = middleOf(motion.target(), area());
     sizeRef.current = size;
     const now = performance.now();
     if (size.width !== previous.width || size.height !== previous.height) {
       const stretch = stretchFor(size.width, size.height);
       if (Math.abs(stretch - stretchRef.current) > 0.02) {
+        lookingAt.x *= stretch / stretchRef.current;
         stretchRef.current = stretch;
         scene.relayout(stretch, now);
       }
+      const held = centerOn(motion.target(), lookingAt.x, lookingAt.y, area());
+      const pages = Array.from(useCrawlStore.getState().nodes.keys(), scene.restingPositionOf);
+      autoFitRef.current ||= !pages.some((at) => at && isInView(held, at.x, at.y, area(), 0));
       if (autoFitRef.current) refit(false);
+      else motion.jumpTo(held);
     }
     if (activeRef.current) draw(now);
     requestDraw();
