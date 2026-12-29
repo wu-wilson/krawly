@@ -8,7 +8,7 @@ import { filterNodes, isFilterActive } from '../store/filters';
 import { displayPath, shortPath } from '../engine/statusText';
 import { MAX_STRETCH, stretchFor } from '../graph/layout';
 import { createMapScene } from '../graph/mapScene';
-import { MAX_SHEET_SHARE, centerOn, fitView, isInView, middleOf, screenToMap, zoomAround } from '../graph/viewMath';
+import { MAX_SHEET_SHARE, centerOn, fitView, isInView, mapMiddle, middleOf, screenToMap, zoomAround } from '../graph/viewMath';
 import { createViewMotion } from '../graph/viewMotion';
 import { drawFrame } from '../render/drawFrame';
 import { MAX_STEP_MS, NODE_R, prefersReducedMotion } from '../render/motion';
@@ -26,6 +26,14 @@ interface UseCrawlMapOptions {
   insetBottom: number;
   scopeHost: string;
   active: boolean;
+}
+
+interface ResizeAnchor {
+  view: ViewTransform;
+  unstretchedMiddle: { x: number; y: number };
+  openPage: string | null;
+  nearestPage: string | null;
+  leftAt: ViewTransform;
 }
 
 interface UseCrawlMapReturn {
@@ -56,6 +64,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
   const autoFitRef = useRef(true);
   const stretchRef = useRef<number>(MAX_STRETCH);
   const insetsRef = useRef({ insetRight, insetBottom });
+  const resizeAnchorRef = useRef<ResizeAnchor | null>(null);
   const hostRef = useRef(scopeHost);
   const activeRef = useRef(active);
   const focusRef = useRef<Pick<SceneFocus, 'selectedId' | 'hoveredId' | 'matching'>>({
@@ -137,32 +146,78 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
     [motion, requestDraw],
   );
 
-  const selectedPosition = useCallback(() => {
-    const id = focusRef.current.selectedId;
-    return id ? scene.restingPositionOf(id) : null;
-  }, [scene]);
+  const showingPage = useCallback(
+    (view: ViewTransform, id: string | null): ViewTransform => {
+      const at = id ? scene.restingPositionOf(id) : null;
+      return at && !isInView(view, at.x, at.y, area()) ? centerOn(view, at.x, at.y, area()) : view;
+    },
+    [scene, area],
+  );
 
   const refit = useCallback(
     (animate: boolean) => {
-      const fitted = fitView(scene.bounds(), area());
-      const at = selectedPosition();
-      const target = at && !isInView(fitted, at.x, at.y, area()) ? centerOn(fitted, at.x, at.y, area()) : fitted;
+      const target = showingPage(fitView(scene.bounds(), area()), focusRef.current.selectedId);
       if (animate) animateTo(target);
       else motion.jumpTo(target);
     },
-    [scene, motion, animateTo, area, selectedPosition],
+    [scene, motion, animateTo, area, showingPage],
   );
 
-  const reveal = useCallback(
-    (id: string | null) => {
-      const at = id ? scene.restingPositionOf(id) : null;
-      const view = motion.target();
-      if (at && !isInView(view, at.x, at.y, area())) animateTo(centerOn(view, at.x, at.y, area()));
+  const revealSelection = useCallback(() => {
+    const view = motion.target();
+    const showing = showingPage(view, focusRef.current.selectedId);
+    if (showing !== view) animateTo(showing);
+  }, [motion, animateTo, showingPage]);
+
+  const isOnScreen = useCallback(
+    (view: ViewTransform, id: string): boolean => {
+      const at = scene.restingPositionOf(id);
+      return at !== null && isInView(view, at.x, at.y, area(), 0);
     },
-    [scene, motion, animateTo, area],
+    [scene, area],
   );
 
-  const revealSelection = useCallback(() => reveal(focusRef.current.selectedId), [reveal]);
+  const anchorResize = useCallback((): ResizeAnchor => {
+    const view = motion.target();
+    if (resizeAnchorRef.current?.leftAt === view) return resizeAnchorRef.current;
+    const { selectedId } = focusRef.current;
+    const middle = mapMiddle(view, area());
+    return {
+      view,
+      unstretchedMiddle: { x: middle.x / stretchRef.current, y: middle.y },
+      openPage: selectedId && isOnScreen(view, selectedId) ? selectedId : null,
+      nearestPage: scene.hitTest(middle.x, middle.y, Infinity, performance.now()),
+      leftAt: view,
+    };
+  }, [scene, motion, area, isOnScreen]);
+
+  const resize = useCallback(
+    (size: CanvasSize, insets: Pick<ViewArea, 'insetRight' | 'insetBottom'>) => {
+      const anchor = anchorResize();
+      const drawnMiddle = mapMiddle(motion.current(), area());
+      sizeRef.current = size;
+      insetsRef.current = insets;
+      const stretch = stretchFor(size.width, size.height);
+      if (Math.abs(stretch - stretchRef.current) > 0.02) {
+        stretchRef.current = stretch;
+        scene.relayout(stretch, performance.now());
+      }
+      if (autoFitRef.current) {
+        refit(false);
+        return;
+      }
+
+      const { view, unstretchedMiddle, openPage, nearestPage } = anchor;
+      const held = centerOn(view, unstretchedMiddle.x * stretchRef.current, unstretchedMiddle.y, area());
+      const pagesToKeep = openPage ? [openPage] : Array.from(useCrawlStore.getState().nodes.keys());
+      const kept = pagesToKeep.some((id) => isOnScreen(held, id));
+      const leftAt = kept ? held : showingPage(held, openPage ?? nearestPage);
+      resizeAnchorRef.current = { ...anchor, leftAt };
+      motion.jumpTo(centerOn(motion.current(), drawnMiddle.x, drawnMiddle.y, area()));
+      animateTo(leftAt);
+    },
+    [scene, motion, animateTo, area, refit, showingPage, isOnScreen, anchorResize],
+  );
 
   useEffect(() => {
     const syncNodes = (nodes: Map<string, CrawlNode>, forceLayout: boolean) => {
@@ -187,6 +242,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
       if (state.nodes !== prev.nodes || state.filter !== prev.filter) syncMatching(state.nodes, state.filter);
       if (state.selectedNodeId !== prev.selectedNodeId) {
         focusRef.current.selectedId = state.selectedNodeId;
+        resizeAnchorRef.current = null;
         cancelAnimationFrame(afterInsetsRafRef.current);
         afterInsetsRafRef.current = requestAnimationFrame(() => (autoFitRef.current ? refit(true) : revealSelection()));
       }
@@ -202,37 +258,24 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
   }, [scene, refit, requestDraw, revealSelection]);
 
   const handleResize = (size: CanvasSize) => {
-    const previous = sizeRef.current;
-    const middle = middleOf(area());
-    const lookingAt = screenToMap(motion.target(), middle.x, middle.y);
+    if (size.width !== sizeRef.current.width || size.height !== sizeRef.current.height) resize(size, insetsRef.current);
     sizeRef.current = size;
-    const now = performance.now();
-    if (size.width !== previous.width || size.height !== previous.height) {
-      const nearestPage = scene.hitTest(lookingAt.x, lookingAt.y, Infinity, now);
-      const stretch = stretchFor(size.width, size.height);
-      if (Math.abs(stretch - stretchRef.current) > 0.02) {
-        lookingAt.x *= stretch / stretchRef.current;
-        stretchRef.current = stretch;
-        scene.relayout(stretch, now);
-      }
-      if (autoFitRef.current) {
-        refit(false);
-      } else {
-        motion.jumpTo(centerOn(motion.target(), lookingAt.x, lookingAt.y, area()));
-        reveal(focusRef.current.selectedId ?? nearestPage);
-      }
-    }
-    if (activeRef.current) draw(now);
+    if (activeRef.current) draw(performance.now());
     requestDraw();
   };
 
   useCanvasSurface(containerRef, canvasRef, handleResize);
 
   useEffect(() => {
+    const detailsSwitchedSides = insetRight !== insetsRef.current.insetRight && insetBottom !== insetsRef.current.insetBottom;
+    if (detailsSwitchedSides && !autoFitRef.current) {
+      resize(sizeRef.current, { insetRight, insetBottom });
+      return;
+    }
     insetsRef.current = { insetRight, insetBottom };
     if (autoFitRef.current) refit(true);
     else revealSelection();
-  }, [insetRight, insetBottom, refit, revealSelection]);
+  }, [insetRight, insetBottom, resize, refit, revealSelection]);
 
   useEffect(() => {
     hostRef.current = scopeHost;

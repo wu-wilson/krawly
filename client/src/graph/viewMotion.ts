@@ -55,7 +55,10 @@ export const createViewMotion = (): ViewMotion => {
       if (animation) {
         const p = Math.min(1, (now - animation.start) / animation.duration);
         view = blendViews(animation.from, animation.to, easeOutCubic(p));
-        if (p >= 1) animation = null;
+        if (p >= 1) {
+          view = animation.to;
+          animation = null;
+        }
       }
       const coasting = speed() > MIN_SPEED_PX_PER_MS;
       if (coasting) {
