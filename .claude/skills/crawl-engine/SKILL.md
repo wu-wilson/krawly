@@ -209,12 +209,12 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - Pages are decoded by their byte-order mark, then the charset in their Content-Type, then a `<meta>` near the top, and UTF-8 otherwise. That way links in a legacy encoding resolve as they would in a browser.
 - `MAX_BODY_SIZE_BYTES` limits a page's own bytes, and writing them as JSON can make them longer. A page whose JSON would be over twice that limit is cut to a length that always fits. Few real pages grow that much, but one near the limit in an old encoding can, like Thai in windows-874.
 - A response compressed more than once keeps its status and headers but has no body, so its links aren't read. undici starts decoding before `fetch` returns, so an interceptor on the agent empties each chunk first. The empty chunks are still passed on, because undici uses them to close a 205 that wrongly has a body.
-- A request the browser abandons is abandoned upstream too. `onRequestOrResponseClose` listens for `close` on both the request and the response because when a socket drops, Node 22.16 never closes the response to a pipelined request still queued on it, only the request. Node 26.15 closes both.
+- A request the browser abandons is abandoned upstream too.
 
 ### Handling Errors
 
 - A site's failure is a normal answer, a 200 with `status: 0` and an `error`. `proxyFetch` returns it for a redirect it won't follow, and for any `SiteError`, which the target checks throw themselves and `throwSiteError` makes from anything undici reports.
-- Any other error is a bug in the proxy. It reaches `errorHandler`, which logs it with its stack trace and answers with a 500, so the app blames the proxy instead of the site.
+- Any other error is a bug in the proxy. It reaches `errorHandler`, which logs it with its stack trace and answers with a 500 (see Proxy Failures).
 - The lookup and the interceptor run inside undici, so a bug in either looks like a failed request. `isProxyBug` spots one by its error, a kind JavaScript throws itself and with no `code`. Node's errors do have a `code`, and since a site can cause some of them, they count as the site's. So does anything else, because a list of network errors with one missing would blame the proxy for a site's failure. It can't spot a bug in the interceptor's `onResponseData`, where undici swallows the error, so the page times out and nothing is logged.
 
 ### Limiting Visitors

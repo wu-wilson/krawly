@@ -12,12 +12,7 @@ const LOOKUP_TRIES = 2;
 const LOCALHOST_NAME = /(^|\.)localhost\.?$/;
 const NO_SUCH_HOST = new Set<string | undefined>([BADNAME, NODATA, NOTFOUND]);
 
-export class SiteError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'SiteError';
-  }
-}
+export class SiteError extends Error {}
 
 // ipaddr.js calls a few reserved IPv6 forms, such as IPv4-compatible `::7f00:1`, unicast; public IPv6 lives in 2000::/3.
 const GLOBAL_UNICAST_V6 = ipaddr.IPv6.parseCIDR('2000::/3');
