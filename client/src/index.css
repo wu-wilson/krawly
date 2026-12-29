@@ -10,7 +10,6 @@
 }
 
 @custom-variant coarse (@media (pointer: coarse));
-@custom-variant ios (@supports (-webkit-touch-callout: none));
 
 @theme {
   --breakpoint-*: initial;

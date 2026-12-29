@@ -94,8 +94,7 @@ Touch screens wider than a phone (tablets, and phones held sideways) keep the de
 
 - Zoom controls, menu items, and the buttons in empty states grow to 44px, as they do on phones.
 - Labeled controls in the top bar and filter bar grow to 30 to 32px, and the home button to 36px.
-- Text fields grow to 16px text, since iOS zooms the page into anything smaller when it takes focus. The address field's "https://" grows with it.
-- Selects keep their size. iOS would zoom into them too, so the `ios:` variant (in `index.css`) sets them to 16px and `font-size-adjust` draws the text at its usual size. Only iOS gets this, since other browsers don't zoom into a select and could move its text. The 0.51 in `Select.tsx` is the font's x-height, so it changes if the font does.
+- Text fields grow to 16px text, since iOS zooms the page into any smaller one that takes focus. The address field's "https://" grows with it. Selects don't need to, since tapping one on screen doesn't zoom.
 - Where a control stays smaller than 44px but its bar has the room, `tap-area` (in `index.css`) stretches its touch area to 44px tall without changing how it looks.
 
 ## The Page
