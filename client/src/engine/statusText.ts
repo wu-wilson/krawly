@@ -279,6 +279,8 @@ export const recheckAnnouncement = (status: CrawlStatus, sentence: string): stri
 export const mapSummary = (host: string, counts: { total: number; broken: number; redirects: number }): string =>
   `Crawl map of ${host} with ${plural(counts.total, 'page')}, ${counts.broken} broken and ${counts.redirects} redirecting`;
 
+export const sectionSentence = (scopeUrl: string): string => `Only links inside ${sectionName(scopeUrl)} are followed in this crawl.`;
+
 export const LIMIT_SENTENCE = `Krawly checks up to ${CRAWL_LIMITS.maxUrls} pages in one crawl, so pages further from your start page aren’t included.`;
 
 type Stage = 'crawling' | 'paused' | 'stopped' | 'finished';

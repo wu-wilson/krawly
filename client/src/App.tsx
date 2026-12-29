@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 
 import { CrawlFailed } from './components/App/CrawlFailed';
+import { CrawlNotice } from './components/App/CrawlNotice';
 import { FilterBar } from './components/App/FilterBar';
-import { LimitNotice } from './components/App/LimitNotice';
 import { PhoneControls } from './components/App/PhoneControls';
 import { TopBar } from './components/App/TopBar';
 import { DetailPanel, PANEL_QUERY, PANEL_WIDTH, SHEET_HEIGHT } from './components/Detail/DetailPanel';
@@ -16,7 +16,7 @@ import { useFocusFallback } from './hooks/useFocusFallback';
 import { useLandingHandoff } from './hooks/useLandingHandoff';
 import { useMediaQuery } from './hooks/useMediaQuery';
 import { useUrlSync } from './hooks/useUrlSync';
-import { selectRootFailed, useCrawlStore } from './store/crawlStore';
+import { selectRootFailed, selectScopeUrl, useCrawlStore } from './store/crawlStore';
 import { filterBroken } from './store/filters';
 
 import { withoutAssumedScheme } from './engine/urlUtils';
@@ -27,7 +27,7 @@ export const App: React.FC = () => {
   const setView = useCrawlStore((s) => s.setView);
   const selectNode = useCrawlStore((s) => s.selectNode);
   const detailsOpen = useCrawlStore((s) => s.selectedNodeId !== null && s.view === 'graph');
-  const limitReached = useCrawlStore((s) => s.limitReached);
+  const startUrl = useCrawlStore((s) => s.startUrl);
   const rootFailed = useCrawlStore(selectRootFailed);
   const detailLayout = useMediaQuery(PANEL_QUERY) ? 'panel' : 'sheet';
   const { startCrawl, recheck, clearCrawl } = useCrawl();
@@ -46,6 +46,8 @@ export const App: React.FC = () => {
     const { startUrl } = useCrawlStore.getState();
     if (startUrl) startCrawl(startUrl);
   };
+
+  const handleCrawlWholeSite = () => startCrawl(new URL('/', selectScopeUrl(useCrawlStore.getState())).href);
 
   const handleCheckBroken = () => recheck(filterBroken(useCrawlStore.getState().nodes));
 
@@ -78,7 +80,7 @@ export const App: React.FC = () => {
           <div className="max-sm:hidden">
             <FilterBar />
           </div>
-          {limitReached && <LimitNotice />}
+          <CrawlNotice onCrawlWholeSite={handleCrawlWholeSite} />
         </>
       )}
       <main ref={mainRef} tabIndex={-1} className="relative min-h-0 flex-1 overflow-hidden outline-none">
@@ -87,7 +89,7 @@ export const App: React.FC = () => {
         ) : (
           <>
             <div className={`absolute inset-0 ${view === 'graph' ? '' : 'invisible'}`}>
-              <GraphView insetRight={insetRight} insetBottom={insetBottom} active={view === 'graph'} />
+              <GraphView key={startUrl} insetRight={insetRight} insetBottom={insetBottom} active={view === 'graph'} />
             </div>
             <div className={`peer absolute inset-0 overflow-auto pb-[env(safe-area-inset-bottom)] outline-none ${view === 'report' ? '' : 'invisible'}`}>
               <ReportView active={view === 'report'} onShowInGraph={handleShowInGraph} />
