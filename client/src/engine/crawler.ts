@@ -3,7 +3,7 @@ import { CRAWL_LIMITS, isHtml } from './limits';
 import { firstWords } from './linkWords';
 import { checkPage } from './pageCheck';
 import { parseLinks } from './parser';
-import { crawlScope, isInScope } from './scope';
+import { crawlScope, isInScope, leavesSection } from './scope';
 import { normalizeUrl } from './urlUtils';
 
 import type { ParsedLink } from './parser';
@@ -14,7 +14,7 @@ interface CrawlerCallbacks {
   onNodeUpdated: (id: string, updates: Partial<CrawlNode>) => void;
   onEdgeDiscovered: (edge: CrawlEdge) => void;
   onStartPageAnswered: () => void;
-  onLimitReached: () => void;
+  onLimitReached: (firstLeftOutUrl: string) => void;
   onComplete: () => void;
 }
 
@@ -25,13 +25,7 @@ interface Crawler {
   stop: () => void;
 }
 
-interface QueueItem {
-  url: string;
-  id: string;
-  depth: number;
-  resourceType: ResourceType;
-}
-
+const OUTSIDE_LEVEL = CRAWL_LIMITS.maxDepth + 1;
 const SKIPPED: Partial<CrawlNode> = { status: 'skipped' };
 
 const createNode = (id: string, url: string, resourceType: ResourceType, depth: number, parentId: string | null): CrawlNode => ({
@@ -55,18 +49,46 @@ const createNode = (id: string, url: string, resourceType: ResourceType, depth: 
 export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks): Crawler => {
   const queue = createCheckQueue(callbacks.onComplete);
   const visited = new Set<string>();
+  const heldBack = new Map<string, CrawlEdge[]>();
   const nodeIdByAlias = new Map<string, string>();
   let limitReached = false;
   let scopeUrl = '';
 
   const resolveId = (id: string) => nodeIdByAlias.get(id) ?? id;
 
-  const enqueue = (item: QueueItem): void =>
+  const addPage = (page: CrawlNode): boolean => {
+    if (visited.size >= CRAWL_LIMITS.maxUrls) {
+      if (!limitReached) {
+        limitReached = true;
+        callbacks.onLimitReached(page.url);
+      }
+      return false;
+    }
+    visited.add(page.id);
+    callbacks.onNodeDiscovered(page);
+    return true;
+  };
+
+  const enqueue = (page: CrawlNode): void =>
     queue.add({
-      level: item.depth,
-      run: (signal) => processUrl(item, signal),
-      onDropped: () => callbacks.onNodeUpdated(item.id, SKIPPED),
+      level: page.depth,
+      run: (signal) => processUrl(page, signal),
+      onDropped: () => callbacks.onNodeUpdated(page.id, SKIPPED),
     });
+
+  const holdBack = (page: CrawlNode): void => {
+    if (heldBack.size >= CRAWL_LIMITS.maxUrls) return;
+    const edges: CrawlEdge[] = [];
+    heldBack.set(page.id, edges);
+    queue.add({
+      level: OUTSIDE_LEVEL,
+      run: async (signal) => {
+        if (!addPage(page)) return;
+        edges.forEach((edge) => callbacks.onEdgeDiscovered(edge));
+        await processUrl(page, signal);
+      },
+    });
+  };
 
   const discoverLinks = (sourceId: string, depth: number, pageLinks: ParsedLink[]): void => {
     const links = pageLinks.filter((link) => resolveId(link.id) !== sourceId);
@@ -74,35 +96,33 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
 
     for (const link of links) {
       const targetId = resolveId(link.id);
-      if (!visited.has(targetId)) {
-        if (visited.size >= CRAWL_LIMITS.maxUrls) {
-          if (!limitReached) {
-            limitReached = true;
-            callbacks.onLimitReached();
-          }
-          continue;
-        }
-        visited.add(targetId);
-        callbacks.onNodeDiscovered(createNode(targetId, link.href, link.resourceType, depth + 1, sourceId));
-        enqueue({ url: link.href, id: targetId, depth: depth + 1, resourceType: link.resourceType });
+      if (!visited.has(targetId) && !heldBack.has(targetId)) {
+        const page = createNode(targetId, link.href, link.resourceType, depth + 1, sourceId);
+        if (leavesSection(page.url, scopeUrl)) holdBack(page);
+        else if (addPage(page)) enqueue(page);
       }
+      const heldEdges = heldBack.get(targetId);
+      if (!heldEdges && !visited.has(targetId)) continue;
+
       const [firstElement] = link.elements;
-      callbacks.onEdgeDiscovered({
+      const edge: CrawlEdge = {
         source: sourceId,
         target: targetId,
         sourceElement: firstElement.localName,
         words: firstWords(link.elements),
         linkCount: link.count,
-      });
+      };
+      if (heldEdges) heldEdges.push(edge);
+      else callbacks.onEdgeDiscovered(edge);
     }
   };
 
-  const processUrl = async (item: QueueItem, signal: AbortSignal): Promise<void> => {
-    const { url, id, depth } = item;
+  const processUrl = async (page: CrawlNode, signal: AbortSignal): Promise<void> => {
+    const { url, id, depth } = page;
     callbacks.onNodeUpdated(id, { status: 'pending' });
 
     try {
-      const { response, result, crawlReadsLinks } = await checkPage(proxyBaseUrl, item, scopeUrl, signal);
+      const { response, result, crawlReadsLinks } = await checkPage(proxyBaseUrl, page, scopeUrl, signal);
       const redirected = response.redirects.length > 0;
       const finalPageAnswered = response.status > 0;
       const siteAnswered = finalPageAnswered || redirected;
@@ -137,12 +157,10 @@ export const createCrawler = (proxyBaseUrl: string, callbacks: CrawlerCallbacks)
 
   return {
     start(url: string) {
-      const id = normalizeUrl(url);
-      const startPage = createNode(id, url, 'page', 0, null);
+      const startPage = createNode(normalizeUrl(url), url, 'page', 0, null);
       scopeUrl = crawlScope(startPage);
-      visited.add(id);
-      callbacks.onNodeDiscovered(startPage);
-      enqueue({ url, id, depth: 0, resourceType: 'page' });
+      addPage(startPage);
+      enqueue(startPage);
       queue.start();
     },
     pause: queue.pause,

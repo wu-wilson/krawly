@@ -53,7 +53,10 @@ export const createCheckQueue = (onComplete: () => void): CheckQueue => {
   };
 
   return {
-    add: (check) => waiting.push(check),
+    add(check) {
+      const nextLevelAt = waiting.findIndex(({ level }) => level > check.level);
+      waiting.splice(nextLevelAt === -1 ? waiting.length : nextLevelAt, 0, check);
+    },
 
     start() {
       if (status !== 'idle') return;

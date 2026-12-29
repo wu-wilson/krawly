@@ -1,5 +1,5 @@
 import { CRAWL_LIMITS, isBeingChecked, isFixed, isHtml, isSlow } from './limits';
-import { followsLinks, isInScope } from './scope';
+import { coversWholeSite, followsLinks, isInScope, leavesSection } from './scope';
 import { hostOf, readableUrl } from './urlUtils';
 
 import type { CrawlEdge, CrawlNode, CrawlStatus, RecheckProgress, ResourceType } from './types';
@@ -281,7 +281,12 @@ export const mapSummary = (host: string, counts: { total: number; broken: number
 
 export const sectionSentence = (scopeUrl: string): string => `Only links inside ${sectionName(scopeUrl)} are followed in this crawl.`;
 
-export const LIMIT_SENTENCE = `Krawly checks up to ${CRAWL_LIMITS.maxUrls} pages in one crawl, so pages further from your start page aren’t included.`;
+export const limitSentence = (firstLeftOutUrl: string, scopeUrl: string): string => {
+  const limit = `Krawly checks up to ${CRAWL_LIMITS.maxUrls} pages in one crawl`;
+  if (coversWholeSite(scopeUrl)) return `${limit}, so pages further from your start page aren’t included.`;
+  if (leavesSection(firstLeftOutUrl, scopeUrl)) return `${limit}, so some links that leave this section aren’t included.`;
+  return `${limit}, so the rest of this section and links that leave it aren’t included.`;
+};
 
 type Stage = 'crawling' | 'paused' | 'stopped' | 'finished';
 

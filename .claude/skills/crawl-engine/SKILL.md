@@ -11,10 +11,10 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 ## Modules
 
 - `crawler.ts` runs the crawl: depth, the URL limit, and following links.
-- `scope.ts` decides what the crawl covers and whose links it reads.
+- `scope.ts` decides what the crawl covers, whose links it reads, and which links wait for the section.
 - `rechecker.ts` checks a finished crawl's broken pages again.
 - `pageCheck.ts` checks one page through the proxy and turns the reply into the node's fields.
-- `checkQueue.ts` works through the checks: concurrency, and pause, resume, and stop.
+- `checkQueue.ts` works through the checks, lowest level first: concurrency, and pause, resume, and stop.
 - `parser.ts` finds the links in a page's HTML with the browser's own DOMParser.
 - `linkWords.ts` reads what each link says.
 - `urlUtils.ts` normalizes addresses, turns a typed or shared one into a crawlable URL (`toCrawlUrl`), and decodes percent-encoded ones for display and search (`readableUrl`).
@@ -26,13 +26,25 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 
 1. The start URL joins the queue at depth 0.
 2. The engine takes URLs off the queue up to the concurrency cap and requests them through the proxy. A page in the crawl's scope that's short of the maximum depth goes to `/fetch`. Everything else (links that leave the scope, anything linked as a file, like a script or an image, and pages at the maximum depth) goes to `/head`, since its links won't be read (`followsLinks` in `scope.ts`).
-3. When `/fetch` returns a successful (2xx) HTML page, the new links on it join the queue one level deeper. Error pages are never read, since their links belong to the site's error template, and neither are bot checks, which can come with a 202. A page that redirected out of the crawl's scope isn't read either. The start page is the exception, because the scope moves with it (see Scope).
+3. When `/fetch` returns a successful (2xx) HTML page, the new links on it join the queue one level deeper, though in a section crawl the ones that leave the section wait (see Section Pages First). Error pages are never read, since their links belong to the site's error template, and neither are bot checks, which can come with a 202. A page that redirected out of the crawl's scope isn't read either. The start page is the exception, because the scope moves with it (see Scope).
 4. As soon as a request finishes, the next URL takes its slot, except that a depth finishes before the next one starts. That way a page is always recorded at its shortest distance from the start, however the responses are timed.
 5. The crawl ends when the queue is empty and nothing is in flight, or when it's stopped.
 
-Once the crawl reaches its URL limit, new links are left out, though they still count in their page's `outbound`. The first one left out fires `onLimitReached`, which brings up the limit notice.
+Once the crawl reaches its URL limit, new links are left out, though they still count in their page's `outbound`. The first one left out fires `onLimitReached` with its address, since the limit notice depends on whether a section ran out of places for its own pages or only for links that leave it.
 
 Pausing starts no new requests, but those in flight still finish. A crawl whose queue empties while it's paused completes.
+
+### Section Pages First
+
+In a section crawl, the section's own pages get the 200 places before any links that leave it. A site's menu can hold more links than the section has pages, and would otherwise take most of the places as soon as it's found.
+
+- Only the address decides what's the section's own. An image or script inside its path is, and one outside it isn't, even when the section's pages use it.
+- Links that leave wait in the queue one level past the deepest pages (`OUTSIDE_LEVEL`), so by the time their turn comes, everything in the section has been found and checked.
+- Each one joins the map when its turn comes, while there's room. If they all joined at once, a map that looked nearly finished would suddenly jump.
+- `heldBack` keeps every edge that points to a waiting link, so it joins with the ring, parent, "Linked from" list, and link words it would have had when it was found. It never holds more links than the URL limit, since no more could fit.
+- A stopped crawl leaves out the links that are still waiting, since the map never showed them.
+
+A crawl of a whole site holds nothing back, so links to other sites take places as they're found.
 
 ## Checking Broken Pages Again
 
@@ -110,7 +122,7 @@ Everything else is counted by element, and nothing inside `<selectedcontent>` co
 - `<a>` and `<area>` links come before images, files, and embeds, wherever they are on the page, since their words are easier to spot.
 - Words stop at 200 characters, because a link can wrap a whole article. The cut never splits a character, such as an emoji made of several.
 
-Only links that get an edge have their words read, since a page can hold thousands more. The JSON export leaves the words and the count out.
+Only links that get an edge, or are held back and may get one, have their words read, since a page can hold thousands more. The JSON export leaves the words and the count out.
 
 Both parsed copies of a page are emptied once they've been read, because Chrome never frees one with a video or audio in it. So `parseLinks` passes its links to a callback, where the crawler reads their words, and empties the page when that returns.
 

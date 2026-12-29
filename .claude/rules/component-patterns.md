@@ -73,7 +73,7 @@ Compose conditional styles with template literals, and extract repeated ones int
 
 ## The Map
 
-The map is a radial tree. Each branch's share of the circle is proportional to the leaf pages under it, with children in the order they were found. Only parent to child links are drawn, and the rest appear under "Linked from" in the details.
+The map is a radial tree. Each branch's share of the circle is proportional to the leaf pages under it, with children in the order they joined the map. Only parent to child links are drawn, and the rest appear under "Linked from" in the details.
 
 It's built in three layers, each pure where it can be:
 
