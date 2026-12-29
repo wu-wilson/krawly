@@ -1,6 +1,6 @@
 ---
 name: crawl-engine
-description: Reference for how the browser-based crawl engine works — queue flow, concurrency, hard caps, proxy interaction, redirects, and node lifecycle.
+description: How the crawl and the proxy behind it work, and why. Covers the queue, scope, link parsing, redirects, node statuses, rechecks, and hard caps, plus the proxy's security, limits, and logs. Read it before changing client/src/engine/ or server/.
 user-invocable: true
 ---
 
@@ -11,28 +11,24 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 ## Modules
 
 - `crawler.ts` runs the crawl: depth, the URL limit, and following links.
-- `scope.ts` decides what the crawl covers, whose links it reads, and which links wait for the section.
 - `rechecker.ts` checks a finished crawl's broken pages again.
+- `checkQueue.ts` works through the checks for both, lowest level first, with the concurrency cap, pause, resume, and stop.
 - `pageCheck.ts` checks one page through the proxy and turns the reply into the node's fields.
-- `checkQueue.ts` works through the checks, lowest level first: concurrency, and pause, resume, and stop.
-- `parser.ts` finds the links in a page's HTML with the browser's own DOMParser.
-- `linkWords.ts` reads what each link says.
+- `scope.ts` decides what the crawl covers, whose links it reads, and which links wait for the section.
+- `parser.ts` finds the links in a page's HTML, and `linkWords.ts` reads what each one says.
 - `urlUtils.ts` normalizes addresses, turns a typed or shared one into a crawlable URL (`toCrawlUrl`), and decodes percent-encoded ones for display and search (`readableUrl`).
 - `limits.ts` holds the hard caps, which the landing page's spec list also reads, and small rules shared with the UI, like what counts as slow (`isSlow`, 1 second or more).
 - `statusText.ts` holds what the UI says about a node or the crawl.
-- `types.ts` holds the shared types.
 
 ## Flow
 
 1. The start URL joins the queue at depth 0.
-2. The engine takes URLs off the queue up to the concurrency cap and requests them through the proxy. A page in the crawl's scope that's short of the maximum depth goes to `/fetch`. Everything else (links that leave the scope, anything linked as a file, like a script or an image, and pages at the maximum depth) goes to `/head`, since its links won't be read (`followsLinks` in `scope.ts`).
-3. When `/fetch` returns a page's body, which it does only for a successful (2xx) HTML page, the new links in it join the queue one level deeper, though in a section crawl the ones that leave the section wait (see Section Pages First). Error pages are never read, since their links belong to the site's error template, and neither are bot checks, which can come with a 202. A page that redirected out of the crawl's scope isn't read either. The start page is the exception, because the scope moves with it (see Scope).
-4. As soon as a request finishes, the next URL takes its slot, except that a depth finishes before the next one starts. That way a page is always recorded at its shortest distance from the start, however the responses are timed.
-5. The crawl ends when the queue is empty and nothing is in flight, or when it's stopped.
+2. The engine takes URLs off the queue up to the concurrency cap. A page in the crawl's scope that's short of the maximum depth goes to `/fetch`. Everything else goes to `/head`, since its links won't be read (`followsLinks` in `scope.ts`): links that leave the scope, files like scripts and images, and pages at the maximum depth.
+3. `/fetch` returns a body only for a successful (2xx) HTML page, since an error page's links belong to the site's error template. The new links in it join the queue one level deeper, though in a section crawl the ones that leave the section wait (see Section Pages First). Bot checks aren't read, though they can come with a 202. Neither is a page that redirected out of the crawl's scope, except the start page, because the scope moves with it (see Scope).
+4. As soon as a request finishes, the next URL takes its slot, except that a depth finishes before the next one starts. That way a page is always recorded at its shortest distance from the start.
+5. The crawl ends when the queue is empty and nothing is in flight, even while it's paused, or when it's stopped. Pausing starts no new requests, but those in flight still finish.
 
 Once the crawl reaches its URL limit, new links are left out, though they still count in their page's `outbound`. The first one left out fires `onLimitReached` with its address, since the limit notice depends on whether a section ran out of places for its own pages or only for links that leave it.
-
-Pausing starts no new requests, but those in flight still finish. A crawl whose queue empties while it's paused completes.
 
 ### Section Pages First
 
@@ -41,26 +37,24 @@ In a section crawl, the section's own pages get the 200 places before any links 
 - Only the address decides what's the section's own. An image or script inside its path is, and one outside it isn't, even when the section's pages use it.
 - Links that leave wait in the queue one level past the deepest pages (`OUTSIDE_LEVEL`), so by the time their turn comes, everything in the section has been found and checked.
 - Each one joins the map when its turn comes, while there's room. If they all joined at once, a map that looked nearly finished would suddenly jump.
-- `heldBack` keeps every edge that points to a waiting link, so it joins with the ring, parent, "Linked from" list, and link words it would have had when it was found. It never holds more links than the URL limit, since no more could fit.
+- `heldBack` keeps every edge that points to a waiting link, so it joins with the ring, parent, "Linked from" list, and link words it was found with. It never holds more links than the URL limit, since no more could fit.
 - A stopped crawl leaves out the links that are still waiting, since the map never showed them.
 
 A crawl of a whole site holds nothing back, so links to other sites take places as they're found.
 
 ## Checking Broken Pages Again
 
-Once a crawl is over, whether it finished or was stopped, "Check broken again" rechecks every broken page, whatever the filters show, and "Check again" in a broken page's details rechecks just that one. Each gets the same request the crawl sent, since `pageCheck.ts` picks `/fetch` or `/head` for both, and some servers answer the two differently. The caps, pause, and stop are the crawl's too, but there's no waiting for a depth to finish.
+Once a crawl is over, whether it finished or was stopped, "Check broken again" rechecks every broken page, whatever the filters show, and "Check again" in a broken page's details rechecks just that one. Each gets the same request the crawl sent, since some servers answer a GET and a HEAD differently. The caps, pause, and stop are the crawl's too, but there's no waiting for a depth to finish.
 
 A recheck never adds pages or edges. If a fixed page has links, they aren't followed, and its details say so.
 
-A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page as it was if no answer comes. The recheck's own progress goes in the node's `recheck`, which is cleared when a page joins a new one, so the status sentence only counts the latest:
+A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page as it was if no answer comes. The recheck's own progress goes in the node's `recheck`, which is cleared when a page joins a new one, so only the latest counts:
 
-- `checking`: its request is in flight, so it reads "Checking" and gets the map's fetching ring. Stopping drops the request and clears this. Pages still waiting for a slot aren't marked.
-- `answered`: its new answer is in, recorded as a crawl would record it, even when it's another error. It counts as fixed if it's now `healthy` or `redirect` (`isFixed` in `limits.ts`). A page that's now `blocked` counts as one that couldn't be checked, like a `failed` one.
-- `failed`: Krawly couldn't check it, because the proxy failed (see Proxy Failures) or its own code did, so there's no new answer. It counts as neither checked nor fixed.
+- `checking`: its request is in flight, so it reads "Checking" and gets the map's fetching ring. Stopping clears this. Pages still waiting for a slot aren't marked.
+- `answered`: its new answer is in, even when it's another error. It counts as fixed if it's now `healthy` or `redirect` (`isFixed` in `limits.ts`), and as one that couldn't be checked if it's now `blocked`.
+- `failed`: the proxy failed (see Proxy Failures) or Krawly's own code did, so there's no new answer. It counts as neither checked nor fixed.
 
-A `failed` page also gets `keptEarlierResult`, which lasts until a recheck marks the page `answered`. From it, the report says "Couldn't check again", and the details say the result is an earlier one if Krawly has ever managed to check the page. A later recheck that's stopped, or that never reaches the page, leaves it in place, and it's only hidden while the page reads "Checking".
-
-The JSON export leaves both fields out.
+A `failed` page also gets `keptEarlierResult`, which lasts until a recheck marks the page `answered`, even if a later one is stopped or never reaches it. From it, the report says "Couldn't check again", and the details say the result is an earlier one if Krawly has ever managed to check the page. The JSON export leaves both fields out.
 
 ## Scope
 
@@ -96,27 +90,22 @@ Before reading a page, the parser takes out every `name`, and the `id` of fields
 
 The parser skips anything where a check would report a false error:
 
-- `<link>` tags count only for rels that load a resource, such as stylesheets, icons, and preloads. Hints like `preconnect` and `dns-prefetch`, feeds, and endpoints like pingback don't.
+- `<link>` tags count only for rels that load a resource, such as stylesheets, icons, and preloads, not for hints like `preconnect`, feeds, or endpoints like pingback.
 - Forms count only when they submit with GET.
 - Links to `/cdn-cgi/l/email-protection` never count. Cloudflare puts them in place of email addresses, and requesting one returns a 404.
 
-For everything else:
+Beyond that:
 
-- Relative links resolve against the page's `<base href>`.
 - `srcset` can hold commas inside a URL. It's matched in linear time, so a huge run of commas or spaces can't freeze the tab.
 - A `<meta http-equiv="refresh">` target counts as a page link, and a quoted one ends at its closing quote.
-- Image map areas and iframes count as page links. Images include `<picture>` sources and video posters.
 - Links carrying a username or password are left out entirely, with no node, edge, or check.
-
-A page's links to itself aren't recorded, so link counts, edges, and exports leave them out. The parser passes over most `#section` links, and the crawler drops the rest (`discoverLinks` in `crawler.ts`).
+- A page's links to itself aren't recorded, so link counts, edges, and exports leave them out. The parser passes over most `#section` links, and the crawler drops the rest (`discoverLinks` in `crawler.ts`).
 
 ### Link Words
 
 A broken page's details quote the link to fix on each page. For that, an edge holds the `words` of the first link that has any, and a `linkCount` of the tags in the page's HTML that point to the target. A tag counts once, even if several of its attributes name the target.
 
-The browser can make several elements from one tag. It splits a link that wraps a block inside a paragraph, and copies what's in a chosen `<option>` into `<selectedcontent>`. The copies look just like separate links, so `<a>` tags are counted in a second parse, renamed to `<param>`.
-
-A `<param>` can't hold anything, so it's never split, and unclosed ones don't nest and slow the page down. Closing tags are renamed too, since inside an SVG it can.
+The browser can make several elements from one tag. It splits a link that wraps a block inside a paragraph, and copies what's in a chosen `<option>` into `<selectedcontent>`. The copies look just like separate links, so `<a>` tags are counted in a second parse, renamed to `<param>`. A `<param>` can't hold anything, so it's never split, and unclosed ones don't nest and slow the page down. Closing tags are renamed too, since inside an SVG it can.
 
 Everything else is counted by element, and nothing inside `<selectedcontent>` counts. A link that leaves with no count, like a picture written only there, counts its elements instead.
 
@@ -132,7 +121,7 @@ Both parsed copies of a page are emptied once they've been read, because Chrome 
 
 ## Redirects
 
-The proxy returns every redirect it received, in order, as `redirects: [{ url, status }]` beside the final response. That includes the one that goes past the redirect cap, which it doesn't follow.
+The proxy returns every redirect it received, in order, beside the final response. That includes the one that goes past the redirect cap, which it doesn't follow.
 
 A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its own when there was no hop to follow. The details list the full chain for any page that redirected, including one that ended up broken or blocked. Node accepts some hosts that Firefox and Safari refuse, so when the browser can't parse an address, `displayPath` shows it whole.
 
@@ -143,7 +132,7 @@ A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its o
 - `healthy`: a 2xx at the requested address.
 - `redirect`: redirected before a 2xx, or answered a 3xx the proxy doesn't follow (no destination, or a 300 or 304).
 - `blocked`: the final response is a bot check (`isBotCheck` in `pageCheck.ts`), whatever its code or the page's type, even after a redirect.
-- `broken`: any other 4xx or 5xx, or no response (timeout, unknown host, invalid or private address, too many redirects), even after a redirect. An error in Krawly's own code marks the page broken too, so the rest of the crawl carries on. Its reason is "Krawly error", and the error itself is logged to the console.
+- `broken`: any other 4xx or 5xx, or no response (timeout, unknown host, invalid or private address, too many redirects), even after a redirect. An error in Krawly's own code marks the page broken too ("Krawly error"), so the rest of the crawl carries on, and is logged to the console.
 - `skipped`: queued or in flight when the crawl was stopped. The UI says "Not checked", and it doesn't count as broken.
 
 ### Bot Checks
@@ -177,9 +166,9 @@ These aren't user-configurable. The proxy enforces the timeout and the redirect 
 
 ## The Store
 
-The engine reports discoveries and updates through `CrawlerCallbacks`. `hooks/useCrawl.ts` passes them to the Zustand store, and calls the crawler's `pause`, `resume`, and `stop` when the store's status changes. It also saves the crawl to the visitor's recent crawls on `onStartPageAnswered`, which fires when the start page gives any HTTP response, even a redirect that leads nowhere. Anything a crawler reports after its crawl is replaced or cleared is dropped, so it can't write into the next one.
+The engine reports discoveries and updates through `CrawlerCallbacks`. `hooks/useCrawl.ts` passes them to the Zustand store, and pauses, resumes, or stops the crawler when the store's status changes. Anything a crawler reports after its crawl is replaced or cleared is dropped, so it can't write into the next one.
 
-The store also records when the crawl ended, how long it was paused, and whether it finished or was stopped, for the status sentence ("Crawled 46 pages in 4.0 seconds", "Stopped at 23 pages").
+`onStartPageAnswered` fires when the start page gives any HTTP response, even a redirect that leads nowhere, and saves the crawl to the visitor's recent crawls.
 
 A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `complete`), so the same controls work for both. `recheckIds` holds the pages in the latest one. From then on the status sentence is about them ("2 of 3 broken pages now work", "1 of 3 works, 1 couldn't be checked"), counted from their nodes by `recheckProgress`.
 
@@ -209,7 +198,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - Pages are decoded by their byte-order mark, then the charset in their Content-Type, then a `<meta>` near the top, and UTF-8 otherwise. That way links in a legacy encoding resolve as they would in a browser.
 - `MAX_BODY_SIZE_BYTES` limits a page's own bytes, and writing them as JSON can make them longer. A page whose JSON would be over twice that limit is cut to a length that always fits. Few real pages grow that much, but one near the limit in an old encoding can, like Thai in windows-874.
 - A response compressed more than once keeps its status and headers but has no body, so its links aren't read. undici starts decoding before `fetch` returns, so an interceptor on the agent empties each chunk first. The empty chunks are still passed on, because undici uses them to close a 205 that wrongly has a body.
-- A request the browser abandons is abandoned upstream too.
+- A request the browser abandons is abandoned upstream too. The server needs Node 26.1 or later, because 26.0.0 never closes the replies queued on a dropped connection, so a visitor's place would never be freed.
 
 ### Handling Errors
 
@@ -220,10 +209,10 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 ### Limiting Visitors
 
 - Each visitor has a rate limit (`RATE_LIMIT_PER_MINUTE`) and a cap on open requests (`MAX_IN_FLIGHT_PER_IP`), whose defaults are in the README. The cap is there because each open request can hold a large page in memory. `/fetch` and `/head` share it, and it leaves room for a few crawls at a time.
-- A visitor is counted by `X-Real-IP` rather than through Express's `trust proxy`. When the header is missing, as in local dev, the socket's address is used. IPv6 is counted by a whole block (`IPV6_CLIENT_PREFIX_LENGTH`), since providers hand each customer a block of addresses to rotate through.
+- A visitor is counted by `X-Real-IP` rather than through Express's `trust proxy`. When the header is missing, as in local dev, the socket's address is used. IPv6 is counted by a whole block (`IPV6_CLIENT_PREFIX_LENGTH`), since providers give each customer one.
 - A visitor's connection is closed if a reply on it hasn't been fully sent within `REPLY_TIMEOUT_MS` of its request arriving. That's 2 seconds after the client gives up, so nobody still waiting is cut off. `TimeLimitedResponse` is the class the server makes every reply from, so none goes without the limit. It's the socket that gets destroyed, since Node doesn't fully clean up a response destroyed while it's still waiting its turn on the connection.
 - A request has to arrive in full within `RECEIVE_TIMEOUT_MS`. Node only looks for late ones every 30 seconds, so `connectionsCheckingInterval` is set to the same value, and a late one is closed within 20 seconds.
-- A connection to a site is closed once it has been idle for `MAX_IDLE_CONNECTION_MS`, even if the site asks for longer. A site can ask for minutes, and one visitor could use that to hold thousands open.
+- A connection to a site is closed once it has been idle for `MAX_IDLE_CONNECTION_MS`, even if the site asks for longer, which can be minutes. Otherwise idle connections would pile up.
 
 ### Running It
 

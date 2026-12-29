@@ -1,21 +1,21 @@
 # Krawly
 
-## What This Is
-
-Krawly is a visual website crawler and health scanner. The user enters a URL, the app crawls the site in real time, and every discovered page, file, and endpoint becomes a node on a live radial map, one ring per click from the start page, with each node's status shown by its color and shape. A report view lists the same pages.
+Krawly is a visual website crawler and health scanner. The visitor enters a URL, and every page, file, and endpoint the crawl finds becomes a node on a live radial map, one ring per click from the start page, with its status shown by its color and shape. A report view lists the same pages.
 
 ## Architecture
 
 - **`client/`** is React 19, Vite, TypeScript, and Tailwind CSS v4, with Zustand for state. The whole crawl runs in the browser, in `src/engine/`. The map is laid out by `src/graph/` and drawn on HTML5 Canvas by `src/render/`.
 - **`server/`** is a stateless CORS proxy in Express and TypeScript. `/fetch` returns a URL's status and headers and, for a successful (2xx) HTML page, its body. `/head` leaves the body out, and `/` is the health check Railway calls.
 
-The proxy is guarded against SSRF, in `src/security/`. Every address a hostname resolves to must be public unicast, and that's checked at connect time, so the address validated is the address dialed. Redirects are followed manually so each hop is validated again.
+The proxy is guarded against SSRF, in `server/src/security/`. Every address a hostname resolves to must be public unicast, checked at connect time so the address validated is the address dialed. Redirects are followed manually so each hop is validated again.
 
 ## Commands
 
-- `./launch.sh` installs dependencies on first run, then starts the proxy (port 3001) and the client (port 5173). Ctrl+C stops both, and so does either `npm run dev` ending. A crashed proxy doesn't end its own, since `tsx watch` stays up. The script starts each one with `exec` so that its `kill` reaches npm itself.
-- `npm run build` in `client/` (tsc and Vite) and in `server/` (tsc) is the type check. There are no tests.
+- `./launch.sh` installs dependencies on first run, then starts the proxy on port 3001 and the client on 5173. Ctrl+C stops both, and so does either `npm run dev` ending, but not a crashed proxy, since `tsx watch` stays up. Each one starts with `exec` so the script's `kill` reaches npm itself.
+- `npm run build` in `client/` and in `server/` is the type check.
 - `railway redeploy --service <name> --from-source --yes` deploys `master` to production, where the name is `server` or `client`. Deploys are manual, so only run this when asked.
+
+Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px) widths.
 
 ## Key Decisions
 
@@ -29,21 +29,20 @@ The proxy is guarded against SSRF, in `src/security/`. Every address a hostname 
 - Write comments or docstrings, in any file, unless something outside the repo forces one, such as a library bug or a limit in someone else's API. If code is unclear without one, rename or rewrite it, and record a decision worth keeping in the matching rule or skill.
 - Use `any`. Use `unknown` with type narrowing, or define an explicit type.
 - Use default exports, except in `vite.config.ts` and `.railway/railway.ts`, which must have one.
-- Use inline styles for static values. Use Tailwind classes, and keep `style={{...}}` for what Tailwind can't extract: prop-derived sizes and offsets, sizes shared with layout math (`PANEL_WIDTH`, `SHEET_HEIGHT`), and values written by animation loops.
+- Use inline styles for static values. Keep `style={{...}}` for what Tailwind can't extract: prop-derived sizes and offsets, sizes shared with layout math (`PANEL_WIDTH`, `SHEET_HEIGHT`), and values written by animation loops.
 - Use UI component libraries (MUI, Chakra, Radix, shadcn). Build from scratch with Tailwind.
 - Allow horizontal overflow on any screen. `index.css` hides it on `html`, so it shows up as cut-off content rather than a scrollbar.
 - Show blank screens. Every state (loading, empty, error) must have a designed UI.
 - Add a database or authentication to the server.
 
-## Rules
+## Rules and Skills
 
-These load automatically when you edit a file they cover.
+Each rule in `.claude/rules/` loads when you open a file it covers:
 
-- `.claude/rules/code-style.md`: TypeScript, React components, naming, imports, error handling.
-- `.claude/rules/component-patterns.md`: state, the URL, shared copy, the clipboard, screen reader announcements, held keys, double taps, conditional styles, the map's canvas and gestures, animation loops.
-- `.claude/rules/styling.md`: theming, visual language, interactive states, focus, animation.
-- `.claude/rules/responsive.md`: breakpoints, how each screen adapts, touch screens, safe areas.
+- `code-style.md`: TypeScript, React components, naming, imports, error handling.
+- `component-patterns.md`: state, the two views, the URL, recent crawls, copy, the clipboard, announcements, effects and motion, dragging, held keys, double taps.
+- `styling.md`: UI primitives, theming, visual language, status, interactive states, focus, CSS animation.
+- `responsive.md`: breakpoints, how each screen adapts, touch, scroll, zoom, safe areas.
+- `map.md`: the map's layers, view, labels, and gestures, plus animation loops.
 
-## Skills
-
-`/crawl-engine` and `/design-tokens` hold reference knowledge, in `.claude/skills/`. Each one's description says what it covers.
+Read `/crawl-engine` before changing `client/src/engine/` or `server/`, and `/design-tokens` for exact colors, type, and timings.

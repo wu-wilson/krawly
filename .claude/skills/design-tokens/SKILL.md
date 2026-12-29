@@ -1,12 +1,12 @@
 ---
 name: design-tokens
-description: Exact color hex values, typography, map glyphs, the web-cell logo, and animation constants for Krawly's light system.
+description: Exact color hex values, typography, map glyphs, the web-cell logo, and animation timings for Krawly's light system.
 user-invocable: true
 ---
 
 # Design Tokens
 
-The exact colors, type, and timings, and how the map and logo are drawn. `.claude/rules/styling.md` covers how to apply them.
+`.claude/rules/styling.md` covers how to apply these, and `.claude/rules/map.md` how the map works.
 
 The source of truth for colors is the `@theme` block in `client/src/index.css`. Each color there is a hex `--color-*` token that Tailwind turns into utilities (`--color-accent` gives `bg-accent`, and `bg-accent/10` at 10%). The dot grid's `--graph-grid` and the silk's `--silk-*` have no utilities, so they sit on `:root` and are read with `var()`.
 
@@ -40,8 +40,7 @@ Canvas can't read CSS variables, so the map's colors are hex in `client/src/rend
 
 ### Silk
 
-- `#D9DDE3 → #8C94A1 → #2A2F3B → #0B0D12` (`--silk-1` to `--silk-4`), so threads fade from light silver into the ink black of the logo and buttons. It's used only for the landing silk, the share image (`public/og.png`), and the 2px loading line (`.loader-sweep`).
-- The landing silk draws its main bundle at 85% opacity and its back bundle at 40%.
+`#D9DDE3 → #8C94A1 → #2A2F3B → #0B0D12` (`--silk-1` to `--silk-4`), so threads fade from light silver into the ink black of the logo and buttons. It's used only for the landing silk, the share image (`public/og.png`), and the 2px loading line (`.loader-sweep`).
 
 ## Typography
 
@@ -88,13 +87,6 @@ Sizes are in map units, which are pixels at a zoom of 1.
 - The start page's label is 600 ink, below and to the right of its ring, between its first two branches. It shows the host, or the path when a crawl starts below the root.
 - The first ring is labeled while it has 12 pages or fewer (`MAX_SECTION_LABELS`), and any other page while hovered.
 - Paths over 28 characters are shortened, to "…/last-segment" when they have more than one segment (`shortPath`).
-
-Where labels compete for room:
-
-- A label that would overlap another is left out. A hovered label wins, then the start page's unless a filter has dimmed it, then the brightest.
-- The start page's label is shortened with "…" where it would pass the visible map's right edge, which is the side panel's edge when that's open. It's left out while the view has pushed it past another edge.
-- Checking pages again never changes a label. Labels keep clear of each page's settled size (`labelClearance`), not the size it has as an answer eases in.
-- Labels give way to pages only once the crawl ends, since pages keep sliding under them until then. The start page's is shortened before the first page in its way, and any label that would still cover one, even with just its halo, is left out, unless a hover brings it up whole.
 
 ## Logo and Icons
 

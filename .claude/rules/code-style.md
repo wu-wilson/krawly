@@ -9,7 +9,6 @@ paths:
 
 ## TypeScript
 
-- Strict mode is on in both client and server.
 - Prefer `interface` for object shapes, and `type` for unions and intersections.
 - Prefer pure functions, and early returns over deeply nested conditionals.
 
