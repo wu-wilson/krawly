@@ -1,17 +1,16 @@
 import { CRAWL_LIMITS } from './limits';
 
+import type { RunControls } from './types';
+
 interface QueuedCheck {
   level: number;
   run: (signal: AbortSignal) => Promise<void>;
   onDropped?: () => void;
 }
 
-interface CheckQueue {
+interface CheckQueue extends RunControls {
   add: (check: QueuedCheck) => void;
   start: () => void;
-  pause: () => void;
-  resume: () => void;
-  stop: () => void;
 }
 
 export const createCheckQueue = (onComplete: () => void): CheckQueue => {

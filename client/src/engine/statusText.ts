@@ -1,6 +1,6 @@
 import { CRAWL_LIMITS, isBeingChecked, isFixed, isHtml, isSlow } from './limits';
 import { coversWholeSite, followsLinks, isInScope, leavesSection } from './scope';
-import { hostOf, readableUrl } from './urlUtils';
+import { hostOf, isSameHost, readableUrl } from './urlUtils';
 
 import type { CrawlEdge, CrawlNode, CrawlStatus, RecheckProgress, ResourceType } from './types';
 
@@ -189,64 +189,58 @@ export const explainNode = (node: CrawlNode, scopeUrl: string): string => {
     return `The site answered with a bot check, so Krawly couldn’t tell whether this ${subject} works.`;
   }
 
-  const explanation = node.httpStatus ? explainAnswer(node, scopeUrl) : explainFailure(node);
-  if (!node.keptEarlierResult || describeFailure(node.error).krawlyAtFault) return explanation;
-  return `${explanation} This is the earlier result, because Krawly couldn’t check it again.`;
+  const sentences = [node.httpStatus ? explainAnswer(node, scopeUrl) : explainFailure(node)];
+  if (isSlow(node) && node.responseTime !== null) {
+    sentences.push(`It took ${(node.responseTime / 1000).toFixed(1)} seconds to respond.`);
+  }
+  if (node.keptEarlierResult && !describeFailure(node.error).krawlyAtFault) {
+    sentences.push('This is the earlier result, because Krawly couldn’t check it again.');
+  }
+  return sentences.join(' ');
 };
 
 const explainAnswer = (node: CrawlNode, scopeUrl: string): string => {
   const isPage = node.resourceType === 'page';
-  const scopeHost = hostOf(scopeUrl);
-  const external = hostOf(node.url) !== scopeHost;
-  const couldHaveLinks = followsLinks(node, scopeUrl);
   const fixed = isFixed(node);
-  let sentence: string;
+  const withoutLinks = (where: string, verb: 'follow' | 'read'): string =>
+    fixed
+      ? `This page works now. It’s ${where}, so Krawly didn’t ${verb} its links.`
+      : `This page is ${where}, so Krawly checked it without ${verb}ing its links.`;
 
   if (node.status === 'broken') {
-    sentence = couldHaveLinks
-      ? 'This page returned an error, so Krawly couldn’t read any links on it.'
-      : `This ${isPage ? 'link' : 'file'} returned an error.`;
-  } else if (node.status === 'redirect') {
-    const hops = node.redirects.length;
-    const target = node.finalUrl ? displayPath(node.finalUrl, scopeHost) : 'another address';
-    const subject = fixed ? 'This address works now. It' : 'This address';
-    if (hops > 1) sentence = `${subject} redirects ${hops} times before landing on ${target}.`;
-    else if (hops === 1) sentence = `${subject} redirects to ${target}.`;
-    else if (node.headers?.location) sentence = 'This address answered with a redirect that Krawly doesn’t follow.';
-    else sentence = 'This address answered with a redirect but didn’t say where to go.';
-    const landedInScope = node.finalUrl !== null && isInScope(node.finalUrl, scopeUrl);
-    if (fixed && couldHaveLinks && landedInScope && isHtml(node.contentType)) sentence += ' Krawly didn’t follow its links.';
-  } else if (!isPage) {
-    sentence = fixed
+    if (followsLinks(node, scopeUrl)) return 'This page returned an error, so Krawly couldn’t read any links on it.';
+    return `This ${isPage ? 'link' : 'file'} returned an error.`;
+  }
+  if (node.status === 'redirect') return explainRedirect(node, scopeUrl);
+  if (!isPage) {
+    return fixed
       ? 'This file works now. Krawly doesn’t read files for links.'
       : 'Krawly checked that this file loads. It doesn’t read files for links.';
-  } else if (external) {
-    sentence = fixed
-      ? 'This page works now. It’s on another site, so Krawly didn’t follow its links.'
-      : 'This page is on another site, so Krawly checked it without following its links.';
-  } else if (!isInScope(node.url, scopeUrl)) {
-    const section = sectionName(scopeUrl);
-    sentence = fixed
-      ? `This page works now. It’s outside ${section}, so Krawly didn’t follow its links.`
-      : `This page is outside ${section}, so Krawly checked it without following its links.`;
-  } else if (node.depth >= CRAWL_LIMITS.maxDepth) {
-    sentence = fixed
-      ? `This page works now. It’s ${clicksFromStart(node.depth)}, so Krawly didn’t read its links.`
-      : `This page is ${clicksFromStart(node.depth)}, so Krawly checked it without reading its links.`;
-  } else if (!isHtml(node.contentType)) {
-    sentence = fixed
-      ? 'This link works now. It loads a file rather than a web page, so there were no links to read.'
-      : 'This link loads a file rather than a web page, so there were no links to read.';
-  } else if (fixed) {
-    sentence = 'This page works now. Krawly didn’t follow its links.';
-  } else {
-    sentence = `Krawly read this page and found ${plural(node.outbound.length, 'link')}.`;
+  }
+  if (!isSameHost(node.url, scopeUrl)) return withoutLinks('on another site', 'follow');
+  if (!isInScope(node.url, scopeUrl)) return withoutLinks(`outside ${sectionName(scopeUrl)}`, 'follow');
+  if (node.depth >= CRAWL_LIMITS.maxDepth) return withoutLinks(clicksFromStart(node.depth), 'read');
+  if (!isHtml(node.contentType)) {
+    return `This link ${fixed ? 'works now. It ' : ''}loads a file rather than a web page, so there were no links to read.`;
+  }
+  if (fixed) return 'This page works now. Krawly didn’t follow its links.';
+  return `Krawly read this page and found ${plural(node.outbound.length, 'link')}.`;
+};
+
+const explainRedirect = (node: CrawlNode, scopeUrl: string): string => {
+  const { redirects, finalUrl, headers, contentType } = node;
+  if (!finalUrl) {
+    return headers?.location
+      ? 'This address answered with a redirect that Krawly doesn’t follow.'
+      : 'This address answered with a redirect but didn’t say where to go.';
   }
 
-  if (isSlow(node) && node.responseTime !== null) {
-    sentence += ` It took ${(node.responseTime / 1000).toFixed(1)} seconds to respond.`;
-  }
-  return sentence;
+  const fixed = isFixed(node);
+  const subject = fixed ? 'This address works now. It' : 'This address';
+  const hops = redirects.length > 1 ? `${redirects.length} times before landing on` : 'to';
+  const sentence = `${subject} redirects ${hops} ${displayPath(finalUrl, hostOf(scopeUrl))}.`;
+  const linksNotFollowed = fixed && followsLinks(node, scopeUrl) && isInScope(finalUrl, scopeUrl) && isHtml(contentType);
+  return linksNotFollowed ? `${sentence} Krawly didn’t follow its links.` : sentence;
 };
 
 const TYPE_LABELS: Record<ResourceType, string> = {
