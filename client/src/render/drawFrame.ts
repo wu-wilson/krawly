@@ -88,6 +88,9 @@ const drawGrid = (ctx: CanvasRenderingContext2D, view: ViewTransform, dpr: numbe
     const canvas = document.createElement('canvas');
     canvas.width = wholePixelTileSize;
     canvas.height = wholePixelTileSize;
+    canvas.addEventListener('contextlost', () => {
+      cachedGridTile = null;
+    });
     const tile = canvas.getContext('2d');
     if (!tile) return;
     tile.fillStyle = MAP_COLORS.grid;
@@ -178,6 +181,9 @@ type Box = [left: number, top: number, right: number, bottom: number];
 
 const overlaps = (a: Box, b: Box): boolean => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 
+const distanceTo = (box: Box, x: number, y: number): number =>
+  Math.hypot(Math.max(box[0] - x, 0, x - box[2]), Math.max(box[1] - y, 0, y - box[3]));
+
 const inside = (inner: Box, outer: Box): boolean =>
   inner[0] >= outer[0] && inner[1] >= outer[1] && inner[2] <= outer[2] && inner[3] <= outer[3];
 
@@ -191,20 +197,17 @@ const fitText = (ctx: CanvasRenderingContext2D, text: string, room: number): str
 
 const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: Box): void => {
   const size = frame.labelSize;
+  const halo = size * 0.18;
   ctx.lineJoin = 'round';
-  ctx.lineWidth = size * 0.36;
+  ctx.lineWidth = halo * 2;
   const drawPriority = (label: FrameLabel) => {
     if (label.hovered) return 102;
     if (label.isStartLabel && label.alpha >= DIMMED_LABEL_ALPHA) return 101;
     return Math.round(label.alpha * 100);
   };
   const ordered = [...frame.labels].sort((a, b) => drawPriority(b) - drawPriority(a));
-  const pages = frame.nodes.map(({ x, y, r, labelClearance = r }): Box => [
-    x - labelClearance,
-    y - labelClearance,
-    x + labelClearance,
-    y + labelClearance,
-  ]);
+  const pages = frame.nodes.map(({ x, y, r, labelClearance = r }) => ({ x, y, r: labelClearance }));
+  const pagesUnder = (box: Box) => pages.filter(({ x, y, r }) => distanceTo(box, x, y) < r + halo);
   const placed: Box[] = [];
   for (const label of ordered) {
     if (label.alpha <= 0) continue;
@@ -213,15 +216,15 @@ const drawLabels = (ctx: CanvasRenderingContext2D, frame: GraphFrame, visible: B
     const bottom = label.y + size * 0.2;
     let text = label.text;
     if (label.isStartLabel) {
-      const inWay = label.overPageAlpha ? [] : pages.filter((page) => overlaps(page, [label.x, top, visible[2], bottom]));
-      const end = Math.min(visible[2], ...inWay.map((page) => page[0]));
+      const inWay = label.overPageAlpha ? [] : pagesUnder([label.x, top, label.x + ctx.measureText(text).width, bottom]);
+      const end = Math.min(visible[2], ...inWay.map(({ x, r }) => x - r));
       text = fitText(ctx, text, end - label.x - size * 0.6);
     }
     const width = ctx.measureText(text).width;
     const left = label.anchor === 'end' ? label.x - width : label.x;
     const inkBox: Box = [left - size * 0.2, top, left + width + size * 0.2, bottom];
     if (label.isStartLabel && !inside(inkBox, visible)) continue;
-    const alpha = pages.some((page) => overlaps(inkBox, page)) ? (label.overPageAlpha ?? 0) : label.alpha;
+    const alpha = pagesUnder([left, top, left + width, bottom]).length > 0 ? (label.overPageAlpha ?? 0) : label.alpha;
     if (alpha <= 0 || placed.some((p) => overlaps(inkBox, p))) continue;
     placed.push(inkBox);
 

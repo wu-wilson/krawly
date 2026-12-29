@@ -12,12 +12,7 @@ const LOOKUP_TRIES = 2;
 const LOCALHOST_NAME = /(^|\.)localhost\.?$/;
 const NO_SUCH_HOST = new Set<string | undefined>([BADNAME, NODATA, NOTFOUND]);
 
-export class BlockedUrlError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'BlockedUrlError';
-  }
-}
+export class SiteError extends Error {}
 
 // ipaddr.js calls a few reserved IPv6 forms, such as IPv4-compatible `::7f00:1`, unicast; public IPv6 lives in 2000::/3.
 const GLOBAL_UNICAST_V6 = ipaddr.IPv6.parseCIDR('2000::/3');
@@ -33,13 +28,13 @@ const isBlockedIp = (ip: string): boolean => {
 };
 
 export const assertNoCredentials = (url: URL): void => {
-  if (url.username || url.password) throw new BlockedUrlError('Credentials in URLs are not allowed');
+  if (url.username || url.password) throw new SiteError('Credentials in URLs are not allowed');
 };
 
 export const assertIpLiteralIsPublic = (url: URL): void => {
   const hostname = url.hostname.replace(/^\[|\]$/g, '');
   if (isIP(hostname) && isBlockedIp(hostname)) {
-    throw new BlockedUrlError('Target address is in a blocked range');
+    throw new SiteError('Target address is in a blocked range');
   }
 };
 
@@ -61,14 +56,19 @@ const resolveHostname = async (hostname: string): Promise<LookupAddress[]> => {
   if (addresses.length > 0) return addresses;
 
   const failures: NodeJS.ErrnoException[] = answers.flatMap((answer) => (answer.status === 'rejected' ? [answer.reason] : []));
-  throw failures.find(({ code }) => !NO_SUCH_HOST.has(code)) ?? new BlockedUrlError('Hostname could not be resolved');
+  throw failures.find(({ code }) => !NO_SUCH_HOST.has(code)) ?? new SiteError('Hostname could not be resolved');
+};
+
+const resolvePublicHostname = async (hostname: string): Promise<LookupAddress[]> => {
+  const addresses = await resolveHostname(hostname);
+  if (addresses.some(({ address }) => isBlockedIp(address))) throw new SiteError('Target address is in a blocked range');
+  return addresses;
 };
 
 export const lookupPublicAddressesOnly: LookupFunction = (hostname, options, callback) => {
-  resolveHostname(hostname).then(
+  resolvePublicHostname(hostname).then(
     (addresses) => {
-      if (addresses.some(({ address }) => isBlockedIp(address))) callback(new BlockedUrlError('Target address is in a blocked range'), '');
-      else if (options.all) callback(null, addresses);
+      if (options.all) callback(null, addresses);
       else callback(null, addresses[0].address, addresses[0].family);
     },
     (err: Error) => callback(err, ''),

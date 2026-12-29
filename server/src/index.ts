@@ -2,8 +2,9 @@ import { createServer } from 'http';
 
 import express from 'express';
 
-import { PORT } from './constants';
+import { PORT, RECEIVE_TIMEOUT_MS } from './constants';
 import { createCorsMiddleware } from './middleware/cors';
+import { errorHandler } from './middleware/errorHandler';
 import { createInFlightLimiter } from './middleware/inFlightLimiter';
 import { createRateLimiter } from './middleware/rateLimiter';
 import { requestLogger } from './middleware/requestLogger';
@@ -14,8 +15,8 @@ import { TimeLimitedResponse } from './timeLimitedResponse';
 const app = express();
 app.disable('x-powered-by');
 
-app.use(createCorsMiddleware());
 app.use(requestLogger);
+app.use(createCorsMiddleware());
 app.use(createRateLimiter());
 
 app.get('/', (_req, res) => {
@@ -30,7 +31,12 @@ app.use((_req, res) => {
   res.status(404).json({ error: 'Not found' });
 });
 
-const server = createServer({ ServerResponse: TimeLimitedResponse }, app);
+app.use(errorHandler);
+
+const server = createServer(
+  { ServerResponse: TimeLimitedResponse, requestTimeout: RECEIVE_TIMEOUT_MS, connectionsCheckingInterval: RECEIVE_TIMEOUT_MS },
+  app,
+);
 server.listen(PORT, () => {
   console.log(`Krawly proxy listening on port ${PORT}`);
 });

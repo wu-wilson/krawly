@@ -8,11 +8,11 @@ import { filterNodes, isFilterActive } from '../store/filters';
 import { displayPath, shortPath } from '../engine/statusText';
 import { MAX_STRETCH, stretchFor } from '../graph/layout';
 import { createMapScene } from '../graph/mapScene';
-import { MAX_SHEET_SHARE, centerOn, fitView, isInView, screenToMap, zoomAround } from '../graph/viewMath';
+import { MAX_SHEET_SHARE, centerOn, fitView, isInView, middleOf, screenToMap, zoomAround } from '../graph/viewMath';
 import { createViewMotion } from '../graph/viewMotion';
 import { drawFrame } from '../render/drawFrame';
 import { MAX_STEP_MS, NODE_R, prefersReducedMotion } from '../render/motion';
-import { ignoreSecondTapOnSomethingNew, isSecondTap } from '../utils/doubleTap';
+import { SLOW_DOUBLE_TAP, isSecondTap } from '../utils/doubleTap';
 
 import type { CrawlNode } from '../engine/types';
 import type { SceneFocus } from '../graph/mapScene';
@@ -44,8 +44,7 @@ const ZOOM_STEP = 1.3;
 const LABEL_PX = 11.5;
 const HIT_PX = 8;
 const TOUCH_HIT_PX = 18;
-const DOUBLE_CLICK = { ms: 500, px: 6 };
-export const DOUBLE_TAP = { ms: 500, px: 24 };
+const DOUBLE_CLICK = { ...SLOW_DOUBLE_TAP, px: 6 };
 
 export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseCrawlMapOptions): UseCrawlMapReturn => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -198,15 +197,21 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
 
   const handleResize = (size: CanvasSize) => {
     const previous = sizeRef.current;
+    const lookingAt = middleOf(motion.target(), area());
     sizeRef.current = size;
     const now = performance.now();
     if (size.width !== previous.width || size.height !== previous.height) {
       const stretch = stretchFor(size.width, size.height);
       if (Math.abs(stretch - stretchRef.current) > 0.02) {
+        lookingAt.x *= stretch / stretchRef.current;
         stretchRef.current = stretch;
         scene.relayout(stretch, now);
       }
+      const held = centerOn(motion.target(), lookingAt.x, lookingAt.y, area());
+      const pages = Array.from(useCrawlStore.getState().nodes.keys(), scene.restingPositionOf);
+      autoFitRef.current ||= !pages.some((at) => at && isInView(held, at.x, at.y, area(), 0));
       if (autoFitRef.current) refit(false);
+      else motion.jumpTo(held);
     }
     if (activeRef.current) draw(now);
     requestDraw();
@@ -262,19 +267,17 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
     onTap: (tap) => {
       if (!activeRef.current) return;
       const mouse = tap.pointerType === 'mouse';
-      const doubleTap = mouse ? DOUBLE_CLICK : DOUBLE_TAP;
       const hitIn = (view: ViewTransform) => hitAt(view, tap.clientX, tap.clientY, mouse ? HIT_PX : TOUCH_HIT_PX);
       const view = motion.current();
       const hit = hitIn(view);
       const last = lastSelectionRef.current;
-      if (last && isSecondTap(last.tap, tap, doubleTap)) {
+      if (last && isSecondTap(last.tap, tap, mouse ? DOUBLE_CLICK : SLOW_DOUBLE_TAP)) {
         const pageStayedPut = hit !== null && hit === hitIn(last.view);
         if (!pageStayedPut) return;
       }
       const { selectedNodeId, selectNode } = useCrawlStore.getState();
       if (hit === selectedNodeId) return;
       lastSelectionRef.current = { tap, view };
-      ignoreSecondTapOnSomethingNew(tap, doubleTap);
       selectNode(hit);
     },
     onHover: (point) => {

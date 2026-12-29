@@ -17,7 +17,7 @@ The store batches a crawl's updates with `queueMicrotask`. Mutations happen in p
 - Prefer a primitive or a stable object (`s.stats`, `selectRoot`, `selectRootFailed`, `selectNoMatches`, `s.nodes.get(id)`) over the whole Map.
 - For a handful of nodes or edges, select just those with `useShallow`, as `LinkRows` and `PathTrail` do. Edges are keyed by the two pages they join (`edgeKey`), so finding one doesn't mean searching tens of thousands.
 - Use `useCrawlHosts`, `useStatusLine`, and `useCrawlNotes` for the hosts, the status sentence, and the notes on what the crawl covers and leaves out.
-- Inside event handlers, read `useCrawlStore.getState()`.
+- Inside event handlers, read `useCrawlStore.getState()` for anything the component doesn't already select.
 
 Filtering and counting are pure helpers in `store/filters.ts`. Exports go through them too, so a file holds only the pages that pass the filters, and JSON only the edges between them. The CSV's Linked from column still lists every page that links to a row, including ones the filters hide. Each file's blob URL is revoked in a `setTimeout`, because revoking it right after the click can cancel the download in some browsers.
 
@@ -67,6 +67,15 @@ Holding a key sends its press again and again, and focus or a button's label can
 - Space and the other keys that type repeat only while focus stays where they were pressed, and only if no handler called `preventDefault()` on that first press. The recent crawls menu relies on that call, since its focus stays in the address field and a held Space would type there once the menu closes.
 - Everything else, like the arrow keys, Tab, and Backspace, always repeats.
 
+## Double Taps
+
+Pressing a control can take it away, move it, or cover it, and a double tap's second tap would then press whatever is there instead. So `utils/doubleTap.ts` drops a tap within 350ms and 24px of the last one if it lands on something new and the first control is no longer under the first tap. That covers every link, button, field, and canvas, so don't check for a second tap in a component.
+
+- A press counts or is dropped as a whole. If only its release were dropped, the finger would stay stuck to the map.
+- Key presses count, and so do presses from assistive tech. Firefox sends those as a click with a `detail` of 1 and no pointer events, so they look like the end of a dropped press. The guard forgets a dropped press after the same 350ms and 24px, or it would drop them too.
+- The map and the report's rows wait 500ms, since what comes next is the map (`data-slow-double-tap`). Keep the rest at 350ms, or Try again pressed again after a quick failure would be dropped.
+- Key a list's rows by what they show, not their position. Otherwise the next row reuses the button that was just pressed, and the second tap acts on it too.
+
 ## Conditional Styles
 
 Compose conditional styles with template literals, and extract repeated ones into variables at the top of the file.
@@ -79,7 +88,7 @@ It's built in three layers, each pure where it can be:
 
 - **`render/`** draws one `GraphFrame` on a canvas (`drawFrame.ts`) and places labels (`labels.ts`). It knows nothing about crawls, so the landing demo uses it too.
 - **`graph/`** places the nodes (`layout.ts`), tracks each one's animation and builds frames from it (`mapScene.ts`), and eases and coasts the view (`viewMotion.ts`). The view's math is in `viewMath.ts`.
-- **`hooks/`** connects it to the page. `useCrawlMap.ts` follows the store, moves the view, and draws only while something is moving. `useMapGestures.ts` turns pointer and wheel input into gestures. `useCanvasSurface.ts` matches a canvas to its box and pixel density, and repaints right after a resize, since resizing clears a canvas.
+- **`hooks/`** connects it to the page. `useCrawlMap.ts` follows the store, moves the view, and draws only while something is moving. `useMapGestures.ts` turns pointer and wheel input into gestures. `useCanvasSurface.ts` matches a canvas to its box and pixel density, and repaints right after a resize or once the browser hands back a canvas it lost, since both clear it.
 
 The scene only ever adds pages, so `GraphView` is keyed by the start address. Crawl whole site replaces a crawl that's still on screen, and it gets a fresh map.
 
@@ -99,7 +108,7 @@ Dragging pans with momentum, two fingers pinch and pan, the wheel zooms around t
 
 - Only the primary mouse button pans, and movement under 6px still counts as a tap. A press that catches a coasting map holds it rather than selecting.
 - A finger selects a page within 18px, a mouse within 8px.
-- When a tap opens, switches, or closes the details, a second one within 500ms and 6px does nothing (24px for a finger). The first one moves the map and can put the details or the zoom buttons under the pointer, so the second would land on something else. That second press can still start a drag.
+- When a tap opens, switches, or closes the details, a second one within 500ms and 6px does nothing (24px for a finger). The first one moves the map, so the second would land on a different page. That second press can still start a drag. When the details or the zoom buttons are under the pointer by then, "Double Taps" covers it.
 - Pages can be 11px apart on a big map, closer than two taps of a finger. So a second tap still counts if it lands on a page that hasn't moved on screen since the first.
 - One wheel event zooms by about 28% at most, to keep Ctrl with a mouse wheel usable. Mostly sideways swipes are ignored, so they don't turn off fitting.
 - Trackpad pinches zoom like a wheel. Safari also sends its own pinch events, which are ignored when the same pinch arrives as pointer or Ctrl-wheel events, so it doesn't zoom twice.

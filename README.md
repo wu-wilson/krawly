@@ -58,7 +58,7 @@ cd krawly
 
 The script installs dependencies the first time you run it, then starts the proxy server on port `3001` and the client on `http://localhost:5173`.
 
-> Requires Node.js 26.
+> Requires Node.js 26 (26.1 or later).
 
 ## ☁️ Deployment
 

@@ -1,7 +1,7 @@
-import { Agent, fetch } from 'undici';
+import { Agent, errors, fetch } from 'undici';
 
 import { REQUEST_TIMEOUT_MS, MAX_BODY_SIZE_BYTES, USER_AGENT, MAX_REDIRECTS } from '../constants';
-import { assertIpLiteralIsPublic, assertNoCredentials, BlockedUrlError, lookupPublicAddressesOnly, lookupSignal } from './urlGuard';
+import { assertIpLiteralIsPublic, assertNoCredentials, lookupPublicAddressesOnly, lookupSignal, SiteError } from './urlGuard';
 
 import type { Dispatcher, Response } from 'undici';
 
@@ -30,7 +30,9 @@ const META_PRESCAN_BYTES = 1024;
 const MAX_BODY_JSON_BYTES = 2 * MAX_BODY_SIZE_BYTES;
 const MAX_JSON_BYTES_PER_CHARACTER = 6;
 const MAX_IDLE_CONNECTION_MS = 4000;
+const TRY_NEXT_ADDRESS_AFTER_MS = 2000;
 const NO_DATA = Buffer.alloc(0);
+const JAVASCRIPT_ERRORS = [TypeError, ReferenceError, RangeError, SyntaxError];
 const META_CHARSET_EXCEPT_UTF16 = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i;
 
 const isCompressedMoreThanOnce = (contentEncoding: string | string[] | undefined): boolean =>
@@ -57,7 +59,11 @@ const dropBodiesCompressedMoreThanOnce: Dispatcher.DispatcherComposeInterceptor 
 const dispatcher = new Agent({
   allowH2: false,
   keepAliveMaxTimeout: MAX_IDLE_CONNECTION_MS,
-  connect: { lookup: lookupPublicAddressesOnly, timeout: REQUEST_TIMEOUT_MS },
+  connect: {
+    lookup: lookupPublicAddressesOnly,
+    timeout: REQUEST_TIMEOUT_MS,
+    autoSelectFamilyAttemptTimeout: TRY_NEXT_ADDRESS_AFTER_MS,
+  },
 }).compose(dropBodiesCompressedMoreThanOnce);
 
 export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOptions): Promise<ProxyFetchResult> => {
@@ -77,7 +83,7 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
         signal: clientGoneOrDeadline,
         redirect: 'manual',
         dispatcher,
-      }),
+      }).catch(throwSiteError),
     );
 
   const errorResult = (message: string): ProxyFetchResult => ({
@@ -135,7 +141,8 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
 
     return errorResult('Too many redirects');
   } catch (err: unknown) {
-    return errorResult(describeError(err));
+    if (err instanceof SiteError) return errorResult(err.message);
+    throw err;
   }
 };
 
@@ -144,9 +151,17 @@ const unwrapFetchFailed = (err: unknown): unknown => (err instanceof Error && er
 const firstAddressError = (err: unknown): unknown =>
   err instanceof AggregateError && err.errors[0] instanceof Error ? err.errors[0] : err;
 
-const describeError = (err: unknown): string => {
+const isProxyBug = (err: unknown): boolean =>
+  err instanceof Error && !('code' in err) && JAVASCRIPT_ERRORS.some((kind) => err instanceof kind);
+
+const throwSiteError = (err: unknown): never => {
   const cause = firstAddressError(unwrapFetchFailed(err));
-  if (cause instanceof BlockedUrlError) return cause.message;
+  if (isProxyBug(cause)) throw err;
+  throw new SiteError(describeError(cause));
+};
+
+const describeError = (cause: unknown): string => {
+  if (cause instanceof errors.ConnectTimeoutError && !(cause.cause instanceof AggregateError)) return 'Request timed out';
   if (cause instanceof Error && cause.name === 'TimeoutError') return 'Request timed out';
   if (cause instanceof Error && 'code' in cause && cause.code === 'ETIMEOUT') return 'Request timed out';
   if (cause instanceof Error && 'syscall' in cause && String(cause.syscall).startsWith('query')) return 'Hostname lookup failed';
@@ -165,7 +180,7 @@ const readCappedBody = async (response: Response): Promise<string> => {
   const chunks: Uint8Array[] = [];
   let size = 0;
   while (true) {
-    const { done, value } = await reader.read();
+    const { done, value } = await reader.read().catch(throwSiteError);
     if (done) break;
     const room = MAX_BODY_SIZE_BYTES - size;
     if (value.byteLength >= room) {

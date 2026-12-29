@@ -48,6 +48,7 @@ export const useCanvasSurface = (
     const observer = new ResizeObserver(measure);
     observer.observe(wrapper);
     watchDensity();
+    canvas.addEventListener('contextrestored', measure);
 
     let cancelled = false;
     document.fonts.ready.then(() => {
@@ -58,6 +59,7 @@ export const useCanvasSurface = (
       cancelled = true;
       observer.disconnect();
       density?.removeEventListener('change', handleDensity);
+      canvas.removeEventListener('contextrestored', measure);
     };
   }, [containerRef, canvasRef]);
 };
