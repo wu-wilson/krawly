@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 
+import { isPageZoomed } from './usePageZoomed';
+
 import { clampZoom, screenToMap, zoomAround } from '../graph/viewMath';
 
 import type { ViewTransform } from '../render/frame';
@@ -25,6 +27,7 @@ interface Gesture {
   pointers: Map<number, { x: number; y: number }>;
   start: { x: number; y: number };
   anchor: { x: number; y: number };
+  movesPage: boolean;
   dragging: boolean;
   pinched: boolean;
   pinchFocus: { x: number; y: number };
@@ -51,6 +54,7 @@ export const useMapGestures = (
     pointers: new Map(),
     start: { x: 0, y: 0 },
     anchor: { x: 0, y: 0 },
+    movesPage: false,
     dragging: false,
     pinched: false,
     pinchFocus: { x: 0, y: 0 },
@@ -84,6 +88,7 @@ export const useMapGestures = (
     };
 
     const handleSafariPinch = (e: Event) => {
+      if (gestureRef.current.movesPage) return;
       e.preventDefault();
       const scale = 'scale' in e && typeof e.scale === 'number' ? e.scale : 1;
       const previous = gestureScale;
@@ -153,10 +158,11 @@ export const useMapGestures = (
       if (gesture.pointers.size === 1) {
         gesture.start = { x: e.clientX, y: e.clientY };
         gesture.anchor = gesture.start;
+        gesture.movesPage = e.pointerType !== 'mouse' && isPageZoomed();
         gesture.dragging = false;
         gesture.pinched = false;
         if (caught) startDrag();
-      } else if (gesture.pointers.size === 2) {
+      } else if (gesture.pointers.size === 2 && !gesture.movesPage) {
         startPinch(e.currentTarget);
       }
     },
@@ -167,6 +173,7 @@ export const useMapGestures = (
         if (e.pointerType === 'mouse') callbacksRef.current.onHover({ clientX: e.clientX, clientY: e.clientY });
         return;
       }
+      if (gesture.movesPage) return;
       gesture.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       const { moveView, getView } = callbacksRef.current;
 
