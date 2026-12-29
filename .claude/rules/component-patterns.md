@@ -10,7 +10,7 @@ paths:
 
 Use `useState` for local UI state, like hover, open or closed, and input values. State that components share goes in the Zustand store: crawl data, filters, the current view, and the selection.
 
-The store batches a crawl's updates with `queueMicrotask`. Mutations happen in place on its Maps, then a single flush creates new references and refreshes `stats`, which stays the same object until a count changes.
+The store batches a crawl's updates with `queueMicrotask`. Mutations happen in place on its Maps, then a single flush copies `nodes` and refreshes `stats`, which stays the same object until a count changes. `edges` is never copied, since a new edge always updates a node too, so a component that selects the whole Map won't see new ones.
 
 `nodes` changes on every flush during a crawl, so select narrowly:
 

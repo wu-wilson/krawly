@@ -6,15 +6,9 @@ import { createCrawler } from '../engine/crawler';
 import { createRechecker } from '../engine/rechecker';
 import { rememberCrawl } from '../utils/recentCrawls';
 
-import type { CrawlNode } from '../engine/types';
+import type { CrawlNode, RunControls } from '../engine/types';
 
 const PROXY_URL = import.meta.env.VITE_PROXY_URL || 'http://localhost:3001';
-
-interface Run {
-  pause: () => void;
-  resume: () => void;
-  stop: () => void;
-}
 
 interface UseCrawlReturn {
   startCrawl: (url: string) => void;
@@ -30,7 +24,7 @@ export const useCrawl = (): UseCrawlReturn => {
     teardownRef.current = null;
   }, []);
 
-  const attach = useCallback((run: Run, ignoreLateAnswers: () => void) => {
+  const attach = useCallback((run: RunControls, closeGate: () => void) => {
     const unsubscribe = useCrawlStore.subscribe((state, prev) => {
       if (state.status === prev.status) return;
       if (state.status === 'paused') run.pause();
@@ -39,7 +33,7 @@ export const useCrawl = (): UseCrawlReturn => {
     });
 
     teardownRef.current = () => {
-      ignoreLateAnswers();
+      closeGate();
       run.stop();
       unsubscribe();
     };
@@ -51,31 +45,17 @@ export const useCrawl = (): UseCrawlReturn => {
     const store = useCrawlStore.getState();
     store.beginCrawl(url);
 
-    let alive = true;
+    const { whileOpen, close } = createGate();
     const crawler = createCrawler(PROXY_URL, {
-      onNodeDiscovered: (node) => {
-        if (alive) store.addNode(node);
-      },
-      onNodeUpdated: (id, updates) => {
-        if (alive) store.updateNode(id, updates);
-      },
-      onEdgeDiscovered: (edge) => {
-        if (alive) store.addEdge(edge);
-      },
-      onStartPageAnswered: () => {
-        if (alive) rememberCrawl({ url, startedAt });
-      },
-      onLimitReached: (firstLeftOutUrl) => {
-        if (alive) store.setFirstLeftOut(firstLeftOutUrl);
-      },
-      onComplete: () => {
-        if (alive) store.completeCrawl();
-      },
+      onNodeDiscovered: whileOpen(store.addNode),
+      onNodeUpdated: whileOpen(store.updateNode),
+      onEdgeDiscovered: whileOpen(store.addEdge),
+      onStartPageAnswered: whileOpen(() => rememberCrawl({ url, startedAt })),
+      onLimitReached: whileOpen(store.setFirstLeftOut),
+      onComplete: whileOpen(store.completeCrawl),
     });
 
-    attach(crawler, () => {
-      alive = false;
-    });
+    attach(crawler, close);
     crawler.start(url);
   }, [teardown, attach]);
 
@@ -84,19 +64,13 @@ export const useCrawl = (): UseCrawlReturn => {
     const store = useCrawlStore.getState();
     store.beginRecheck(pages.map((page) => page.id));
 
-    let alive = true;
+    const { whileOpen, close } = createGate();
     const rechecker = createRechecker(PROXY_URL, selectScopeUrl(store), {
-      onNodeUpdated: (id, updates) => {
-        if (alive) store.updateNode(id, updates);
-      },
-      onComplete: () => {
-        if (alive) store.completeCrawl();
-      },
+      onNodeUpdated: whileOpen(store.updateNode),
+      onComplete: whileOpen(store.completeCrawl),
     });
 
-    attach(rechecker, () => {
-      alive = false;
-    });
+    attach(rechecker, close);
     rechecker.start(pages);
   }, [teardown, attach]);
 
@@ -106,4 +80,15 @@ export const useCrawl = (): UseCrawlReturn => {
   };
 
   return { startCrawl, recheck, clearCrawl };
+};
+
+const createGate = () => {
+  let open = true;
+  const whileOpen = <Args extends unknown[]>(report: (...args: Args) => void) => (...args: Args): void => {
+    if (open) report(...args);
+  };
+  const close = () => {
+    open = false;
+  };
+  return { whileOpen, close };
 };
