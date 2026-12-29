@@ -102,6 +102,9 @@ export const describeFailure = (error: string | null): FailureCopy => {
   if (message.includes('timed out')) {
     return { reason: 'Timed out', explanation: `The site didn’t respond within ${seconds} seconds.`, mayBeOnePage: true };
   }
+  if (message.includes('invalid address')) {
+    return { reason: 'Invalid address', explanation: 'This isn’t a valid web address, so it can’t be opened.' };
+  }
   if (message.includes('could not be resolved')) {
     return { reason: 'Unknown host', explanation: 'This address doesn’t exist, so Krawly couldn’t reach it.' };
   }

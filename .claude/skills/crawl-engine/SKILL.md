@@ -143,7 +143,7 @@ A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its o
 - `healthy`: a 2xx at the requested address.
 - `redirect`: redirected before a 2xx, or answered a 3xx the proxy doesn't follow (no destination, or a 300 or 304).
 - `blocked`: the final response is a bot check (`isBotCheck` in `pageCheck.ts`), whatever its code or the page's type, even after a redirect.
-- `broken`: any other 4xx or 5xx, or no response (timeout, unknown host, private address, too many redirects), even after a redirect. A fault while handling a page also marks it broken, so the rest of the crawl carries on.
+- `broken`: any other 4xx or 5xx, or no response (timeout, unknown host, invalid or private address, too many redirects), even after a redirect. A fault while handling a page also marks it broken, so the rest of the crawl carries on.
 - `skipped`: queued or in flight when the crawl was stopped. The UI says "Not checked", and it doesn't count as broken.
 
 ### Bot Checks
@@ -161,6 +161,8 @@ A bot check's code and time aren't the page's own. So the status reads "Blocked"
 ### Proxy Failures
 
 When the proxy itself fails (a 429, an outage, no answer in time, or a reply without the expected shape), `checkPage` reports `proxyFailed`, so it can't be taken for the site's answer. A crawl has no earlier result to show, so it records the page as a failed request, and the copy blames the proxy instead of the site.
+
+A 400 isn't one of these. The proxy only sends it for an address it can't use, so the link itself is broken and reads "Invalid address". One example is a space in the host, as in `http:// www.partner.com/`. Chrome escapes the space and keeps the link, while Firefox and Safari can't parse it and leave it out.
 
 ## Hard Caps
 
