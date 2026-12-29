@@ -72,7 +72,7 @@ Holding a key sends its press again and again, and focus or a button's label can
 Pressing a control can take it away, move it, or cover it, and a double tap's second tap would then press whatever is there instead. So `utils/doubleTap.ts` drops a tap within 350ms and 24px of the last one if it lands on something new and the first control is no longer under the first tap. That covers every link, button, field, and canvas, so don't check for a second tap in a component.
 
 - A press counts or is dropped as a whole. If only its release were dropped, the finger would stay stuck to the map.
-- A key press always counts.
+- Key presses count, and so do presses from assistive tech. Firefox sends those as a click with a `detail` of 1 and no pointer events, so they look like the end of a dropped press. The guard forgets a dropped press after the same 350ms and 24px, or it would drop them too.
 - The map and the report's rows wait 500ms, since what comes next is the map (`data-slow-double-tap`). Keep the rest at 350ms, or Try again pressed again after a quick failure would be dropped.
 - Key a list's rows by what they show, not their position. Otherwise the next row reuses the button that was just pressed, and the second tap acts on it too.
 

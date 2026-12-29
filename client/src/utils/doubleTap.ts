@@ -18,23 +18,27 @@ export const isSecondTap = (first: MouseEvent, e: MouseEvent, { ms, px }: Double
 
 export const ignoreSecondTapsOnSomethingNew = (): void => {
   let last: Tap | null = null;
-  let ignoredPointer: number | null = null;
+  let ignoredPress: PointerEvent | null = null;
 
   const handlePointerDown = (e: PointerEvent) => {
-    const ignored = isSecondTapOnSomethingNew(last, e);
-    ignoredPointer = ignored ? e.pointerId : null;
-    if (ignored) ignore(e);
+    ignoredPress = isSecondTapOnSomethingNew(last, e) ? e : null;
+    if (ignoredPress) ignore(e);
   };
 
   const handlePointerUp = (e: PointerEvent) => {
-    if (e.pointerId === ignoredPointer) ignore(e);
-    else last = { event: e, control: controlAt(e) };
+    if (e.pointerId === ignoredPress?.pointerId) {
+      ignoredPress = e;
+      ignore(e);
+    } else {
+      last = { event: e, control: controlAt(e) };
+    }
   };
 
   const handleMouse = (e: MouseEvent) => {
     const pressedWithKey = e.detail === 0;
     if (pressedWithKey) return;
-    if (ignoredPointer !== null || isSecondTapOnSomethingNew(last, e)) ignore(e);
+    const endsIgnoredPress = ignoredPress !== null && isSecondTap(ignoredPress, e, DOUBLE_TAP);
+    if (endsIgnoredPress || isSecondTapOnSomethingNew(last, e)) ignore(e);
     else last = { event: e, control: controlAt(e) };
   };
 
