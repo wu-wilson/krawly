@@ -32,7 +32,7 @@ Base styles target the smallest screen, and responsive overrides layer on top. T
 
 The window is decoration, so it's `inert`, and a hidden sentence describes it to screen readers. On phones the top bar keeps only Share, and the filter row All, Broken, and Redirects.
 
-Phones play a compact crawl, round and two rings deep, so the square window shows the whole map. The map never draws below the app's fit floor (`FIT_FLOOR`), so it crops the outer rings when it can't fit.
+Phones play a compact crawl, round and two rings deep, so the square window shows the whole map.
 
 The sample crawl's few problems are placed by hand (`HUBS` in `components/Landing/demoCrawl.ts`). All but one are within two rings so the compact crawl keeps them, and broken pages have no children, since Krawly doesn't read their links. Its response times are set so that about one page in seven is slow.
 
@@ -53,7 +53,7 @@ Narrower screens adjust it in `index.css` (`.silk-upper` and `.silk-lower`):
 
 ## Views
 
-Switching between the graph and the report is instant, with no cross-fade. Both stay mounted so the map's layout and the table's scroll survive a switch, and the report stops following the crawl while it's hidden. The inactive one is `invisible`, which also takes it out of the tab order and the accessibility tree. The details are hidden with the map rather than unmounted, so they come back as they were.
+Switching between the graph and the report is instant, with no cross-fade. The inactive one is `invisible`, which also takes it out of the tab order and the accessibility tree. The details are hidden with the map rather than unmounted, so they come back as they were.
 
 ### Details
 

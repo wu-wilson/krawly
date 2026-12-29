@@ -36,7 +36,7 @@ Compose conditional styles with template literals, and extract repeated ones int
 
 Status is a colored code followed by its reason in a neutral ink, as in "404 Not Found". With no code, the reason takes the color. Use `describeStatus` from `engine/statusText.ts` and `TONE_CLASS` from `components/Detail/StatusCode.tsx` rather than mapping statuses yourself.
 
-Never use colored dots, badges, or pills for it, and never rely on color alone in text: always pair it with a code or a reason. On the map, where healthy and broken pages share a solid glyph, the details, the report, and the Broken filter carry the difference.
+Never use colored dots, badges, or pills for it, and never rely on color alone in text: always pair it with a code or a reason.
 
 Waiting, unchecked, and blocked pages are `text-ink-3`. So are a bot check's code at the end of a redirect chain, a success in the details' link lists, and "Couldn't check again".
 
@@ -67,12 +67,12 @@ Keyboard focus never drops to the page when the control holding it goes away. `<
 
 ## Animation
 
-Animation is a first-class concern. Hover, a text field's focus, selection, panels, and the map ease, while content that appears or disappears (disclosures, closing menus) switches instantly. Motion stays inside the product, with no page-load entrance animations. The design-tokens skill lists the easing and timings.
+Animation is a first-class concern. Hover, a text field's focus, selection, and panels ease, while content that appears or disappears (disclosures, closing menus) switches instantly. Motion stays inside the product, with no page-load entrance animations. The design-tokens skill lists the easing and timings.
 
 - Prefer `transform` and `opacity`, which don't trigger layout.
-- Use CSS `transition` for state changes, and `@keyframes` for continuous loops and for a menu as it opens. Only canvas and values CSS can't animate, such as the landing silk's sway, are animated in script, which `map.md` covers.
+- Use CSS `transition` for state changes, and `@keyframes` for continuous loops and for a menu as it opens.
 - Pause a loop while it's hidden, so it stops repainting. `.loader-sweep` is in the `components` layer so that utilities, such as the one that pauses it, can override it.
 - A timer that matches a CSS transition has to change with it: `SLIDE_MS` and the slide's `duration-*` class in `components/Detail/DetailPanel.tsx`, and `LANDING_FADE_MS` in `hooks/useLandingHandoff.ts` and the fade in `components/Landing/LandingPage.tsx`.
 - The details are laid out off screen before they open, or the first slide would have nowhere to start.
 
-Respect `prefers-reduced-motion`. `index.css` turns off CSS transitions, smooth scrolling, the loading line's sweep, and a menu's opening. In script, use `useMediaQuery(REDUCED_MOTION_QUERY)` while rendering and `prefersReducedMotion()` elsewhere. The landing page stays until the app takes over, since its fade would be instant and leave a blank screen.
+With reduced motion on, `index.css` turns off CSS transitions, smooth scrolling, the loading line's sweep, and a menu's opening. The landing page stays until the app takes over, since its fade would be instant and leave a blank screen.

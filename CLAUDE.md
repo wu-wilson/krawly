@@ -40,7 +40,7 @@ Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px)
 Each rule in `.claude/rules/` loads when you open a file it covers:
 
 - `code-style.md`: TypeScript, React components, naming, imports, error handling.
-- `component-patterns.md`: state, the URL, recent crawls, shared copy, the clipboard, screen reader announcements, held keys, double taps.
+- `component-patterns.md`: state, the two views, the URL, recent crawls, copy, the clipboard, announcements, effects and motion, dragging, held keys, double taps.
 - `styling.md`: UI primitives, theming, visual language, status, interactive states, focus, CSS animation.
 - `responsive.md`: breakpoints, how each screen adapts, touch, scroll, zoom, safe areas.
 - `map.md`: the map's layers, view, labels, and gestures, plus animation loops.
