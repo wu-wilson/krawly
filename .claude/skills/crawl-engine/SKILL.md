@@ -134,7 +134,7 @@ Both parsed copies of a page are emptied once they've been read, because Chrome 
 
 The proxy returns every redirect it received, in order, as `redirects: [{ url, status }]` beside the final response. That includes the one that goes past the redirect cap, which it doesn't follow.
 
-A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its own when there was no hop to follow. The details list the full chain for any page that redirected, including one that ended up broken or blocked.
+A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its own when there was no hop to follow. The details list the full chain for any page that redirected, including one that ended up broken or blocked. Node accepts some hosts that Firefox and Safari refuse, so when the browser can't parse an address, `displayPath` shows it whole.
 
 ## Node Statuses
 
