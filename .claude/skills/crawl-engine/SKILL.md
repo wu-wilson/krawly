@@ -190,6 +190,15 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - `lookupPublicAddressesOnly` checks what a hostname resolves to. IP literals never reach a lookup, so `assertIpLiteralIsPublic` checks those, and it lets every hostname through, so it's no protection on its own.
 - `assertNoCredentials` runs first, because fetch would echo a URL's credentials back in its error.
 
+### Looking Up Hosts
+
+- Lookups use Node's `Resolver`, which asks the DNS servers directly and doesn't tie up a thread. It never reads the hosts file, so `localhost` and anything under it count as loopback by name.
+- Each lookup gets its own `Resolver`. A shared one shortens its timeout after quick answers, and would give up on a slow host after about a second.
+- A lookup stops when its request does. undici doesn't tell a lookup which request it's for, so `lookupSignal` carries that request's signal.
+- Both record types are asked for at once, and both have to answer or give up before anything is dialed, since either could hold a private address. If only one gives addresses, those are used.
+- If neither does, the host is unknown only when both say there's no such record. Otherwise the lookup failed or timed out.
+- IPv4 addresses come first, so a site still loads where IPv6 doesn't work.
+
 ### Making the Request
 
 - A HEAD that gets an error is repeated as a GET, since some servers only answer a GET properly. A 429 isn't, because it's asking for fewer requests.
@@ -199,7 +208,6 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - Pages are decoded by their byte-order mark, then the charset in their Content-Type, then a `<meta>` near the top, and UTF-8 otherwise. That way links in a legacy encoding resolve as they would in a browser.
 - A response compressed more than once keeps its status and headers but has no body, so its links aren't read. undici starts decoding before `fetch` returns, so an interceptor on the agent empties each chunk first. The empty chunks are still passed on, because undici uses them to close a 205 that wrongly has a body.
 - A request the browser abandons is abandoned upstream too. `onRequestOrResponseClose` listens for `close` on both the request and the response because when a socket drops, Node 22.16 never closes the response to a pipelined request still queued on it, only the request. Node 26.15 closes both.
-- The npm scripts raise `UV_THREADPOOL_SIZE` because each DNS lookup holds a pool thread until it answers. Node's default of 4 lets only two run at once, so a couple of dead hosts would hold up every other site.
 
 ### Limiting Visitors
 
