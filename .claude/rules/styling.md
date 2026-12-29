@@ -31,7 +31,7 @@ Reach for the primitives in `components/UI/` (`Button` and `ButtonLink`, `Segmen
 - Each shadow has one job: `shadow-window` (the landing demo), `shadow-menu` (dropdowns and the failed copy note), `shadow-panel` and `shadow-sheet` (the details), `shadow-field` (the landing address field), `shadow-segment` (the chosen segment), and `shadow-focus` and `shadow-error` (the glow around a focused text field, red while it's invalid). All but those last two are tinted with ink.
 - Corners stay small. Buttons and fields are 6px, smaller controls and the button inside the landing address field 5px, and the demo window, menus, and 44px touch buttons 8px, which is the most anything gets apart from the detail sheet's 12px top corners. The segmented track and boxed select sit between at 7px.
 - No pills, `rounded-full` controls, heavily rounded floating cards, or glassmorphism.
-- App text runs 12 to 15px, apart from the larger status codes in the details. Nothing primary goes below 12px, though a secondary hint such as a keyboard shortcut can.
+- App text runs 12 to 15px, apart from the larger status codes in the details and the fields on touch screens. Nothing primary goes below 12px, though a secondary hint such as a keyboard shortcut can.
 - A ghost button is padded tighter than a filled one, and the details' close button reaches into the header's padding, so their label or icon lines up with nearby text.
 - Selection is never an underline. Segmented controls lift the chosen segment onto white, filter tabs set the active tab in ink, and the selected report row takes the accent.
 
