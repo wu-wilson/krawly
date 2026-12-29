@@ -143,9 +143,9 @@ const firstAddressError = (err: unknown): unknown =>
 const describeError = (err: unknown): string => {
   const cause = firstAddressError(unwrapFetchFailed(err));
   if (cause instanceof BlockedUrlError) return cause.message;
-  if (cause instanceof Error && 'code' in cause && cause.code === 'ENOTFOUND') return 'Hostname could not be resolved';
-  if (cause instanceof Error && 'code' in cause && cause.code === 'EAI_AGAIN') return 'Hostname lookup failed';
   if (cause instanceof Error && cause.name === 'TimeoutError') return 'Request timed out';
+  if (cause instanceof Error && 'code' in cause && cause.code === 'ETIMEOUT') return 'Request timed out';
+  if (cause instanceof Error && 'syscall' in cause && String(cause.syscall).startsWith('query')) return 'Hostname lookup failed';
   // Node ends some certificate errors with a tip for whoever runs the server.
   return cause instanceof Error ? cause.message.split('; ')[0] : 'Unknown error';
 };

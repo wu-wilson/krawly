@@ -1,9 +1,15 @@
-import { lookup } from 'dns';
+import { BADNAME, NODATA, NOTFOUND, Resolver } from 'dns/promises';
 import { isIP } from 'net';
 
 import ipaddr from 'ipaddr.js';
 
+import type { LookupAddress } from 'dns';
 import type { LookupFunction } from 'net';
+
+const LOOKUP_TIMEOUT_MS = 2000;
+const LOOKUP_TRIES = 2;
+const LOCALHOST_NAME = /(^|\.)localhost\.?$/;
+const NO_SUCH_HOST = new Set<string | undefined>([BADNAME, NODATA, NOTFOUND]);
 
 export class BlockedUrlError extends Error {
   constructor(message: string) {
@@ -36,21 +42,31 @@ export const assertIpLiteralIsPublic = (url: URL): void => {
   }
 };
 
+const withFamily = (family: number) => (ips: string[]): LookupAddress[] => ips.map((address) => ({ address, family }));
+
+const resolveHostname = async (hostname: string): Promise<LookupAddress[]> => {
+  if (LOCALHOST_NAME.test(hostname)) return [{ address: '127.0.0.1', family: 4 }];
+
+  const resolver = new Resolver({ timeout: LOOKUP_TIMEOUT_MS, tries: LOOKUP_TRIES });
+  const answers = await Promise.allSettled([
+    resolver.resolve4(hostname).then(withFamily(4)),
+    resolver.resolve6(hostname).then(withFamily(6)),
+  ]);
+
+  const addresses = answers.flatMap((answer) => (answer.status === 'fulfilled' ? answer.value : []));
+  if (addresses.length > 0) return addresses;
+
+  const failures: NodeJS.ErrnoException[] = answers.flatMap((answer) => (answer.status === 'rejected' ? [answer.reason] : []));
+  throw failures.find(({ code }) => !NO_SUCH_HOST.has(code)) ?? new BlockedUrlError('Hostname could not be resolved');
+};
+
 export const lookupPublicAddressesOnly: LookupFunction = (hostname, options, callback) => {
-  lookup(hostname, { ...options, all: true }, (err, addresses) => {
-    if (err) {
-      callback(err, '');
-      return;
-    }
-    if (addresses.length === 0) {
-      callback(new BlockedUrlError('Hostname could not be resolved'), '');
-      return;
-    }
-    if (addresses.some(({ address }) => isBlockedIp(address))) {
-      callback(new BlockedUrlError('Target address is in a blocked range'), '');
-      return;
-    }
-    if (options.all) callback(null, addresses);
-    else callback(null, addresses[0].address, addresses[0].family);
-  });
+  resolveHostname(hostname).then(
+    (addresses) => {
+      if (addresses.some(({ address }) => isBlockedIp(address))) callback(new BlockedUrlError('Target address is in a blocked range'), '');
+      else if (options.all) callback(null, addresses);
+      else callback(null, addresses[0].address, addresses[0].family);
+    },
+    (err: Error) => callback(err, ''),
+  );
 };
