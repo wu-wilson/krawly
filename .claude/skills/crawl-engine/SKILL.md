@@ -76,6 +76,8 @@ A start page that redirects can move the scope, so the host always follows the f
 2. **The first address on the final host.** example.com/docs going to docs.example.com and then to its `/welcome` covers all of docs.example.com.
 3. **The final URL.** `/docs` going to `/en/docs` covers `/en/docs`.
 
+So a section can turn into the whole site, as when `/docs` goes to `/` or to a page file beside it, like `/docs.html`. A note then says where the address redirects and that links are followed across the whole site (`redirectsToWholeSite`), since someone could take the map for just their section.
+
 After any redirect, the final URL also becomes an alias of the start page, so links back to it join the start node instead of adding a duplicate.
 
 Crawl whole site starts from the home page of the host the section landed on. If the start page failed, it uses the typed address's host instead, since the redirect may have gone to a site the visitor never meant, such as a sign-in page.

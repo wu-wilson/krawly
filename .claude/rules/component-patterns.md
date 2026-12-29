@@ -16,7 +16,7 @@ The store batches a crawl's updates with `queueMicrotask`. Mutations happen in p
 
 - Prefer a primitive or a stable object (`s.stats`, `selectRoot`, `selectRootFailed`, `selectNoMatches`, `s.nodes.get(id)`) over the whole Map.
 - For a handful of nodes or edges, select just those with `useShallow`, as `LinkRows` and `PathTrail` do. Edges are keyed by the two pages they join (`edgeKey`), so finding one doesn't mean searching tens of thousands.
-- Use `useCrawlHosts`, `useStatusLine`, and `useCrawlNotes` for the hosts, the status sentence, and the notes on what the crawl left out.
+- Use `useCrawlHosts`, `useStatusLine`, and `useCrawlNotes` for the hosts, the status sentence, and the notes on what the crawl covers and leaves out.
 - Inside event handlers, read `useCrawlStore.getState()`.
 
 Filtering and counting are pure helpers in `store/filters.ts`. Exports go through them too, so a file holds only the pages that pass the filters, and JSON only the edges between them. The CSV's Linked from column still lists every page that links to a row, including ones the filters hide. Each file's blob URL is revoked in a `setTimeout`, because revoking it right after the click can cancel the download in some browsers.

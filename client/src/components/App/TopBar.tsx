@@ -32,7 +32,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
   const rechecked = useCrawlStore((s) => s.recheckIds !== null);
   const noMatchTitle = useCrawlStore((s) => (selectNoMatches(s) && !selectRootFailed(s) ? noMatchCopy(s.filter).title : ''));
   const { host } = useCrawlHosts();
-  const { section, limit } = useCrawlNotes();
+  const { section, redirect, limit } = useCrawlNotes();
   const statusLine = useStatusLine();
   const { copy, state: copyState } = useCopy();
   const [announcing, setAnnouncing] = useState(false);
@@ -49,7 +49,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
 
   const copyResult = copyState === 'idle' ? null : COPY_RESULTS[copyState];
   const announcement = crawlAnnouncement(status, host, statusLine);
-  const crawlState = rootFailed ? announcement : [`${announcement}.`, section, limit].filter(Boolean).join(' ');
+  const crawlState = rootFailed ? announcement : [`${announcement}.`, section, redirect, limit].filter(Boolean).join(' ');
   const runState = rechecked ? recheckAnnouncement(status, statusLine) : crawlState;
 
   return (

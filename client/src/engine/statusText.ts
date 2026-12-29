@@ -282,6 +282,15 @@ export const mapSummary = (host: string, counts: { total: number; broken: number
 
 export const sectionSentence = (scopeUrl: string): string => `Only links inside ${sectionName(scopeUrl)} are followed in this crawl.`;
 
+export const redirectSentence = (startUrl: string, landingUrl: string): string =>
+  `${shortName(startUrl, hostOf(landingUrl))} redirects to ${landingName(landingUrl, startUrl)}, so this crawl follows links across the whole site.`;
+
+const landingName = (landingUrl: string, startUrl: string): string => {
+  const { hostname, pathname } = new URL(landingUrl);
+  if (hostname !== hostOf(startUrl)) return hostname;
+  return pathname === '/' ? 'the home page' : shortName(landingUrl, hostname);
+};
+
 export const limitSentence = (firstLeftOutUrl: string, scopeUrl: string): string => {
   const limit = `Krawly checks up to ${CRAWL_LIMITS.maxUrls} pages in one crawl`;
   if (coversWholeSite(scopeUrl)) return `${limit}, so pages further from your start page aren’t included.`;
@@ -330,7 +339,12 @@ export const shortPath = (path: string): string => {
   return wholeChars.length <= MAX_SHORT_PATH_CHARS ? short : `${wholeChars.slice(0, MAX_SHORT_PATH_CHARS - 1).join('')}…`;
 };
 
-const sectionName = (scopeUrl: string): string => shortPath(displayPath(scopeUrl, hostOf(scopeUrl)));
+const shortName = (url: string, scopeHost: string): string => {
+  const { origin, pathname } = new URL(url);
+  return shortPath(displayPath(`${origin}${pathname}`, scopeHost));
+};
+
+const sectionName = (scopeUrl: string): string => shortName(scopeUrl, hostOf(scopeUrl));
 
 export const displayPath = (url: string, scopeHost: string): string => {
   try {
