@@ -20,6 +20,7 @@ interface PageCheck extends ProxyReply {
 
 const PROXY_REPLY_HEAD_START_MS = 2000;
 const CLIENT_TIMEOUT_MS = CRAWL_LIMITS.requestTimeoutMs + PROXY_REPLY_HEAD_START_MS;
+const PROXY_REFUSED_ADDRESS = 400;
 
 const classifyStatus = (httpStatus: number, redirected: boolean): NodeStatus => {
   if (httpStatus >= 200 && httpStatus < 300) return redirected ? 'redirect' : 'healthy';
@@ -46,18 +47,17 @@ const isProxyResponse = (data: unknown): data is ProxyResponse =>
   'redirects' in data &&
   Array.isArray(data.redirects);
 
-const proxyFailure = (message: string): ProxyReply => ({
-  proxyFailed: true,
-  response: {
-    status: 0,
-    headers: {},
-    responseTime: 0,
-    body: null,
-    finalUrl: null,
-    redirects: [],
-    error: message,
-  },
+const noResponse = (error: string): ProxyResponse => ({
+  status: 0,
+  headers: {},
+  responseTime: 0,
+  body: null,
+  finalUrl: null,
+  redirects: [],
+  error,
 });
+
+const proxyFailure = (message: string): ProxyReply => ({ proxyFailed: true, response: noResponse(message) });
 
 const fetchViaProxy = async (proxyBaseUrl: string, url: string, headOnly: boolean, signal: AbortSignal): Promise<ProxyReply> => {
   const proxyUrl = `${proxyBaseUrl}/${headOnly ? 'head' : 'fetch'}?url=${encodeURIComponent(url)}`;
@@ -76,6 +76,7 @@ const fetchViaProxy = async (proxyBaseUrl: string, url: string, headOnly: boolea
     // Safari can finish reading a reply after its request is aborted.
     signal.throwIfAborted();
     if (response.ok && isProxyResponse(data)) return { response: data, proxyFailed: false };
+    if (response.status === PROXY_REFUSED_ADDRESS) return { response: noResponse('Invalid address'), proxyFailed: false };
     return proxyFailure(response.status === 429 ? 'Proxy rate limit' : `Proxy error ${response.status}`);
   } catch (err: unknown) {
     signal.throwIfAborted();

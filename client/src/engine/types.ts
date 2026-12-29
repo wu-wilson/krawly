@@ -32,7 +32,7 @@ export interface CrawlNode {
   error: string | null;
   headers: Record<string, string> | null;
   parentId: string | null;
-  recheck?: 'checking' | 'answered' | 'proxyFailed';
+  recheck?: 'checking' | 'answered' | 'failed';
   keptEarlierResult?: boolean;
 }
 
