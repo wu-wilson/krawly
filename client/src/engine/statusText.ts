@@ -329,7 +329,12 @@ export const shortPath = (path: string): string => {
   return wholeChars.length <= MAX_SHORT_PATH_CHARS ? short : `${wholeChars.slice(0, MAX_SHORT_PATH_CHARS - 1).join('')}…`;
 };
 
-const sectionName = (scopeUrl: string): string => shortPath(displayPath(scopeUrl, hostOf(scopeUrl)));
+const shortName = (url: string, scopeHost: string): string => {
+  const { origin, pathname } = new URL(url);
+  return shortPath(displayPath(`${origin}${pathname}`, scopeHost));
+};
+
+const sectionName = (scopeUrl: string): string => shortName(scopeUrl, hostOf(scopeUrl));
 
 export const displayPath = (url: string, scopeHost: string): string => {
   try {
