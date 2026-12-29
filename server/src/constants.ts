@@ -1,6 +1,6 @@
-import dotenv from 'dotenv';
+import { existsSync } from 'fs';
 
-dotenv.config({ quiet: true });
+if (existsSync('.env')) process.loadEnvFile();
 
 const intFromEnv = (name: string, fallback: number): number => {
   const value = Number(process.env[name]);
