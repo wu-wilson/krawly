@@ -37,13 +37,9 @@ export const App: React.FC = () => {
 
   useUrlSync();
 
-  const handleChangeAddress = () => {
-    const { startUrl } = useCrawlStore.getState();
-    goHome(startUrl ? withoutAssumedScheme(startUrl) : undefined);
-  };
+  const handleChangeAddress = () => goHome(startUrl ? withoutAssumedScheme(startUrl) : undefined);
 
   const handleRetry = () => {
-    const { startUrl } = useCrawlStore.getState();
     if (startUrl) startCrawl(startUrl);
   };
 
@@ -52,7 +48,6 @@ export const App: React.FC = () => {
   const handleCrawlWholeSite = () => crawlFromHomePage(selectScopeUrl(useCrawlStore.getState()));
 
   const handleCrawlWholeSiteInstead = () => {
-    const { startUrl } = useCrawlStore.getState();
     if (startUrl) crawlFromHomePage(startUrl);
   };
 
