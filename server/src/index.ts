@@ -3,6 +3,7 @@ import express from 'express';
 import { PORT } from './constants';
 import { createCorsMiddleware } from './middleware/cors';
 import { createInFlightLimiter } from './middleware/inFlightLimiter';
+import { limitReplyTime } from './middleware/limitReplyTime';
 import { createRateLimiter } from './middleware/rateLimiter';
 import { requestLogger } from './middleware/requestLogger';
 import { validateUrl } from './middleware/validateUrl';
@@ -11,6 +12,7 @@ import { createProxyHandler } from './proxyHandler';
 const app = express();
 app.disable('x-powered-by');
 
+app.use(limitReplyTime);
 app.use(createCorsMiddleware());
 app.use(requestLogger);
 app.use(createRateLimiter());

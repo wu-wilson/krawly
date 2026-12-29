@@ -83,6 +83,7 @@ Every variable has a working default, so `./launch.sh` runs on a fresh clone wit
 | ----------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `PORT`                  | `3001`    | Port the proxy listens on. Railway sets this itself, so you rarely need to in production. If you change it locally, update the client's `VITE_PROXY_URL` to match. |
 | `REQUEST_TIMEOUT_MS`    | `10000`   | Time limit for one proxied request in milliseconds, including every redirect. The client has the same value in `engine/limits.ts`, so keep the two in sync.        |
+| `REPLY_TIMEOUT_MS`      | `14000`   | Time limit for a whole request in milliseconds, until its reply is sent. The client gives up 2 seconds after `REQUEST_TIMEOUT_MS`, so keep this longer than that.  |
 | `MAX_BODY_SIZE_BYTES`   | `2097152` | Largest response body accepted from a target site, in bytes (2 MB). Anything longer is cut off.                                                                    |
 | `RATE_LIMIT_PER_MINUTE` | `1000`    | Requests allowed per IP per minute, counting an IPv6 client by its /56. Any more get a `429`.                                                                      |
 | `MAX_IN_FLIGHT_PER_IP`  | `24`      | Proxy requests one IP can have open at once, counting an IPv6 client by its /56. Any more get a `429`.                                                             |
