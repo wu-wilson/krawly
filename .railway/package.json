@@ -3,6 +3,6 @@
   "private": true,
   "description": "Railway infrastructure as code for krawly",
   "dependencies": {
-    "railway": "^3.22.0"
+    "railway": "^3.26.0"
   }
 }
