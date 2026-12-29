@@ -86,7 +86,7 @@ export const DemoWindow: React.FC = () => {
       <div ref={windowRef} inert className="select-none overflow-hidden rounded-lg border border-line bg-surface shadow-window">
         <DemoChrome readout={readout} loaderRef={loaderRef} />
 
-        <div ref={mapRef} className={`relative h-[clamp(340px,50vw,604px)] ${DOT_GRID}`}>
+        <div ref={mapRef} className={`relative h-[clamp(340px,50vw,604px)] forced-color-adjust-none ${DOT_GRID}`}>
           <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
           <ZoomControls className="absolute bottom-3.5 right-4" />
         </div>
