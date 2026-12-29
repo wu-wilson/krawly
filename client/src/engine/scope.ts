@@ -36,5 +36,7 @@ export const crawlScope = ({ url, redirects, finalUrl }: Pick<CrawlNode, 'url' |
 
 export const coversWholeSite = (scopeUrl: string): boolean => !scopeUrl || segmentsOf(scopeUrl).length === 0;
 
+export const leavesSection = (url: string, scopeUrl: string): boolean => !coversWholeSite(scopeUrl) && !isInScope(url, scopeUrl);
+
 export const followsLinks = ({ url, resourceType, depth }: Pick<CrawlNode, 'url' | 'resourceType' | 'depth'>, scopeUrl: string): boolean =>
   resourceType === 'page' && depth < CRAWL_LIMITS.maxDepth && isInScope(url, scopeUrl);
