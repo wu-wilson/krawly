@@ -28,8 +28,8 @@ The scene only ever adds pages, so `GraphView` is keyed by the start address. Cr
 
 ## The View
 
-- The map fits itself to the visible area until the visitor pans or zooms, and the fit button turns that back on. It never grows past 1.1 scale, so ultrawide screens get a comfortable map, and never shrinks below 0.68 (`FIT_FLOOR`), past which it centres on the start page.
-- Fitting leaves out the area the details cover and keeps the selected page in view. The sheet covers at most 60% of the map's height (`MAX_SHEET_SHARE`), so short screens always show a strip of map.
+- The map fits itself to the visible area until the visitor pans or zooms, and the fit button turns that back on. A fit never goes past 1.1 scale, so ultrawide screens get a comfortable map, or below 0.68 (`FIT_FLOOR`), where it centres on the start page instead.
+- Fitting leaves out the area the details cover and keeps the selected page in view, and the zoom controls stay clear of the details too. The sheet covers at most 60% of the map's height (`MAX_SHEET_SHARE`), so short screens always show a strip of map.
 - Once someone has moved the map, turning a phone or resizing the window keeps their zoom and whatever was in the middle of the visible area. If that would leave no page on screen, the map fits itself again.
 - The zoom buttons step from where a running zoom is heading, so quick clicks each count in full.
 - Hover is tested again on every frame, so the label and cursor follow the page under a still mouse as the map eases or zooms. Dragging clears it until the mouse next moves on its own.

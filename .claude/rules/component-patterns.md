@@ -35,7 +35,7 @@ The last five sites crawled are kept in `localStorage` (`utils/recentCrawls.ts`)
 
 - A crawl is saved once its start page answers, even with an error like a 404. An address that never answers isn't saved.
 - Saved entries that aren't valid are dropped as they're read. Storage can also be blocked or full, which must never break a crawl or the page.
-- The list is read again just before each write, so tabs keep each other's crawls unless two save at almost the same moment. Removing a row drops whatever is saved for its host, even a newer crawl from another tab.
+- The list is read again each time the menu opens and just before each write, so tabs keep each other's crawls unless two save at almost the same moment. Removing a row drops whatever is saved for its host, even a newer crawl from another tab.
 
 The landing page's address field shows them in a menu (`components/Landing/RecentCrawls.tsx`, with its state and keys in `hooks/useRecentMenu.ts`). With nothing saved, it's a plain text field.
 

@@ -48,7 +48,7 @@ Once a crawl is over, whether it finished or was stopped, "Check broken again" r
 
 A recheck never adds pages or edges. If a fixed page has links, they aren't followed, and its details say so.
 
-A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page as it was if no answer comes. The recheck's own progress goes in the node's `recheck`, which is cleared when a page joins a new one:
+A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page as it was if no answer comes. The recheck's own progress goes in the node's `recheck`, which is cleared when a page joins a new one, so only the latest counts:
 
 - `checking`: its request is in flight, so it reads "Checking" and gets the map's fetching ring. Stopping clears this. Pages still waiting for a slot aren't marked.
 - `answered`: its new answer is in, even when it's another error. It counts as fixed if it's now `healthy` or `redirect` (`isFixed` in `limits.ts`), and as one that couldn't be checked if it's now `blocked`.
