@@ -108,7 +108,7 @@ export const describeFailure = (error: string | null): FailureCopy => {
   if (message.includes('could not be resolved')) {
     return { reason: 'Unknown host', explanation: 'This address doesn’t exist, so Krawly couldn’t reach it.' };
   }
-  if (message.includes('certificate')) {
+  if (message.includes('certificate') && !message.includes('ssl alert number')) {
     return { reason: 'Invalid certificate', explanation: 'The site’s security certificate isn’t valid, so Krawly didn’t connect.' };
   }
   if (message.includes('blocked range')) {
