@@ -10,7 +10,7 @@ interface RedirectHop {
   status: number;
 }
 
-export interface ProxyFetchResult {
+interface ProxyFetchResult {
   status: number;
   headers: Record<string, string>;
   responseTime: number;

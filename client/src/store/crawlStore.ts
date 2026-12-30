@@ -7,9 +7,8 @@ import { crawlScope } from '../engine/scope';
 import { URL_PARAMS, readUrlState } from '../utils/urlState';
 
 import type { CrawlEdge, CrawlNode, CrawlStatus, RecheckProgress } from '../engine/types';
+import type { AppView } from '../utils/urlState';
 import type { CrawlStats, FilterState } from './filters';
-
-export type AppView = 'graph' | 'report';
 
 export const DEFAULT_VIEW: AppView = 'graph';
 
