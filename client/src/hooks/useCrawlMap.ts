@@ -142,9 +142,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
 
   const refit = useCallback(
     (animate: boolean) => {
-      const fitted = fitView(scene.bounds(), area());
-      const at = selectedPosition();
-      const target = at && !isInView(fitted, at.x, at.y, area()) ? centerOn(fitted, at.x, at.y, area()) : fitted;
+      const target = fitView(scene.bounds(), area(), selectedPosition());
       if (animate) animateTo(target);
       else motion.jumpTo(target);
     },
