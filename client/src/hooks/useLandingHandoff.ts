@@ -16,10 +16,10 @@ interface UseLandingHandoffReturn {
 }
 
 export const useLandingHandoff = (startCrawl: (url: string) => void, clearCrawl: () => void): UseLandingHandoffReturn => {
-  const [sharedUrl] = useState(() => readUrlState().startUrl);
+  const [{ startUrl: sharedUrl, rejectedAddress }] = useState(readUrlState);
   const [showLanding, setShowLanding] = useState(sharedUrl === null);
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [draftAddress, setDraftAddress] = useState<string | undefined>(undefined);
+  const [draftAddress, setDraftAddress] = useState(rejectedAddress);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoStartedRef = useRef(false);
 

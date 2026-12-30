@@ -35,6 +35,8 @@ The URL holds the crawl's address, the view, and the filters, so a link shares a
 
 On load, the store restores the view and filters (`utils/urlState.ts`), but only when the URL has a crawl address too, since they belong to that crawl. `useLandingHandoff` starts it in a layout effect, so the landing page never flashes, and only once, though Strict Mode runs effects twice in development.
 
+An address `toCrawlUrl` rejects goes in the landing page's field instead, with the error already showing. Unlike Change address, it doesn't move focus there, since the page is still loading and a phone could open its keyboard.
+
 Changing the value of a view or filter, such as `styles` for stylesheets, breaks links people already have.
 
 ## Recent Crawls
