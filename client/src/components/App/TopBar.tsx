@@ -31,7 +31,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
   const rootFailed = useCrawlStore(selectRootFailed);
   const rechecked = useCrawlStore((s) => s.recheckIds !== null);
   const noMatchTitle = useCrawlStore((s) =>
-    selectNoMatches(s) && !selectRootFailed(s) ? noMatchCopy(s.filter, s.crawlEndReason).title : '',
+    selectNoMatches(s) && !selectRootFailed(s) ? noMatchCopy(s.filter, s.endReason).title : '',
   );
   const { host } = useCrawlHosts();
   const { section, redirect, limit } = useCrawlNotes();

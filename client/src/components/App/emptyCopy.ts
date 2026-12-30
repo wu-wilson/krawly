@@ -24,7 +24,7 @@ const GOOD_NEWS: Record<Exclude<FilterState['statusFilter'], 'all'>, EmptyCopy> 
   slow: { title: 'No slow pages', body: `Every page that loaded did so in under ${plural(SLOW_RESPONSE_MS / 1000, 'second')}.` },
 };
 
-export const noMatchCopy = ({ statusFilter, typeFilter, search }: FilterState, crawlEndReason: EndReason | null): EmptyCopy => {
+export const noMatchCopy = ({ statusFilter, typeFilter, search }: FilterState, endReason: EndReason | null): EmptyCopy => {
   const query = search.trim();
   const type = TYPE_NOUNS[typeFilter];
 
@@ -47,8 +47,8 @@ export const noMatchCopy = ({ statusFilter, typeFilter, search }: FilterState, c
           title: `No ${STATUS_WORD[statusFilter]} ${type}`,
           body: `None of the ${type} Krawly could check are ${STATUS_WORD[statusFilter]}.`,
         };
-  if (crawlEndReason === 'finished') return goodNews;
-  if (crawlEndReason === 'stopped') {
+  if (endReason === 'finished') return goodNews;
+  if (endReason === 'stopped') {
     return {
       title: `${goodNews.title} to show`,
       body: 'The crawl was stopped before Krawly checked every page, so there could be some it missed.',

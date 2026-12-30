@@ -12,9 +12,9 @@ interface NoMatchesProps {
 
 export const NoMatches: React.FC<NoMatchesProps> = ({ className }) => {
   const filter = useCrawlStore((s) => s.filter);
-  const crawlEndReason = useCrawlStore((s) => s.crawlEndReason);
+  const endReason = useCrawlStore((s) => s.endReason);
   const clearFilters = useCrawlStore((s) => s.clearFilters);
-  const copy = noMatchCopy(filter, crawlEndReason);
+  const copy = noMatchCopy(filter, endReason);
 
   return (
     <EmptyState
