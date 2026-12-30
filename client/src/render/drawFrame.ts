@@ -1,6 +1,6 @@
 import { MAP_COLORS } from './colors';
 import { cutCubic } from './cubic';
-import { NODE_R, START_RING_R } from './motion';
+import { NODE_R, SELECTION_HALO_R, START_RING_R } from './motion';
 
 import type { FrameLabel, FrameNode, GraphFrame, NodeGlyph, ViewTransform } from './frame';
 
@@ -64,7 +64,7 @@ export const drawFrame = (
     strokeCircle(ctx, x, y, NODE_R + 5);
     ctx.globalAlpha = frame.alpha * alpha * 0.22;
     ctx.lineWidth = 1;
-    strokeCircle(ctx, x, y, NODE_R + 11);
+    strokeCircle(ctx, x, y, SELECTION_HALO_R);
   }
 
   const { k, x, y } = view;
