@@ -3,6 +3,7 @@ import { describeFailure, describeStatus, explainFailure, plural, shortName } fr
 import { TYPE_NOUNS } from './options';
 
 import type { CrawlNode } from '../../engine/types';
+import type { EndReason } from '../../store/crawlStore';
 import type { FilterState } from '../../store/filters';
 import type { WholeSiteChance } from './wholeSiteChance';
 
@@ -23,7 +24,7 @@ const GOOD_NEWS: Record<Exclude<FilterState['statusFilter'], 'all'>, EmptyCopy> 
   slow: { title: 'No slow pages', body: `Every page that loaded did so in under ${plural(SLOW_RESPONSE_MS / 1000, 'second')}.` },
 };
 
-export const noMatchCopy = ({ statusFilter, typeFilter, search }: FilterState): EmptyCopy => {
+export const noMatchCopy = ({ statusFilter, typeFilter, search }: FilterState, endReason: EndReason | null): EmptyCopy => {
   const query = search.trim();
   const type = TYPE_NOUNS[typeFilter];
 
@@ -38,11 +39,22 @@ export const noMatchCopy = ({ statusFilter, typeFilter, search }: FilterState): 
     };
   }
   if (statusFilter === 'all') return { title: `No ${type} found`, body: `Krawly hasn’t found any ${type} on this site.` };
-  if (typeFilter === 'all') return GOOD_NEWS[statusFilter];
-  return {
-    title: `No ${STATUS_WORD[statusFilter]} ${type}`,
-    body: `None of the ${type} Krawly could check are ${STATUS_WORD[statusFilter]}.`,
-  };
+
+  const goodNews =
+    typeFilter === 'all'
+      ? GOOD_NEWS[statusFilter]
+      : {
+          title: `No ${STATUS_WORD[statusFilter]} ${type}`,
+          body: `None of the ${type} Krawly could check are ${STATUS_WORD[statusFilter]}.`,
+        };
+  if (endReason === 'finished') return goodNews;
+  if (endReason === 'stopped') {
+    return {
+      title: `${goodNews.title} to show`,
+      body: 'The crawl was stopped before Krawly checked every page, so there could be some it missed.',
+    };
+  }
+  return { title: `${goodNews.title} yet`, body: 'Krawly hasn’t checked every page, so there could still be some to find.' };
 };
 
 const NEXT_STEP: Record<WholeSiteChance, string> = {

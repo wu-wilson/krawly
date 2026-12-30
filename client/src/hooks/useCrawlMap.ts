@@ -72,13 +72,13 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
   const area = useCallback((): ViewArea => {
     const { width, height } = sizeRef.current;
     const { insetRight, insetBottom } = insetsRef.current;
-    return { width, height, insetRight, insetBottom: Math.min(insetBottom, height * MAX_SHEET_SHARE) };
+    return { width: width - insetRight, height: height - Math.min(insetBottom, height * MAX_SHEET_SHARE) };
   }, []);
 
   const draw = useCallback(
     (now: number) => {
       const ctx = canvasRef.current?.getContext('2d');
-      const { width, height, dpr } = sizeRef.current;
+      const { width, dpr } = sizeRef.current;
       if (!ctx || width === 0) return;
       const view = motion.current();
       const host = hostRef.current;
@@ -87,8 +87,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
         labelFor: (node: CrawlNode) => shortPath(displayPath(node.url, host)),
         labelSize: LABEL_PX / view.k,
       });
-      const { insetRight, insetBottom } = area();
-      drawFrame(ctx, frame, view, dpr, { width: width - insetRight, height: height - insetBottom });
+      drawFrame(ctx, frame, view, dpr, area());
     },
     [scene, motion, area],
   );
@@ -288,8 +287,8 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
 
   const zoomBy = (factor: number) => {
     autoFitRef.current = false;
-    const { width, height, insetRight: right, insetBottom: bottom } = area();
-    animateTo(zoomAround(motion.target(), factor, (width - right) / 2, (height - bottom) / 2), ZOOM_MS);
+    const { width, height } = area();
+    animateTo(zoomAround(motion.target(), factor, width / 2, height / 2), ZOOM_MS);
   };
 
   return {

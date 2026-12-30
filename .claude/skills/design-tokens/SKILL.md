@@ -44,7 +44,7 @@ Canvas can't read CSS variables, so the map's colors are hex in `client/src/rend
 
 ## Typography
 
-- Instrument Sans 400, 500, and 600 from Google Fonts, loaded in `index.html`, with system-ui as the fallback.
+- Instrument Sans 400, 500, and 600, with system-ui as the fallback. The two variable files in `client/src/fonts/`, Latin and Latin Extended, are copies of the ones Google Fonts serves. `index.html` preloads the Latin one, so the page doesn't flash the fallback first.
 - Landing: headline `clamp(32px, 3.2vw, 46px)` at -0.03em, body 17px, spec heading `clamp(24px, 2.2vw, 30px)`.
 - App: status codes are 26px in the detail panel and 24px in the sheet, both 500.
 - `text-xs` and `text-sm` have fixed line heights, so text that overrides their size keeps the line of the step it's based on.
@@ -85,7 +85,7 @@ Sizes are in map units, which are pixels at a zoom of 1.
 
 - Labels are Instrument Sans 500 in ink-2 on a canvas-colored halo, at 11.5px on screen (10.4px in the landing demo). They sit on the side facing the start page. The gap beside one scales with it, so zooming in never runs a node into its label.
 - The start page's label is 600 ink, below and to the right of its ring, between its first two branches. It shows the host, or the path when a crawl starts below the root.
-- The first ring is labeled while it has 12 pages or fewer (`MAX_SECTION_LABELS`), and any other page while hovered.
+- The first ring is labeled while it has 12 pages or fewer (`MAX_FIRST_RING_LABELS`), and any other page while hovered.
 - Paths over 28 characters are shortened, to "…/last-segment" when they have more than one segment (`shortPath`).
 
 ## Logo and Icons
