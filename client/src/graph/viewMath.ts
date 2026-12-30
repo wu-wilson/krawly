@@ -1,3 +1,5 @@
+import { SELECTION_HALO_R } from '../render/motion';
+
 import type { ViewTransform } from '../render/frame';
 import type { MapLayout } from './layout';
 
@@ -27,8 +29,13 @@ export const fitView = (bounds: MapLayout['bounds'], area: ViewArea): ViewTransf
   const h = bounds.maxY - bounds.minY + LABEL_MARGIN_Y * 2;
   const fit = Math.min(availW / w, availH / h, FIT_MAX);
   const k = Math.max(fit, FIT_FLOOR);
-  const cx = fit >= FIT_FLOOR ? (bounds.minX + bounds.maxX) / 2 : 0;
-  const cy = fit >= FIT_FLOOR ? (bounds.minY + bounds.maxY) / 2 : 0;
+  const center = (min: number, max: number, size: number): number => {
+    if (fit >= FIT_FLOOR) return (min + max) / 2;
+    const reach = size / 2 / k - SELECTION_HALO_R;
+    return max - min > reach * 2 ? 0 : Math.max(max - reach, Math.min(0, min + reach));
+  };
+  const cx = center(bounds.minX, bounds.maxX, area.width);
+  const cy = center(bounds.minY, bounds.maxY, area.height);
   return { k, x: PAD + availW / 2 - cx * k, y: PAD + availH / 2 - cy * k };
 };
 

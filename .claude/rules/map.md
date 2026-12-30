@@ -22,11 +22,11 @@ It's built in three layers, each pure where it can be:
 
 - **`render/`** draws one `GraphFrame` on a canvas (`drawFrame.ts`), with its colors in `colors.ts`, and places labels (`labels.ts`). It knows nothing about crawls, so the landing demo uses it too.
 - **`graph/`** places the nodes (`layout.ts`), tracks each one's animation and builds frames from it (`mapScene.ts`), and eases and coasts the view (`viewMotion.ts`). The view's math is in `viewMath.ts`.
-- **`hooks/`** connects it to the page. `useCrawlMap.ts` follows the store, moves the view, and draws only while something is moving. `useMapGestures.ts` turns pointer and wheel input into gestures. `useCanvasSurface.ts` matches a canvas to its box and pixel density, and repaints right after a resize or once the browser hands back a canvas it lost, since both clear it.
+- **`hooks/`** connects it to the page. `useCrawlMap.ts` follows the store, moves the view, and draws only while something is moving. `useMapGestures.ts` turns pointer and wheel input into gestures. `useCanvasSurface.ts` matches a canvas to its box and pixel density, and repaints right after a resize or once the browser hands back a canvas it lost, since both clear it. It also repaints as each font file loads, so no label stays in the fallback font. Safari never fires `loadingdone`, so one listener for the whole app waits on each face's `loaded` promise and tells the canvases on screen. A canvas can't wait on it itself, since a face no page needs never settles and would keep every old canvas in memory.
 
 ## The View
 
-- The map fits itself to the visible area until the visitor pans or zooms, and the fit button turns that back on. A fit never goes past 1.1 scale, so ultrawide screens get a comfortable map, or below 0.68 (`FIT_FLOOR`), where it centres on the start page instead. The landing demo never draws below that either, so it crops the outer rings when they can't fit.
+- The map fits itself to the visible area until the visitor pans or zooms, and the fit button turns that back on. A fit never goes past 1.1 scale, so ultrawide screens get a comfortable map, or below 0.68 (`FIT_FLOOR`), where it centres on the start page to stay steady as pages join, and moves off it only as far as it takes to show every page across or down. The landing demo never draws below that either, so it crops the outer rings when they can't fit.
 - A fit keeps the selected page in view, and the zoom controls stay clear of the details.
 - Once someone has moved the map, turning a phone or resizing the window keeps their zoom and whatever was in the middle of the visible area. If that would leave no page on screen, the map fits itself again.
 - The zoom buttons step from where a running zoom is heading, so quick clicks each count in full.
@@ -53,7 +53,7 @@ Dragging pans with momentum, two fingers pinch and pan, the wheel zooms around t
 
 A canvas that handles its own gestures needs these, on top of "Dragging" in `component-patterns.md`:
 
-- Once the page itself is zoomed in (`usePageZoomed`), `touch-none` switches to `touch-manipulation` and fingers move the page instead of the map. Otherwise a map that fills the zoomed view would leave no way to move on or zoom back out.
+- Once the page itself is zoomed in (`usePageZoomed`), `touch-none` switches to `touch-manipulation` and fingers, trackpads, and wheels move the page instead of the map. Otherwise a map that fills the zoomed view would leave no way to move on or zoom back out. A gesture that starts on a zoomed page belongs to the page until it ends, or a pinch out that carries on past normal size would shrink the map. The wheel tells by `cancelable`, which turns false for the rest of a gesture once its first event isn't prevented.
 - `select-none [-webkit-touch-callout:none]` and an `onContextMenu` that prevents the default, if it shouldn't open the system's long-press or right-click menu.
 - Wheel listeners attached in `useEffect` with `{ passive: false }`. React attaches `onWheel` as passive, so `preventDefault()` inside it is ignored and a trackpad pinch would zoom the page too.
 

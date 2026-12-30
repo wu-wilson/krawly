@@ -9,6 +9,7 @@ export const URL_PARAMS = { startUrl: 'u', view: 'view', status: 'status', type:
 
 interface UrlState {
   startUrl: string | null;
+  rejectedAddress?: string;
   view?: AppView;
   filter: Partial<FilterState>;
 }
@@ -20,9 +21,9 @@ const pick = <T extends string>(options: readonly T[], value: string | null): T 
 
 export const readUrlState = (): UrlState => {
   const params = new URLSearchParams(window.location.search);
-  const rawStartUrl = params.get(URL_PARAMS.startUrl);
-  const startUrl = rawStartUrl ? toCrawlUrl(rawStartUrl) : null;
-  if (!startUrl) return { startUrl: null, filter: {} };
+  const address = params.get(URL_PARAMS.startUrl)?.trim();
+  const startUrl = address ? toCrawlUrl(address) : null;
+  if (!startUrl) return { startUrl: null, rejectedAddress: address, filter: {} };
 
   const filter: Partial<FilterState> = {};
 

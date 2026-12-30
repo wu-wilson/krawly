@@ -15,18 +15,19 @@ interface UrlFieldProps {
 
 const INVALID_MESSAGE = 'That doesn’t look like a web address. Try something like example.com.';
 
-export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue, className }) => {
-  const [value, setValue] = useState(initialValue ?? '');
-  const [failedSubmits, setFailedSubmits] = useState(0);
+export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue = '', className }) => {
+  const rejectedOnArrival = initialValue !== '' && !toCrawlUrl(initialValue);
+  const [value, setValue] = useState(initialValue);
+  const [failedSubmits, setFailedSubmits] = useState(rejectedOnArrival ? 1 : 0);
   const inputRef = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const errorId = useId();
 
   useEffect(() => {
-    if (!initialValue) return;
+    if (!initialValue || rejectedOnArrival) return;
     inputRef.current?.focus();
     inputRef.current?.select();
-  }, [initialValue]);
+  }, [initialValue, rejectedOnArrival]);
 
   const fill = (text: string) => {
     setValue(text);
