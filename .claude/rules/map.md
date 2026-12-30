@@ -53,7 +53,7 @@ Dragging pans with momentum, two fingers pinch and pan, the wheel zooms around t
 
 A canvas that handles its own gestures needs these, on top of "Dragging" in `component-patterns.md`:
 
-- Once the page itself is zoomed in (`usePageZoomed`), `touch-none` switches to `touch-manipulation` and fingers move the page instead of the map. Otherwise a map that fills the zoomed view would leave no way to move on or zoom back out.
+- Once the page itself is zoomed in (`usePageZoomed`), `touch-none` switches to `touch-manipulation` and fingers, trackpads, and wheels move the page instead of the map. Otherwise a map that fills the zoomed view would leave no way to move on or zoom back out. A gesture that starts on a zoomed page belongs to the page until it ends, or a pinch out that carries on past normal size would shrink the map. The wheel tells by `cancelable`, which turns false for the rest of a gesture once its first event isn't prevented.
 - `select-none [-webkit-touch-callout:none]` and an `onContextMenu` that prevents the default, if it shouldn't open the system's long-press or right-click menu.
 - Wheel listeners attached in `useEffect` with `{ passive: false }`. React attaches `onWheel` as passive, so `preventDefault()` inside it is ignored and a trackpad pinch would zoom the page too.
 
