@@ -85,7 +85,7 @@ Sizes are in map units, which are pixels at a zoom of 1.
 
 - Labels are Instrument Sans 500 in ink-2 on a canvas-colored halo, at 11.5px on screen (10.4px in the landing demo). They sit on the side facing the start page. The gap beside one scales with it, so zooming in never runs a node into its label.
 - The start page's label is 600 ink, below and to the right of its ring, between its first two branches. It shows the host, or the path when a crawl starts below the root.
-- The first ring is labeled while it has 12 pages or fewer (`MAX_SECTION_LABELS`), and any other page while hovered.
+- The first ring is labeled while it has 12 pages or fewer (`MAX_FIRST_RING_LABELS`), and any other page while hovered.
 - Paths over 28 characters are shortened, to "…/last-segment" when they have more than one segment (`shortPath`).
 
 ## Logo and Icons
