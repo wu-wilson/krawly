@@ -206,6 +206,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 
 ### Handling Errors
 
+- `describeFailure` in `statusText.ts` picks what the visitor reads by the words in an error, so rewording one in the proxy or the engine means changing it too. Some of those words come from Node and OpenSSL. When they include `SSL alert number`, the site sent the error, so any certificate it mentions is one the site wanted from Krawly, not its own.
 - A site's failure is a normal answer, a 200 with `status: 0` and an `error`. `proxyFetch` returns it for a redirect it won't follow, and for any `SiteError`, which the target checks throw themselves and `throwSiteError` makes from anything undici reports.
 - Any other error is a bug in the proxy. It reaches `errorHandler`, which logs it with its stack trace and answers with a 500 (see Proxy Failures).
 - The lookup and the interceptor run inside undici, so a bug in either looks like a failed request. `isProxyBug` spots one by its error, a kind JavaScript throws itself and with no `code`. Node's errors do have a `code`, and since a site can cause some of them, they count as the site's. So does anything else, because a list of network errors with one missing would blame the proxy for a site's failure. It can't spot a bug in the interceptor's `onResponseData`, where undici swallows the error, so the page times out and nothing is logged.
