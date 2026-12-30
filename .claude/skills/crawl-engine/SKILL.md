@@ -194,6 +194,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - A HEAD that gets an error is repeated as a GET, since some servers only answer a GET properly. A 429 isn't, because it's asking for fewer requests.
 - `responseTime` covers every hop but leaves out a HEAD that was repeated, since counting both would make a broken link look twice as slow.
 - Requests go over HTTP/1.1. undici would use HTTP/2 wherever a site offers it, which can change how the site responds, so `allowH2` is off.
+- The proxy opens a new connection after each HEAD on purpose. undici closes the old one in case the server wrongly sends a body with its reply. With `reset: false`, a late body can be read as the site's next reply, so working pages show as broken and their links are lost.
 - Raw bytes in a `Location` header are escaped one by one, so the destination is requested as the server sent it, whatever its encoding.
 - Pages are decoded by their byte-order mark, then the charset in their Content-Type, then a `<meta>` near the top, and UTF-8 otherwise. That way links in a legacy encoding resolve as they would in a browser.
 - `MAX_BODY_SIZE_BYTES` limits a page's own bytes, and writing them as JSON can make them longer. A page whose JSON would be over twice that limit is cut to a length that always fits. Few real pages grow that much, but one near the limit in an old encoding can, like Thai in windows-874.
