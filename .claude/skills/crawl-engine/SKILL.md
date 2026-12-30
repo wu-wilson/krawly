@@ -163,7 +163,7 @@ These aren't user-configurable. The proxy enforces the timeout and the redirect 
 - 6 requests at once, which is the only throttle on the client.
 - 3 levels deep.
 - 200 URLs in all.
-- 10 seconds per request. The client aborts 2 seconds later, so the proxy's own timeout reply arrives first. When the client's clock does run out, the proxy never answered.
+- 10 seconds per request. The client aborts 2 seconds later, so the proxy's own timeout reply arrives first. When the client's clock does run out, the proxy never answered. The 2 seconds have their own timer, because Chrome pauses a page the visitor leaves, and on Back it runs an overdue timer before the page can read the replies that came in meanwhile.
 - 5 redirects followed per URL.
 - One attempt per URL, with no retries. The proxy may still repeat a HEAD as a GET (see Making the Request).
 
