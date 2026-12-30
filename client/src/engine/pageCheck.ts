@@ -20,7 +20,6 @@ interface PageCheck {
 }
 
 const PROXY_REPLY_HEAD_START_MS = 2000;
-const CLIENT_TIMEOUT_MS = CRAWL_LIMITS.requestTimeoutMs + PROXY_REPLY_HEAD_START_MS;
 const PROXY_REFUSED_ADDRESS = 400;
 
 const classifyStatus = (httpStatus: number, redirected: boolean): NodeStatus => {
@@ -63,7 +62,9 @@ const proxyFailure = (message: string): ProxyReply => ({ proxyFailed: true, resp
 const fetchViaProxy = async (proxyBaseUrl: string, url: string, headOnly: boolean, signal: AbortSignal): Promise<ProxyReply> => {
   const proxyUrl = `${proxyBaseUrl}/${headOnly ? 'head' : 'fetch'}?url=${encodeURIComponent(url)}`;
   const timeoutController = new AbortController();
-  const timeoutId = setTimeout(() => timeoutController.abort(), CLIENT_TIMEOUT_MS);
+  let timeoutId = setTimeout(() => {
+    timeoutId = setTimeout(() => timeoutController.abort(), PROXY_REPLY_HEAD_START_MS);
+  }, CRAWL_LIMITS.requestTimeoutMs);
   const onAbort = () => timeoutController.abort();
   signal.addEventListener('abort', onAbort);
 

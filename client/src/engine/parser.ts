@@ -27,7 +27,9 @@ const classifyLinkRel = (rel: string, as: string): ResourceType | null => {
   return null;
 };
 
-const LINEAR_TIME_SRCSET_CANDIDATE = /([^\s,](?:\S*[^\s,])?)(?:\s[^,]*)?/g;
+const LEADING_SPACES_AND_CONTROLS = /^[\0- ]+/;
+const LINEAR_TIME_SRCSET_CANDIDATE = /([^\t\n\f\r ,](?:[^\t\n\f\r ]*[^\t\n\f\r ,])?)(?:[\t\n\f\r ][^,]*)?/g;
+const REFRESH_TARGET = /^[\t\n\f\r ]*[\d.]+[\t\n\f\r ]*[;,\t\n\f\r ][\t\n\f\r ]*(?:url[\t\n\f\r ]*=[\t\n\f\r ]*)?(['"]?)(.*)/is;
 
 const srcsetUrls = (srcset: string): string[] =>
   Array.from(srcset.matchAll(LINEAR_TIME_SRCSET_CANDIDATE), (match) => match[1]);
@@ -60,14 +62,14 @@ const resolveBase = (doc: Document, pageUrl: string): string => {
 };
 
 const resolveLink = (rawUrl: string | null, base: string, pageUrl: string): Pick<ParsedLink, 'href' | 'id'> | null => {
-  const trimmed = rawUrl?.trim();
-  if (!trimmed) return null;
-  const pointsAtSamePage = trimmed.startsWith('#') && base === pageUrl;
+  const address = rawUrl?.replace(LEADING_SPACES_AND_CONTROLS, '');
+  if (!address) return null;
+  const pointsAtSamePage = address.startsWith('#') && base === pageUrl;
   if (pointsAtSamePage) return null;
 
   let resolved: URL;
   try {
-    resolved = new URL(trimmed, base);
+    resolved = new URL(address, base);
   } catch {
     return null;
   }
@@ -131,7 +133,7 @@ const findLinks = (doc: Document, html: string, pageUrl: string): ParsedLink[] =
   });
 
   doc.querySelectorAll('meta[http-equiv="refresh" i]').forEach((el) => {
-    const match = (el.getAttribute('content') ?? '').match(/^\s*[\d.]+\s*[;,\s]\s*(?:url\s*=\s*)?(['"]?)(.*)/is);
+    const match = (el.getAttribute('content') ?? '').match(REFRESH_TARGET);
     if (!match) return;
     const [, quote, target] = match;
     add(el, quote ? target.split(quote)[0] : target, 'page');
