@@ -34,7 +34,7 @@ interface Ease {
   start: number;
 }
 
-const FOCUS_CHANNELS = ['dim', 'hover', 'trail', 'ring', 'section'] as const;
+const FOCUS_CHANNELS = ['dim', 'hover', 'trail', 'ring', 'firstRingLabel'] as const;
 
 type FocusChannel = (typeof FOCUS_CHANNELS)[number];
 
@@ -68,7 +68,7 @@ const MOVE_MS = 450;
 const PULSE_MS = 900;
 const STAGGER_MS = 18;
 const MAX_STAGGER_MS = 420;
-const MAX_SECTION_LABELS = 12;
+const MAX_FIRST_RING_LABELS = 12;
 const DIM_FILTERED = 0.16;
 const DIM_UNSELECTED = 0.42;
 const EMPTY_BOUNDS: MapLayout['bounds'] = { minX: 0, maxX: 0, minY: 0, maxY: 0 };
@@ -107,14 +107,14 @@ const settledFocus = (targets: Record<FocusChannel, number>): Record<FocusChanne
     hover: still(targets.hover),
     trail: still(targets.trail),
     ring: still(targets.ring),
-    section: still(targets.section),
+    firstRingLabel: still(targets.firstRingLabel),
   };
 };
 
 export const createMapScene = (): MapScene => {
   const motions = new Map<string, NodeMotion>();
   let bounds = EMPTY_BOUNDS;
-  let sectionCount = 0;
+  let firstRingCount = 0;
 
   const current = (m: NodeMotion, now: number): { x: number; y: number } => {
     const p = easeOutCubic(moveProgress(now - m.moveStart, MOVE_MS));
@@ -159,11 +159,11 @@ export const createMapScene = (): MapScene => {
   const relayout = (stretchX: number, now: number): void => {
     const layout = layoutRadialTree(Array.from(motions.values(), (m) => m.node), stretchX);
     bounds = layout.bounds;
-    sectionCount = 0;
+    firstRingCount = 0;
     for (const [id, point] of layout.points) {
       const m = motions.get(id);
       if (!m) continue;
-      if (m.node.depth === 1) sectionCount += 1;
+      if (m.node.depth === 1) firstRingCount += 1;
       const from = m.placed ? current(m, now) : point;
       m.placed = true;
       m.fromX = from.x;
@@ -205,7 +205,7 @@ export const createMapScene = (): MapScene => {
         hover: node.id === focus.hoveredId ? 1 : 0,
         trail: parent && trail.has(node.id) && trail.has(parent.node.id) ? 1 : 0,
         ring: node.id === focus.selectedId ? 1 : 0,
-        section: node.depth === 1 && sectionCount <= MAX_SECTION_LABELS ? 1 : 0,
+        firstRingLabel: node.depth === 1 && firstRingCount <= MAX_FIRST_RING_LABELS ? 1 : 0,
       };
       if (!m.focus) m.focus = settledFocus(targets);
       for (const channel of FOCUS_CHANNELS) easeToward(m.focus[channel], targets[channel], now);
@@ -254,14 +254,14 @@ export const createMapScene = (): MapScene => {
           overPageAlpha: labelAlpha * Math.max(pagesStillSliding ? alpha : 0, hover),
         });
       } else {
-        const sectionAlpha = labelAlpha * alpha * easedValue(m.focus.section, now);
-        if (sectionAlpha > 0 || hover > 0) {
+        const firstRingAlpha = labelAlpha * alpha * easedValue(m.focus.firstRingLabel, now);
+        if (firstRingAlpha > 0 || hover > 0) {
           labels.push({
             ...labelPlacement(at.x, at.y, m.angle, focus.labelSize),
             text: focus.labelFor(node),
             hovered: node.id === focus.hoveredId,
-            alpha: Math.max(sectionAlpha, hover),
-            overPageAlpha: Math.max(pagesStillSliding ? sectionAlpha : 0, hover),
+            alpha: Math.max(firstRingAlpha, hover),
+            overPageAlpha: Math.max(pagesStillSliding ? firstRingAlpha : 0, hover),
           });
         }
       }
