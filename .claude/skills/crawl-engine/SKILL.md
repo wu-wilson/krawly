@@ -80,7 +80,9 @@ Crawl whole site starts from the home page of the host the section landed on. If
 
 A URL is requested exactly as it was linked, minus its fragment. The normalized form is only a key for spotting duplicates. Requesting it instead would turn every `/about/` link into a redirect to `/about`.
 
-Normalizing drops the fragment, a trailing slash, and a fixed set of tracking params, which match exactly rather than by prefix. It also sorts the query, keeping repeated keys in order, but leaves a query that isn't UTF-8 as written, since re-encoding it would lose bytes.
+Normalizing drops the fragment, a trailing slash, and a fixed set of tracking params, which match exactly rather than by prefix. It also sorts the query, keeping repeated keys in order. A query that isn't UTF-8 keeps its order and its tracking params, since re-encoding it would lose bytes.
+
+Percent-escapes are uppercased, since `%c3` and `%C3` are the same byte. None in a path are decoded, because some servers find `/~user` but not `/%7Euser`.
 
 `toCrawlUrl` rejects hosts without a dot and addresses with a username or password.
 
@@ -96,6 +98,7 @@ The parser skips anything where a check would report a false error:
 
 Beyond that:
 
+- Around an address, only the whitespace a browser ignores is dropped, such as spaces, tabs, and line breaks. A non-breaking space is part of the address, so a link pasted with one is broken. `trim()` and `\s` would drop it and hide that.
 - `srcset` can hold commas inside a URL. It's matched in linear time, so a huge run of commas or spaces can't freeze the tab.
 - A `<meta http-equiv="refresh">` target counts as a page link, and a quoted one ends at its closing quote.
 - Links carrying a username or password are left out entirely, with no node, edge, or check.
@@ -160,7 +163,7 @@ These aren't user-configurable. The proxy enforces the timeout and the redirect 
 - 6 requests at once, which is the only throttle on the client.
 - 3 levels deep.
 - 200 URLs in all.
-- 10 seconds per request. The client aborts 2 seconds later, so the proxy's own timeout reply arrives first. When the client's clock does run out, the proxy never answered.
+- 10 seconds per request. The client aborts 2 seconds later, so the proxy's own timeout reply arrives first. When the client's clock does run out, the proxy never answered. The 2 seconds have their own timer, because Chrome pauses a page the visitor leaves, and on Back it runs an overdue timer before the page can read the replies that came in meanwhile.
 - 5 redirects followed per URL.
 - One attempt per URL, with no retries. The proxy may still repeat a HEAD as a GET (see Making the Request).
 
@@ -170,7 +173,7 @@ The engine reports discoveries and updates through `CrawlerCallbacks`. `hooks/us
 
 `onStartPageAnswered` fires when the start page gives any HTTP response, even a redirect that leads nowhere, and saves the crawl to the visitor's recent crawls.
 
-A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `complete`), so the same controls work for both. `recheckIds` holds the pages in the latest one. From then on the status sentence is about them ("2 of 3 broken pages now work", "1 of 3 works, 1 couldn't be checked"), counted from their nodes by `recheckProgress`.
+A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `complete`), so the same controls work for both. `recheckIds` holds the pages in the latest one. From then on the status sentence is about them ("2 of 3 broken pages now work", "1 of 3 works, 1 couldn't be checked"), counted from their nodes by `recheckProgress`. `endReason` stays about the crawl itself, so a recheck counts as stopped when any of its pages is neither `answered` nor `failed`.
 
 ## The Proxy
 
@@ -194,6 +197,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - A HEAD that gets an error is repeated as a GET, since some servers only answer a GET properly. A 429 isn't, because it's asking for fewer requests.
 - `responseTime` covers every hop but leaves out a HEAD that was repeated, since counting both would make a broken link look twice as slow.
 - Requests go over HTTP/1.1. undici would use HTTP/2 wherever a site offers it, which can change how the site responds, so `allowH2` is off.
+- The proxy opens a new connection after each HEAD on purpose. undici closes the old one in case the server wrongly sends a body with its reply. With `reset: false`, a late body can be read as the site's next reply, so working pages show as broken and their links are lost.
 - Raw bytes in a `Location` header are escaped one by one, so the destination is requested as the server sent it, whatever its encoding.
 - Pages are decoded by their byte-order mark, then the charset in their Content-Type, then a `<meta>` near the top, and UTF-8 otherwise. That way links in a legacy encoding resolve as they would in a browser.
 - `MAX_BODY_SIZE_BYTES` limits a page's own bytes, and writing them as JSON can make them longer. A page whose JSON would be over twice that limit is cut to a length that always fits. Few real pages grow that much, but one near the limit in an old encoding can, like Thai in windows-874.
@@ -202,6 +206,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 
 ### Handling Errors
 
+- `describeFailure` in `statusText.ts` picks what the visitor reads by the words in an error, so rewording one in the proxy or the engine means changing it too. Some of those words come from Node and OpenSSL. When they include `SSL alert number`, the site sent the error, so any certificate it mentions is one the site wanted from Krawly, not its own.
 - A site's failure is a normal answer, a 200 with `status: 0` and an `error`. `proxyFetch` returns it for a redirect it won't follow, and for any `SiteError`, which the target checks throw themselves and `throwSiteError` makes from anything undici reports.
 - Any other error is a bug in the proxy. It reaches `errorHandler`, which logs it with its stack trace and answers with a 500 (see Proxy Failures).
 - The lookup and the interceptor run inside undici, so a bug in either looks like a failed request. `isProxyBug` spots one by its error, a kind JavaScript throws itself and with no `code`. Node's errors do have a `code`, and since a site can cause some of them, they count as the site's. So does anything else, because a list of network errors with one missing would blame the proxy for a site's failure. It can't spot a bug in the interceptor's `onResponseData`, where undici swallows the error, so the page times out and nothing is logged.
@@ -218,4 +223,4 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 
 - Each request is logged on one line. It names the page by its origin and path only, since the rest of an address can be private, and an address the proxy never got to or couldn't use is `N/A`. A reply that never finished says `cut off` if the time limit closed it, or `aborted` if the visitor left.
 - Targets and errors are logged in quotes, and stack traces are indented, so a newline in one can't start a fake log line.
-- Railway sends SIGTERM when a new deploy takes over. The proxy then closes each connection after one more reply, since one in use by a crawl would never fall idle. `drainingSeconds` in `.railway/railway.ts` has to stay above `REPLY_TIMEOUT_MS` so open requests can finish. The signal can arrive twice, once from the host and once from npm, so the handler uses `process.on`. With `process.once`, the second would kill the proxy. The start script uses `exec` so the proxy replaces npm's shell, which could otherwise stop without passing the signal on.
+- Railway sends SIGTERM when a new deploy takes over. The proxy then closes each connection after one more reply, since one in use by a crawl would never fall idle. Idle ones close right away. Node counts one as idle once its reply is ended, even if most of it is still unsent, so `proxyHandler.ts` only ends a reply after sending it. `drainingSeconds` in `.railway/railway.ts` has to stay above `REPLY_TIMEOUT_MS` so open requests can finish. The signal can arrive twice, once from the host and once from npm, so the handler uses `process.on`. With `process.once`, the second would kill the proxy. The start script uses `exec` so the proxy replaces npm's shell, which could otherwise stop without passing the signal on.

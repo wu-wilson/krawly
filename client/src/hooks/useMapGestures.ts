@@ -71,10 +71,14 @@ export const useMapGestures = (
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    let wheelMovesPage = false;
+    let safariPinchMovesPage = false;
     let pinchWheelAt = -Infinity;
     let gestureScale = 1;
 
     const handleWheel = (e: WheelEvent) => {
+      wheelMovesPage = isPageZoomed() || (wheelMovesPage && !e.cancelable);
+      if (wheelMovesPage) return;
       e.preventDefault();
       if (e.ctrlKey) pinchWheelAt = e.timeStamp;
       const mostlySideways = Math.abs(e.deltaY) <= Math.abs(e.deltaX);
@@ -88,7 +92,8 @@ export const useMapGestures = (
     };
 
     const handleSafariPinch = (e: Event) => {
-      if (gestureRef.current.movesPage) return;
+      if (e.type === 'gesturestart') safariPinchMovesPage = isPageZoomed();
+      if (safariPinchMovesPage || gestureRef.current.movesPage) return;
       e.preventDefault();
       const scale = 'scale' in e && typeof e.scale === 'number' ? e.scale : 1;
       const previous = gestureScale;
