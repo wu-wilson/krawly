@@ -13,7 +13,7 @@ export type AppView = 'graph' | 'report';
 
 export const DEFAULT_VIEW: AppView = 'graph';
 
-type EndReason = 'finished' | 'stopped';
+export type EndReason = 'finished' | 'stopped';
 
 interface CrawlState {
   status: CrawlStatus;
@@ -129,7 +129,7 @@ export const useCrawlStore = create<CrawlStore>((set, get) => {
     const state = get();
     if (state.status !== 'crawling' && state.status !== 'paused') return;
     const now = Date.now();
-    set({ status: 'complete', endTime: now, endReason: reason, ...closePause(state, now) });
+    set({ status: 'complete', endTime: now, endReason: state.endReason ?? reason, ...closePause(state, now) });
   };
 
   const resetCrawl = () => set(idleCrawl());
