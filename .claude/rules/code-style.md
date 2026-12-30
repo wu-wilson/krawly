@@ -15,6 +15,7 @@ paths:
 ## React Components
 
 - Write components as `const` arrow functions typed `React.FC<Props>`. `React.FC` can't type a generic one, so write those as `const X = <T extends string>(props: XProps<T>): React.ReactElement`.
+- TypeScript accepts a `React.FC` with a forgotten `return`, so `client/src/react-types.ts` bans `undefined` as a return value and `noImplicitReturns` covers class `render` methods. Keep the file `.ts`, since `skipLibCheck` would hide errors in a `.d.ts`. To return only `children`, write `children ?? null`.
 - `ErrorBoundary` is the one class, since React has no hook for it. It also stops the crawl, which runs outside React and would carry on behind the error page.
 - Name the props interface `{ComponentName}Props` and put it above the component. File-level constants go between the two, and private sub-components and helpers go after the component.
 - When a parent needs a DOM ref, take `ref` as a prop.
