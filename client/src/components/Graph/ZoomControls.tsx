@@ -6,7 +6,6 @@ import { FOCUS_RING_INSET, HOVER_TRANSITION } from '../UI/styles';
 import type { IconName } from '../UI/Icon';
 
 interface ZoomControlsProps {
-  ref?: React.Ref<HTMLDivElement>;
   onZoomOut?: () => void;
   onZoomIn?: () => void;
   onFit?: () => void;
@@ -20,7 +19,7 @@ const SIZES = {
   touch: { group: 'rounded-lg', button: 'h-11 w-11', icon: 16 },
 } as const;
 
-export const ZoomControls: React.FC<ZoomControlsProps> = ({ ref, onZoomOut, onZoomIn, onFit, size = 'sm', className, style }) => {
+export const ZoomControls: React.FC<ZoomControlsProps> = ({ onZoomOut, onZoomIn, onFit, size = 'sm', className, style }) => {
   const spec = SIZES[size];
   const buttons: Array<{ label: string; icon: IconName; onClick?: () => void }> = [
     { label: 'Zoom out', icon: 'minus', onClick: onZoomOut },
@@ -30,7 +29,6 @@ export const ZoomControls: React.FC<ZoomControlsProps> = ({ ref, onZoomOut, onZo
 
   return (
     <div
-      ref={ref}
       role="group"
       aria-label="Zoom"
       data-repeats-while-held
