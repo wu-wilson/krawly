@@ -1,4 +1,4 @@
-import { SELECTION_HALO_R } from '../render/motion';
+import { NODE_R, SELECTION_HALO_R } from '../render/motion';
 
 import type { ViewTransform } from '../render/frame';
 import type { MapLayout } from './layout';
@@ -6,6 +6,11 @@ import type { MapLayout } from './layout';
 export interface ViewArea {
   width: number;
   height: number;
+}
+
+interface MapPoint {
+  x: number;
+  y: number;
 }
 
 export const MAX_SHEET_SHARE = 0.6;
@@ -22,20 +27,29 @@ const LABEL_MARGIN_X = 70;
 const LABEL_MARGIN_Y = 30;
 const IN_VIEW_MARGIN = 40;
 
-export const fitView = (bounds: MapLayout['bounds'], area: ViewArea): ViewTransform => {
+const START_PAGE: MapPoint = { x: 0, y: 0 };
+
+export const fitView = (bounds: MapLayout['bounds'], area: ViewArea, selected: MapPoint | null): ViewTransform => {
   const availW = Math.max(1, area.width - PAD * 2);
   const availH = Math.max(1, area.height - PAD * 2);
   const w = bounds.maxX - bounds.minX + LABEL_MARGIN_X * 2;
   const h = bounds.maxY - bounds.minY + LABEL_MARGIN_Y * 2;
   const fit = Math.min(availW / w, availH / h, FIT_MAX);
   const k = Math.max(fit, FIT_FLOOR);
-  const center = (min: number, max: number, size: number): number => {
+  const spareX = (area.width / k - (bounds.maxX - bounds.minX)) / 2;
+  const spareY = (area.height / k - (bounds.maxY - bounds.minY)) / 2;
+  const outOfView = (at: number, size: number, spare: number): boolean =>
+    spare < NODE_R && Math.abs(at) * k > size / 2 - IN_VIEW_MARGIN;
+  const recenter = selected && (outOfView(selected.x, area.width, spareX) || outOfView(selected.y, area.height, spareY));
+  const middle = recenter ? selected : START_PAGE;
+  const center = (min: number, max: number, size: number, spare: number, fallback: number): number => {
     if (fit >= FIT_FLOOR) return (min + max) / 2;
-    const reach = size / 2 / k - SELECTION_HALO_R;
-    return max - min > reach * 2 ? 0 : Math.max(max - reach, Math.min(0, min + reach));
+    if (spare < NODE_R) return fallback;
+    const reach = size / 2 / k - Math.min(spare, SELECTION_HALO_R);
+    return Math.max(max - reach, Math.min(0, min + reach));
   };
-  const cx = center(bounds.minX, bounds.maxX, area.width);
-  const cy = center(bounds.minY, bounds.maxY, area.height);
+  const cx = center(bounds.minX, bounds.maxX, area.width, spareX, middle.x);
+  const cy = center(bounds.minY, bounds.maxY, area.height, spareY, middle.y);
   return { k, x: PAD + availW / 2 - cx * k, y: PAD + availH / 2 - cy * k };
 };
 
