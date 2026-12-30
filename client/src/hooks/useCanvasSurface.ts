@@ -6,6 +6,12 @@ export interface CanvasSize {
   dpr: number;
 }
 
+const fontLoads = new EventTarget();
+const announceFontLoad = () => fontLoads.dispatchEvent(new Event('load'));
+document.fonts.ready.then(() => {
+  for (const { loaded } of document.fonts) loaded.then(announceFontLoad, announceFontLoad);
+});
+
 export const useCanvasSurface = (
   containerRef: React.RefObject<HTMLElement | null>,
   canvasRef: React.RefObject<HTMLCanvasElement | null>,
@@ -49,20 +55,13 @@ export const useCanvasSurface = (
     observer.observe(wrapper);
     watchDensity();
     canvas.addEventListener('contextrestored', measure);
-
-    let cancelled = false;
-    const repaintLabels = () => {
-      if (!cancelled && size.width > 0) repaintRef.current(size);
-    };
-    document.fonts.ready.then(() => {
-      for (const { loaded } of document.fonts) loaded.then(repaintLabels, repaintLabels);
-    });
+    fontLoads.addEventListener('load', measure);
 
     return () => {
-      cancelled = true;
       observer.disconnect();
       density?.removeEventListener('change', handleDensity);
       canvas.removeEventListener('contextrestored', measure);
+      fontLoads.removeEventListener('load', measure);
     };
   }, [containerRef, canvasRef]);
 };
