@@ -46,7 +46,6 @@ interface NodeMotion {
   toX: number;
   toY: number;
   angle: number;
-  depth: number;
   moveStart: number;
   appearAt: number;
   fetchStart: number | null;
@@ -137,7 +136,6 @@ export const createMapScene = (): MapScene => {
           toX: 0,
           toY: 0,
           angle: 0,
-          depth: 0,
           moveStart: now,
           appearAt,
           fetchStart: isBeingChecked(node) ? now : null,
@@ -165,7 +163,7 @@ export const createMapScene = (): MapScene => {
     for (const [id, point] of layout.points) {
       const m = motions.get(id);
       if (!m) continue;
-      if (point.depth === 1) sectionCount += 1;
+      if (m.node.depth === 1) sectionCount += 1;
       const from = m.placed ? current(m, now) : point;
       m.placed = true;
       m.fromX = from.x;
@@ -173,7 +171,6 @@ export const createMapScene = (): MapScene => {
       m.toX = point.x;
       m.toY = point.y;
       m.angle = point.angle;
-      m.depth = point.depth;
       m.moveStart = now;
     }
   };
@@ -208,7 +205,7 @@ export const createMapScene = (): MapScene => {
         hover: node.id === focus.hoveredId ? 1 : 0,
         trail: parent && trail.has(node.id) && trail.has(parent.node.id) ? 1 : 0,
         ring: node.id === focus.selectedId ? 1 : 0,
-        section: m.depth === 1 && sectionCount <= MAX_SECTION_LABELS ? 1 : 0,
+        section: node.depth === 1 && sectionCount <= MAX_SECTION_LABELS ? 1 : 0,
       };
       if (!m.focus) m.focus = settledFocus(targets);
       for (const channel of FOCUS_CHANNELS) easeToward(m.focus[channel], targets[channel], now);
