@@ -82,6 +82,8 @@ A URL is requested exactly as it was linked, minus its fragment. The normalized 
 
 Normalizing drops the fragment, a trailing slash, and a fixed set of tracking params, which match exactly rather than by prefix. It also sorts the query, keeping repeated keys in order, but leaves a query that isn't UTF-8 as written, since re-encoding it would lose bytes.
 
+Percent-escapes are uppercased, since `%c3` and `%C3` are the same byte. None in a path are decoded, because some servers find `/~user` but not `/%7Euser`.
+
 `toCrawlUrl` rejects hosts without a dot and addresses with a username or password.
 
 ## Reading Links
