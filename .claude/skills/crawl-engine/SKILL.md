@@ -170,7 +170,7 @@ The engine reports discoveries and updates through `CrawlerCallbacks`. `hooks/us
 
 `onStartPageAnswered` fires when the start page gives any HTTP response, even a redirect that leads nowhere, and saves the crawl to the visitor's recent crawls.
 
-A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `complete`), so the same controls work for both. `recheckIds` holds the pages in the latest one. From then on the status sentence is about them ("2 of 3 broken pages now work", "1 of 3 works, 1 couldn't be checked"), counted from their nodes by `recheckProgress`.
+A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `complete`), so the same controls work for both. `recheckIds` holds the pages in the latest one. From then on the status sentence is about them ("2 of 3 broken pages now work", "1 of 3 works, 1 couldn't be checked"), counted from their nodes by `recheckProgress`. `endReason` stays about the crawl itself, so a recheck counts as stopped when any of its pages is neither `answered` nor `failed`.
 
 ## The Proxy
 
