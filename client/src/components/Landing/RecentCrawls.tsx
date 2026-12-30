@@ -14,7 +14,7 @@ interface RecentCrawlsProps {
   menu: RecentMenu;
 }
 
-const ROW_HEIGHT = 'h-9 max-sm:h-11 coarse:h-11';
+const ROW_HEIGHT = 'min-h-9 max-sm:min-h-11 coarse:min-h-11';
 const ACTIVE_RING = 'outline-2 -outline-offset-2 outline-accent';
 
 export const RecentCrawls: React.FC<RecentCrawlsProps> = ({ menu }) => {
@@ -57,7 +57,7 @@ export const RecentCrawls: React.FC<RecentCrawlsProps> = ({ menu }) => {
           >
             <span role="gridcell" aria-selected={addressActive || undefined} className="min-w-0 flex-1">
               <CellButton menu={menu} cell={{ row, column: 'address' }} className={`w-full pl-2.5 pr-1 ${ROW_HEIGHT}`}>
-                <span className="flex items-baseline justify-between gap-3">
+                <span className="flex items-baseline justify-between gap-x-3 max-xs:grid max-xs:text-left">
                   <span title={crawl.url} className="truncate text-14 text-ink">
                     {address}
                   </span>

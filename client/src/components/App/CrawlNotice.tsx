@@ -19,7 +19,7 @@ export const CrawlNotice: React.FC<CrawlNoticeProps> = ({ onCrawlWholeSite }) =>
       className="flex flex-wrap gap-x-8 gap-y-2.5 border-b border-line bg-wash-row px-4 py-2.5 text-12.5 leading-snug text-ink-2 sm:px-5"
     >
       {section && (
-        <div className="flex min-w-0 items-center gap-4">
+        <div className="flex min-w-0 items-center gap-4 max-xs:flex-wrap">
           <Note>{section}</Note>
           <Button variant="secondary" className="-my-1.5" onClick={onCrawlWholeSite}>
             Crawl whole site

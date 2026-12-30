@@ -102,7 +102,7 @@ export const Menu: React.FC<MenuProps> = ({ trigger, items, className = '' }) =>
           role="menu"
           aria-labelledby={triggerId}
           onKeyDown={handleKeyDown}
-          className={`right-0 min-w-42 ${MENU_SURFACE}`}
+          className={`right-0 xs:min-w-42 ${MENU_SURFACE}`}
         >
           {items.map((item, i) => (
             <button

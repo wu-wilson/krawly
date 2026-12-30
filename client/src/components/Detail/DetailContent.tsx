@@ -43,7 +43,7 @@ export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, 
             {rows.map(([label, value], i) => (
               <div
                 key={label}
-                className={`flex h-9 items-center justify-between gap-4 ${sheet ? 'text-13' : 'text-12.5'} ${i < rows.length - 1 ? 'border-b border-line-soft' : ''}`}
+                className={`flex min-h-9 items-center justify-between gap-x-4 max-xs:flex-wrap ${sheet ? 'text-13' : 'text-12.5'} ${i < rows.length - 1 ? 'border-b border-line-soft' : ''}`}
               >
                 <dt className="flex-none text-ink-3">{label}</dt>
                 <dd className="truncate tabular-nums text-ink">{value}</dd>

@@ -27,7 +27,7 @@ export const PhoneControls: React.FC = () => {
 
   return (
     <>
-      <div className="flex h-13 items-center justify-between gap-3 border-b border-line px-4">
+      <div className="flex min-h-13 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line px-4 py-2">
         <SegmentedControl label="View" size="lg" options={VIEW_OPTIONS} value={view} onChange={setView} />
         <Select
           label="Show"
@@ -39,7 +39,7 @@ export const PhoneControls: React.FC = () => {
       </div>
       {hasFiltersWithoutControls && (
         <div className="flex items-center justify-between gap-3 border-b border-line bg-wash-row py-1 pl-4 pr-1 text-13 text-ink-2">
-          <span className="truncate">{search ? `Showing ${shownTypeNoun} matching “${search}”` : `Showing ${shownTypeNoun} only`}</span>
+          <span className="max-xs:wrap-anywhere xs:truncate">{search ? `Showing ${shownTypeNoun} matching “${search}”` : `Showing ${shownTypeNoun} only`}</span>
           <Button variant="ghost" size="touch" onClick={handleClear}>
             Clear
           </Button>

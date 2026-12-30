@@ -26,7 +26,7 @@ export const Hero: React.FC<HeroProps> = ({ onStartCrawl, initialAddress }) => (
       explore, filter, and share.
     </p>
     <UrlField onSubmit={onStartCrawl} initialValue={initialAddress} className="mt-9 w-full max-w-145" />
-    <p className="mt-4 text-13.5 text-ink-3">
+    <p className="mt-4 text-13.5 text-ink-3 wrap-anywhere">
       Or try a sample crawl of{' '}
       {SAMPLES.map((sample, i) => (
         <React.Fragment key={sample.url}>

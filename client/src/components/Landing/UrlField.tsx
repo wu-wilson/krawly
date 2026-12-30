@@ -103,7 +103,7 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue = '',
             className="min-w-0 flex-1 self-stretch text-ink focus:outline-hidden placeholder:text-ink-3"
           />
           <Button type="submit" size="xl" trailingIcon="arrowRight" className="tap-area ml-2.5 max-sm:h-11">
-            Crawl site
+            <span className="max-xs:sr-only">Crawl site</span>
           </Button>
         </div>
         {recent.menu && <RecentCrawls menu={recent.menu} />}

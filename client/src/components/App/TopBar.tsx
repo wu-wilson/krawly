@@ -56,8 +56,8 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
 
   return (
     <header className="relative border-b border-line pt-[env(safe-area-inset-top)]">
-      <div className="flex h-14 items-center justify-between gap-3 pl-4 pr-3 sm:h-12 sm:gap-5 sm:px-5">
-        <div className="flex min-w-0 items-center gap-1 sm:gap-3.5">
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 pl-4 pr-3 sm:min-h-12 sm:gap-5 sm:px-5">
+        <div className="flex min-w-33 flex-1 items-center gap-1 sm:min-w-0 sm:gap-3.5">
           <button
             type="button"
             onClick={onHome}
@@ -90,7 +90,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-3">
           {!rootFailed && (
             <>
               <SegmentedControl label="View" size="md" options={VIEW_OPTIONS} value={view} onChange={setView} className="max-sm:hidden" />

@@ -18,7 +18,7 @@ export const TONE_CLASS: Record<StatusTone, string> = {
 };
 
 export const StatusCode: React.FC<StatusCodeProps> = ({ code, reason, tone, ms, size }) => (
-  <div className="flex items-baseline gap-2.5">
+  <div className="flex items-baseline gap-x-2.5 max-xs:flex-wrap">
     {code !== null ? (
       <>
         <span className={`font-medium leading-none tracking-[-0.02em] tabular-nums ${TONE_CLASS[tone]} ${size === 'lg' ? 'text-26' : 'text-24'}`}>
