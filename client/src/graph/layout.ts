@@ -7,7 +7,6 @@ interface LayoutPoint {
   x: number;
   y: number;
   angle: number;
-  depth: number;
 }
 
 export interface MapLayout {
@@ -92,7 +91,7 @@ export const layoutRadialTree = (nodes: Iterable<LayoutNode>, stretchX: number):
     const r = radii[depth];
     const x = Math.cos(angle) * r * stretchX;
     const y = Math.sin(angle) * r;
-    points.set(id, { x, y, angle, depth });
+    points.set(id, { x, y, angle });
     bounds.minX = Math.min(bounds.minX, x);
     bounds.maxX = Math.max(bounds.maxX, x);
     bounds.minY = Math.min(bounds.minY, y);
