@@ -19,7 +19,7 @@ interface ButtonLook {
 
 interface ButtonProps extends ButtonLook, React.ComponentProps<'button'> {}
 
-interface ButtonLinkProps extends ButtonLook, React.AnchorHTMLAttributes<HTMLAnchorElement> {
+interface ButtonLinkProps extends Pick<ButtonLook, 'variant' | 'size' | 'icon'>, React.AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
 }
 
@@ -64,9 +64,9 @@ export const Button: React.FC<ButtonProps> = ({
   </button>
 );
 
-export const ButtonLink: React.FC<ButtonLinkProps> = ({ variant, size, icon, trailingIcon, iconSize, className = '', children, ...rest }) => (
+export const ButtonLink: React.FC<ButtonLinkProps> = ({ variant, size, icon, className = '', children, ...rest }) => (
   <a className={lookClasses({ variant, size }, children, className)} {...rest}>
-    <LookContent look={{ size, icon, trailingIcon, iconSize }}>{children}</LookContent>
+    <LookContent look={{ size, icon }}>{children}</LookContent>
   </a>
 );
 
