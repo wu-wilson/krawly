@@ -63,14 +63,14 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
             onClick={onHome}
             aria-label="Back to the Krawly home page"
             className={`tap-area flex flex-none items-center rounded-xs text-ink hover:text-ink-2 max-sm:-ml-[11px] max-sm:h-11 max-sm:w-11
-              max-sm:justify-center sm:-ml-0.5 sm:coarse:h-9 sm:@max-safe-md:coarse:-ml-[9px] sm:@max-safe-md:coarse:-mr-[7px]
-              sm:@max-safe-md:coarse:w-9 sm:@max-safe-md:coarse:justify-center ${HOVER_TRANSITION} ${FOCUS_RING}`}
+              max-sm:justify-center sm:-ml-0.5 sm:coarse:h-9 sm:@max-safe-xl:coarse:-ml-[9px] sm:@max-safe-xl:coarse:-mr-[7px]
+              sm:@max-safe-xl:coarse:w-9 sm:@max-safe-xl:coarse:justify-center ${HOVER_TRANSITION} ${FOCUS_RING}`}
           >
-            <KrawlyMark size={22} className="@safe-md:hidden" />
-            <KrawlyLogo size="sm" className="@max-safe-md:hidden" />
+            <KrawlyMark size={22} className="@safe-xl:hidden" />
+            <KrawlyLogo size="sm" className="@max-safe-xl:hidden" />
           </button>
           <span aria-hidden="true" className={`${DIVIDER} max-sm:hidden`} />
-          <div className="flex min-w-0 flex-col overflow-hidden @safe-md:flex-row @safe-md:items-baseline @safe-md:gap-3.5">
+          <div className="flex min-w-0 flex-col overflow-hidden @safe-xl:flex-row @safe-xl:items-baseline @safe-xl:gap-3.5">
             <h1 className="truncate text-sm font-semibold tracking-[-0.01em] sm:text-[13px]">{host}</h1>
             <span className={`shrink-0 truncate text-xs tabular-nums text-ink-3 sm:text-[12.5px] ${copyResult ? 'max-sm:hidden' : ''}`}>
               {statusLine}

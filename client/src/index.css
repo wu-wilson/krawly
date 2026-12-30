@@ -17,7 +17,7 @@
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
 
-  --container-safe-md: 768px;
+  --container-safe-xl: 1280px;
 
   --color-*: initial;
   --color-ground: #f6f7f9;
