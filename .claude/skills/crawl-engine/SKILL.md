@@ -194,6 +194,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - A HEAD that gets an error is repeated as a GET, since some servers only answer a GET properly. A 429 isn't, because it's asking for fewer requests.
 - `responseTime` covers every hop but leaves out a HEAD that was repeated, since counting both would make a broken link look twice as slow.
 - Requests go over HTTP/1.1. undici would use HTTP/2 wherever a site offers it, which can change how the site responds, so `allowH2` is off.
+- `keepConnectionsOpen` lets a HEAD's connection be used again, as a GET's is. undici would close it, in case the server wrongly sends a body that spoils the site's next reply, but opening a new one for every check can double its time.
 - Raw bytes in a `Location` header are escaped one by one, so the destination is requested as the server sent it, whatever its encoding.
 - Pages are decoded by their byte-order mark, then the charset in their Content-Type, then a `<meta>` near the top, and UTF-8 otherwise. That way links in a legacy encoding resolve as they would in a browser.
 - `MAX_BODY_SIZE_BYTES` limits a page's own bytes, and writing them as JSON can make them longer. A page whose JSON would be over twice that limit is cut to a length that always fits. Few real pages grow that much, but one near the limit in an old encoding can, like Thai in windows-874.
@@ -204,7 +205,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 
 - A site's failure is a normal answer, a 200 with `status: 0` and an `error`. `proxyFetch` returns it for a redirect it won't follow, and for any `SiteError`, which the target checks throw themselves and `throwSiteError` makes from anything undici reports.
 - Any other error is a bug in the proxy. It reaches `errorHandler`, which logs it with its stack trace and answers with a 500 (see Proxy Failures).
-- The lookup and the interceptor run inside undici, so a bug in either looks like a failed request. `isProxyBug` spots one by its error, a kind JavaScript throws itself and with no `code`. Node's errors do have a `code`, and since a site can cause some of them, they count as the site's. So does anything else, because a list of network errors with one missing would blame the proxy for a site's failure. It can't spot a bug in the interceptor's `onResponseData`, where undici swallows the error, so the page times out and nothing is logged.
+- The lookup and the interceptors run inside undici, so a bug in one looks like a failed request. `isProxyBug` spots one by its error, a kind JavaScript throws itself and with no `code`. Node's errors do have a `code`, and since a site can cause some of them, they count as the site's. So does anything else, because a list of network errors with one missing would blame the proxy for a site's failure. It can't spot a bug in an interceptor's `onResponseData`, where undici swallows the error, so the page times out and nothing is logged.
 
 ### Limiting Visitors
 

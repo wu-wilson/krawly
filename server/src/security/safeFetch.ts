@@ -56,6 +56,9 @@ const dropBodiesCompressedMoreThanOnce: Dispatcher.DispatcherComposeInterceptor 
   });
 };
 
+const keepConnectionsOpen: Dispatcher.DispatcherComposeInterceptor = (dispatch) => (options, handler) =>
+  dispatch({ ...options, reset: false }, handler);
+
 const dispatcher = new Agent({
   allowH2: false,
   keepAliveMaxTimeout: MAX_IDLE_CONNECTION_MS,
@@ -64,7 +67,7 @@ const dispatcher = new Agent({
     timeout: REQUEST_TIMEOUT_MS,
     autoSelectFamilyAttemptTimeout: TRY_NEXT_ADDRESS_AFTER_MS,
   },
-}).compose(dropBodiesCompressedMoreThanOnce);
+}).compose(dropBodiesCompressedMoreThanOnce, keepConnectionsOpen);
 
 export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOptions): Promise<ProxyFetchResult> => {
   const startedAt = Date.now();
