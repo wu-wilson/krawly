@@ -51,8 +51,11 @@ export const useCanvasSurface = (
     canvas.addEventListener('contextrestored', measure);
 
     let cancelled = false;
-    document.fonts.ready.then(() => {
+    const repaintLabels = () => {
       if (!cancelled && size.width > 0) repaintRef.current(size);
+    };
+    document.fonts.ready.then(() => {
+      for (const { loaded } of document.fonts) loaded.then(repaintLabels, repaintLabels);
     });
 
     return () => {
