@@ -26,7 +26,7 @@ It's built in three layers, each pure where it can be:
 
 ## The View
 
-- The map fits itself to the visible area until the visitor pans or zooms, and the fit button turns that back on. A fit never goes past 1.1 scale, so ultrawide screens get a comfortable map, or below 0.68 (`FIT_FLOOR`), where it centres on the start page instead. The landing demo never draws below that either, so it crops the outer rings when they can't fit.
+- The map fits itself to the visible area until the visitor pans or zooms, and the fit button turns that back on. A fit never goes past 1.1 scale, so ultrawide screens get a comfortable map, or below 0.68 (`FIT_FLOOR`), where it centres on the start page to stay steady as pages join, and moves off it only as far as it takes to show every page across or down. The landing demo never draws below that either, so it crops the outer rings when they can't fit.
 - A fit keeps the selected page in view, and the zoom controls stay clear of the details.
 - Once someone has moved the map, turning a phone or resizing the window keeps their zoom and whatever was in the middle of the visible area. If that would leave no page on screen, the map fits itself again.
 - The zoom buttons step from where a running zoom is heading, so quick clicks each count in full.
