@@ -16,9 +16,9 @@ How each screen adapts, from phones to ultrawide. How the map fits its view is i
 
 ## Breakpoints
 
-Base styles target the smallest screen, and responsive overrides layer on top. The breakpoints are Tailwind's own, declared in px in `index.css`: `sm` (640px), `md` (768px), `lg` (1024px).
+Base styles target the smallest screen, and responsive overrides layer on top. The breakpoints are declared in rem in `index.css`: `sm` (640px), `md` (768px), `lg` (1024px). A larger default font size moves them along with everything else, so 1440px at 24px text gets the layout of a 960px screen.
 
-- Layout that switches in script uses the queries in `hooks/useMediaQuery.ts`, which have to stay in step with the CSS. `PHONE_QUERY` stops at 639.98px so it agrees with `max-sm:` at fractional widths.
+- Layout that switches in script uses the queries in `hooks/useMediaQuery.ts`, which have to stay in step with the CSS.
 - Chrome that has to fit the width inside the safe-area insets uses the `@safe-xl:` and `@max-safe-xl:` container variants (`--container-safe-xl` in `index.css`), as the top bar does. They measure the nearest `@container` ancestor, which is the app shell or the landing `<main>`.
 
 ## Landing Page

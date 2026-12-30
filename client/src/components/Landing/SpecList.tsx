@@ -13,7 +13,7 @@ const SPECS = [
 
 export const SpecList: React.FC = () => (
   <section
-    className={`${COLUMN} ${INSET} relative z-1 mt-[104px] grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-start gap-x-16 gap-y-10`}
+    className={`${COLUMN} ${INSET} relative z-1 mt-26 grid grid-cols-[repeat(auto-fit,minmax(min(26.25rem,100%),1fr))] items-start gap-x-16 gap-y-10`}
   >
     <h2 className="text-balance text-[clamp(1.5rem,2.2vw,1.875rem)] leading-[1.12] tracking-[-0.03em]">
       <span className="block text-ink">Quick enough to run every time you ship.</span>

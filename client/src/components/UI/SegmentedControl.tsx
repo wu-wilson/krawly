@@ -20,8 +20,8 @@ interface SegmentedControlProps<T extends string> {
 
 const SIZES: Record<SegmentSize, string> = {
   sm: 'h-6 px-2.5 text-12',
-  md: 'h-6 px-[11px] text-12.5 coarse:h-[30px]',
-  lg: 'h-[30px] px-[11px] text-13',
+  md: 'h-6 px-2.75 text-12.5 coarse:h-7.5',
+  lg: 'h-7.5 px-2.75 text-13',
 };
 
 export const SegmentedControl = <T extends string>({

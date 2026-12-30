@@ -44,7 +44,7 @@ export const DemoChrome: React.FC<DemoChromeProps> = ({ readout, loaderRef }) =>
         </div>
       </div>
 
-      <div className="flex h-[38px] items-center justify-between gap-4 border-b border-line px-4">
+      <div className="flex h-9.5 items-center justify-between gap-4 border-b border-line px-4">
         <FilterTabs
           label="Filter by status"
           value="all"
@@ -56,7 +56,7 @@ export const DemoChrome: React.FC<DemoChromeProps> = ({ readout, loaderRef }) =>
             className: option.value === 'slow' ? 'max-sm:hidden' : undefined,
           }))}
         />
-        <SearchField placeholder="Filter by URL" shortcut="/" className="w-[200px] max-sm:hidden" />
+        <SearchField placeholder="Filter by URL" shortcut="/" className="w-50 max-sm:hidden" />
       </div>
     </>
   );

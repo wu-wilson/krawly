@@ -62,8 +62,8 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
             type="button"
             onClick={onHome}
             aria-label="Back to the Krawly home page"
-            className={`tap-area flex flex-none items-center rounded-xs text-ink hover:text-ink-2 max-sm:-ml-[11px] max-sm:h-11 max-sm:w-11
-              max-sm:justify-center sm:-ml-0.5 sm:coarse:h-9 sm:@max-safe-xl:coarse:-ml-[9px] sm:@max-safe-xl:coarse:-mr-[7px]
+            className={`tap-area flex flex-none items-center rounded-xs text-ink hover:text-ink-2 max-sm:-ml-2.75 max-sm:h-11 max-sm:w-11
+              max-sm:justify-center sm:-ml-0.5 sm:coarse:h-9 sm:@max-safe-xl:coarse:-ml-2.25 sm:@max-safe-xl:coarse:-mr-1.75
               sm:@max-safe-xl:coarse:w-9 sm:@max-safe-xl:coarse:justify-center ${HOVER_TRANSITION} ${FOCUS_RING}`}
           >
             <KrawlyMark size={22} className="@safe-xl:hidden" />

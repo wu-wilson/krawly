@@ -25,7 +25,7 @@ export const FilterTabs = <T extends string>({
   label,
   size = 'sm',
 }: FilterTabsProps<T>): React.ReactElement => (
-  <div role="group" aria-label={label} className="flex items-center gap-[18px] tabular-nums">
+  <div role="group" aria-label={label} className="flex items-center gap-4.5 tabular-nums">
     {tabs.map((tab) => {
       const active = tab.value === value;
       return (

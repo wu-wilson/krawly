@@ -71,13 +71,13 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue = '',
     <form onSubmit={handleSubmit} noValidate className={className}>
       <div {...recent.wrapProps} className="relative">
         <div
-          className={`flex h-[52px] items-center rounded-md border bg-surface pr-1.5 text-14.5 shadow-field transition-[border-color,box-shadow] duration-200 ease-quart
+          className={`flex h-13 items-center rounded-md border bg-surface pr-1.5 text-14.5 shadow-field transition-[border-color,box-shadow] duration-200 ease-quart
             max-sm:h-14 coarse:text-16
             ${invalid
               ? 'border-broken focus-within:shadow-error'
               : 'border-line-strong focus-within:border-ink focus-within:shadow-focus hover:not-focus-within:border-ink-4'}`}
         >
-          <label htmlFor={inputId} className="flex items-center self-stretch pl-[15px]">
+          <label htmlFor={inputId} className="flex items-center self-stretch pl-3.75">
             <span className="sr-only">Website address</span>
             {showPrefix && (
               <span aria-hidden="true" className="text-ink-3 max-sm:hidden">

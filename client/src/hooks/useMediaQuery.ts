@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
-export const PHONE_QUERY = '(max-width: 639.98px)';
+export const PHONE_QUERY = '(width < 40rem)';
 
-export const WIDE_QUERY = '(min-width: 1024px)';
+export const WIDE_QUERY = '(width >= 64rem)';
 
 export const COARSE_QUERY = '(pointer: coarse)';
 

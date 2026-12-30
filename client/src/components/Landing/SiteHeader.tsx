@@ -11,7 +11,7 @@ export const SiteHeader: React.FC = () => (
         href="/"
         onClick={handleHomeClick}
         aria-label="Krawly home"
-        className={`-ml-[3px] flex h-11 items-center rounded-xs text-ink hover:text-ink-2 ${HOVER_TRANSITION} ${FOCUS_RING}`}
+        className={`-ml-0.75 flex h-11 items-center rounded-xs text-ink hover:text-ink-2 ${HOVER_TRANSITION} ${FOCUS_RING}`}
       >
         <KrawlyLogo />
       </a>

@@ -27,7 +27,7 @@ export const PhoneControls: React.FC = () => {
 
   return (
     <>
-      <div className="flex h-[52px] items-center justify-between gap-3 border-b border-line px-4">
+      <div className="flex h-13 items-center justify-between gap-3 border-b border-line px-4">
         <SegmentedControl label="View" size="lg" options={VIEW_OPTIONS} value={view} onChange={setView} />
         <Select
           label="Show"

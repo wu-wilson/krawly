@@ -60,7 +60,7 @@ export const FilterBar: React.FC = () => {
         shortcut="/"
         value={filter.search}
         onChange={(search) => setFilter({ search })}
-        className="w-[220px] flex-none max-md:w-[168px]"
+        className="w-55 flex-none max-md:w-42"
       />
     </div>
   );

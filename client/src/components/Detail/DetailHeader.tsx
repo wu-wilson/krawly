@@ -26,7 +26,7 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({ node, scopeHost, lay
   const closeOffset = `${touch ? '-mr-2.5' : '-mr-1.5'} ${sheet ? '-mt-0.5' : touch ? '-mt-2.5' : '-mt-1'}`;
 
   return (
-    <div className={`border-b border-line ${sheet ? 'px-4 pb-3.5 pt-1.5' : 'px-5 py-[18px]'}`}>
+    <div className={`border-b border-line ${sheet ? 'px-4 pb-3.5 pt-1.5' : 'px-5 py-4.5'}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 title={node.url} className={`line-clamp-6 break-all font-semibold tracking-[-0.01em] text-ink ${sheet ? 'text-15' : 'text-14.5'}`}>

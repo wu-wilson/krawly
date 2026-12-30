@@ -26,7 +26,7 @@ export const ReportList: React.FC<ReportListProps> = ({ rows, onOpen, selectedId
             onClick={() => onOpen(node.id)}
             title={node.url}
             aria-current={selected || undefined}
-            className={`block w-full border-b border-line-soft px-4 py-[11px] sm:px-5 tabular-nums
+            className={`block w-full border-b border-line-soft px-4 py-2.75 sm:px-5 tabular-nums
               ${rowBackground(selected)} ${HOVER_TRANSITION} ${FOCUS_RING_INSET}`}
           >
             <span className="flex justify-between gap-3 text-14">

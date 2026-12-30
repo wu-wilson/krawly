@@ -29,7 +29,7 @@ Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px)
 - Write comments or docstrings, in any file, unless something outside the repo forces one, such as a library bug or a limit in someone else's API. If code is unclear without one, rename or rewrite it, and record a decision worth keeping in the matching rule or skill.
 - Use `any`. Use `unknown` with type narrowing, or define an explicit type.
 - Use default exports, except in `vite.config.ts` and `.railway/railway.ts`, which must have one.
-- Use inline styles for static values. Keep `style={{...}}` for what Tailwind can't extract: prop-derived sizes and offsets, sizes shared with layout math (`PANEL_WIDTH`, `SHEET_HEIGHT`), and values written by animation loops.
+- Use inline styles for static values. Keep `style={{...}}` for what Tailwind can't extract: prop-derived sizes and offsets, sizes shared with layout math (`PANEL_WIDTH_REM`, `SHEET_HEIGHT_REM`), and values written by animation loops.
 - Use UI component libraries (MUI, Chakra, Radix, shadcn). Build from scratch with Tailwind.
 - Allow horizontal overflow on any screen. `index.css` hides it on `html`, so it shows up as cut-off content rather than a scrollbar.
 - Show blank screens. Every state (loading, empty, error) must have a designed UI.

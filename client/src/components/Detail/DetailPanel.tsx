@@ -8,6 +8,7 @@ import { isPageZoomed } from '../../hooks/usePageZoomed';
 import { useCrawlStore } from '../../store/crawlStore';
 
 import { sheetCover } from '../../graph/viewMath';
+import { remToPx } from '../../utils/remToPx';
 
 import type { DetailLayout } from './DetailContent';
 import type { CrawlNode } from '../../engine/types';
@@ -18,9 +19,9 @@ interface DetailPanelProps {
   onCheckAgain: (pages: CrawlNode[]) => void;
 }
 
-export const PANEL_QUERY = `${WIDE_QUERY}, (min-width: 540px) and (max-height: 639.98px)`;
-export const SHEET_HEIGHT = 344;
-export const PANEL_WIDTH = 340;
+export const PANEL_QUERY = `${WIDE_QUERY}, (width >= 33.75rem) and (height < 40rem)`;
+export const SHEET_HEIGHT_REM = 21.5;
+export const PANEL_WIDTH_REM = 21.25;
 
 const SLIDE_MS = 300;
 const FOCUS_AFTER_SLIDE_STARTS_MS = 150;
@@ -94,8 +95,8 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
       aria-label="Page details"
       style={
         sheet
-          ? { height: sheetCover(SHEET_HEIGHT), transform: open ? `translateY(${dragOffset}px)` : 'translateY(100%)' }
-          : { width: PANEL_WIDTH }
+          ? { height: sheetCover(remToPx(SHEET_HEIGHT_REM)), transform: open ? `translateY(${dragOffset}px)` : 'translateY(100%)' }
+          : { width: `${PANEL_WIDTH_REM}rem` }
       }
       className={`absolute z-20 flex flex-col border-line bg-surface outline-none ${
         sheet

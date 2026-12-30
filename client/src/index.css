@@ -33,11 +33,11 @@
 
 @theme {
   --breakpoint-*: initial;
-  --breakpoint-sm: 640px;
-  --breakpoint-md: 768px;
-  --breakpoint-lg: 1024px;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
 
-  --container-safe-xl: 1280px;
+  --container-safe-xl: 80rem;
 
   --color-*: initial;
   --color-ground: #f6f7f9;
@@ -190,7 +190,7 @@
   }
 }
 
-@container (max-width: 767.98px) {
+@container (width < 48rem) {
   .silk-upper {
     transform: translateY(28px) scale(0.6);
     transform-origin: calc(100% - 320px) 340px;

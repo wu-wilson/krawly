@@ -38,7 +38,7 @@ export const RecentCrawls: React.FC<RecentCrawlsProps> = ({ menu }) => {
           <CellButton
             menu={menu}
             cell={{ row: HEADER_ROW, column: 'action' }}
-            className="h-[26px] px-2.5 hover:bg-wash-hover hover:text-ink max-sm:h-11 coarse:h-11"
+            className="h-6.5 px-2.5 hover:bg-wash-hover hover:text-ink max-sm:h-11 coarse:h-11"
           >
             Clear all
           </CellButton>

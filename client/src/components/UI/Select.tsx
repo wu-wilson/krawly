@@ -36,8 +36,8 @@ export const Select = <T extends string>({
         }}
         className={`cursor-pointer appearance-none font-medium tabular-nums ${HOVER_TRANSITION} ${FOCUS_RING}
           ${boxed
-            ? 'h-[34px] rounded-[7px] border border-line-strong bg-surface pl-2.5 pr-[26px] text-13 text-ink hover:border-ink-3'
-            : 'h-[26px] rounded-md pl-2 pr-[22px] text-12.5 text-ink-2 hover:bg-wash-hover coarse:h-[30px]'}`}
+            ? 'h-8.5 rounded-[7px] border border-line-strong bg-surface pl-2.5 pr-6.5 text-13 text-ink hover:border-ink-3'
+            : 'h-6.5 rounded-md pl-2 pr-5.5 text-12.5 text-ink-2 hover:bg-wash-hover coarse:h-7.5'}`}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>

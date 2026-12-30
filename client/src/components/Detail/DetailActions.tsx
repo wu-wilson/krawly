@@ -51,7 +51,7 @@ export const DetailActions: React.FC<DetailActionsProps> = ({ node, layout, touc
 
   return (
     <div
-      className={`border-t border-line @container ${sheet ? 'px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3' : 'px-5 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3.5'}`}
+      className={`border-t border-line @container ${sheet ? 'px-4 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] pt-3' : 'px-5 pb-[calc(--spacing(3.5)+env(safe-area-inset-bottom))] pt-3.5'}`}
     >
       <div className={`relative flex flex-wrap gap-2 ${threeTouchButtons ? TIGHT_ROW : ''}`}>
         {canCheckAgain && (

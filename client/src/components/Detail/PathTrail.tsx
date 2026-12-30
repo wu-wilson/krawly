@@ -34,12 +34,12 @@ export const PathTrail: React.FC<PathTrailProps> = ({ node, scopeHost, touch }) 
       {trail.map((step, i) => {
         const last = i === trail.length - 1;
         return (
-          <li key={step.id} className={`relative flex items-center pl-4 text-12.5 ${touch ? 'h-8' : 'h-[26px]'}`}>
+          <li key={step.id} className={`relative flex items-center pl-4 text-12.5 ${touch ? 'h-8' : 'h-6.5'}`}>
             <span
               aria-hidden="true"
-              className={`absolute left-[3px] w-px bg-line-strong ${i === 0 ? 'top-1/2' : 'top-0'} ${last ? 'bottom-1/2' : 'bottom-0'}`}
+              className={`absolute left-0.75 w-px bg-line-strong ${i === 0 ? 'top-1/2' : 'top-0'} ${last ? 'bottom-1/2' : 'bottom-0'}`}
             />
-            <span aria-hidden="true" className="absolute left-[3px] top-1/2 h-px w-[7px] bg-line-strong" />
+            <span aria-hidden="true" className="absolute left-0.75 top-1/2 h-px w-1.75 bg-line-strong" />
             {last ? (
               <span className="truncate font-semibold text-ink" aria-current="page" title={step.url}>
                 {displayPath(step.url, scopeHost)}

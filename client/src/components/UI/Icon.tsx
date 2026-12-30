@@ -35,8 +35,8 @@ const STROKE: Partial<Record<IconName, number>> = { share: 1.6, external: 1.6, m
 
 export const Icon: React.FC<IconProps> = ({ name, size, className = '' }) => (
   <svg
-    width={size}
-    height={size}
+    width={`${size / 16}rem`}
+    height={`${size / 16}rem`}
     viewBox="0 0 16 16"
     fill="none"
     stroke="currentColor"

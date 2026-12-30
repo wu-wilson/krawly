@@ -105,7 +105,7 @@ interface SectionProps {
 
 const Section: React.FC<SectionProps> = ({ title, children }) => (
   <section>
-    <h3 className="mb-1.5 mt-[18px] text-12 font-medium text-ink-3">{title}</h3>
+    <h3 className="mb-1.5 mt-4.5 text-12 font-medium text-ink-3">{title}</h3>
     {children}
   </section>
 );

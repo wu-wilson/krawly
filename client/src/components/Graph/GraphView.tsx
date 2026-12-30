@@ -27,7 +27,7 @@ export const GraphView: React.FC<GraphViewProps> = ({ insetRight, insetBottom, a
   const pageZoomed = usePageZoomed();
   const map = useCrawlMap({ insetRight, insetBottom, scopeHost, active: active && !noMatches });
   const covered = insetBottom > 0 ? sheetCover(insetBottom) : '0px';
-  const bottom = insetBottom > 0 ? `calc(${covered} + 16px)` : 'max(16px, env(safe-area-inset-bottom))';
+  const bottom = insetBottom > 0 ? `calc(${covered} + 1rem)` : 'max(1rem, env(safe-area-inset-bottom))';
 
   return (
     <div ref={map.containerRef} className="relative h-full overflow-hidden bg-canvas">
