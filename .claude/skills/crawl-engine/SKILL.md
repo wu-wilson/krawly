@@ -80,7 +80,9 @@ Crawl whole site starts from the home page of the host the section landed on. If
 
 A URL is requested exactly as it was linked, minus its fragment. The normalized form is only a key for spotting duplicates. Requesting it instead would turn every `/about/` link into a redirect to `/about`.
 
-Normalizing drops the fragment, a trailing slash, and a fixed set of tracking params, which match exactly rather than by prefix. It also sorts the query, keeping repeated keys in order, but leaves a query that isn't UTF-8 as written, since re-encoding it would lose bytes.
+Normalizing drops the fragment, a trailing slash, and a fixed set of tracking params, which match exactly rather than by prefix. It also sorts the query, keeping repeated keys in order. A query that isn't UTF-8 keeps its order and its tracking params, since re-encoding it would lose bytes.
+
+Percent-escapes are uppercased, since `%c3` and `%C3` are the same byte. None in a path are decoded, because some servers find `/~user` but not `/%7Euser`.
 
 `toCrawlUrl` rejects hosts without a dot and addresses with a username or password.
 
@@ -96,6 +98,7 @@ The parser skips anything where a check would report a false error:
 
 Beyond that:
 
+- Around an address, only the whitespace a browser ignores is dropped, such as spaces, tabs, and line breaks. A non-breaking space is part of the address, so a link pasted with one is broken. `trim()` and `\s` would drop it and hide that.
 - `srcset` can hold commas inside a URL. It's matched in linear time, so a huge run of commas or spaces can't freeze the tab.
 - A `<meta http-equiv="refresh">` target counts as a page link, and a quoted one ends at its closing quote.
 - Links carrying a username or password are left out entirely, with no node, edge, or check.
@@ -170,7 +173,7 @@ The engine reports discoveries and updates through `CrawlerCallbacks`. `hooks/us
 
 `onStartPageAnswered` fires when the start page gives any HTTP response, even a redirect that leads nowhere, and saves the crawl to the visitor's recent crawls.
 
-A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `complete`), so the same controls work for both. `recheckIds` holds the pages in the latest one. From then on the status sentence is about them ("2 of 3 broken pages now work", "1 of 3 works, 1 couldn't be checked"), counted from their nodes by `recheckProgress`.
+A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `complete`), so the same controls work for both. `recheckIds` holds the pages in the latest one. From then on the status sentence is about them ("2 of 3 broken pages now work", "1 of 3 works, 1 couldn't be checked"), counted from their nodes by `recheckProgress`. `endReason` stays about the crawl itself, so a recheck counts as stopped when any of its pages is neither `answered` nor `failed`.
 
 ## The Proxy
 
@@ -194,6 +197,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - A HEAD that gets an error is repeated as a GET, since some servers only answer a GET properly. A 429 isn't, because it's asking for fewer requests.
 - `responseTime` covers every hop but leaves out a HEAD that was repeated, since counting both would make a broken link look twice as slow.
 - Requests go over HTTP/1.1. undici would use HTTP/2 wherever a site offers it, which can change how the site responds, so `allowH2` is off.
+- The proxy opens a new connection after each HEAD on purpose. undici closes the old one in case the server wrongly sends a body with its reply. With `reset: false`, a late body can be read as the site's next reply, so working pages show as broken and their links are lost.
 - Raw bytes in a `Location` header are escaped one by one, so the destination is requested as the server sent it, whatever its encoding.
 - Pages are decoded by their byte-order mark, then the charset in their Content-Type, then a `<meta>` near the top, and UTF-8 otherwise. That way links in a legacy encoding resolve as they would in a browser.
 - `MAX_BODY_SIZE_BYTES` limits a page's own bytes, and writing them as JSON can make them longer. A page whose JSON would be over twice that limit is cut to a length that always fits. Few real pages grow that much, but one near the limit in an old encoding can, like Thai in windows-874.
