@@ -1,5 +1,5 @@
-import type { AppView } from '../../store/crawlStore';
 import type { CrawlStats, FilterState } from '../../store/filters';
+import type { AppView } from '../../utils/urlState';
 
 export const VIEW_OPTIONS: Array<{ value: AppView; label: string }> = [
   { value: 'graph', label: 'Graph' },

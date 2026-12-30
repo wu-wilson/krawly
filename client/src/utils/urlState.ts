@@ -2,27 +2,29 @@ import { STATUS_FILTERS, TYPE_FILTERS } from '../store/filters';
 
 import { toCrawlUrl } from '../engine/urlUtils';
 
-import type { AppView } from '../store/crawlStore';
 import type { FilterState } from '../store/filters';
 
 export const URL_PARAMS = { startUrl: 'u', view: 'view', status: 'status', type: 'type', search: 'q' } as const;
 
+const VIEWS = ['graph', 'report'] as const;
+
+export type AppView = (typeof VIEWS)[number];
+
 interface UrlState {
   startUrl: string | null;
+  rejectedAddress?: string;
   view?: AppView;
   filter: Partial<FilterState>;
 }
-
-const VIEWS: readonly AppView[] = ['graph', 'report'];
 
 const pick = <T extends string>(options: readonly T[], value: string | null): T | undefined =>
   options.find((option) => option === value);
 
 export const readUrlState = (): UrlState => {
   const params = new URLSearchParams(window.location.search);
-  const rawStartUrl = params.get(URL_PARAMS.startUrl);
-  const startUrl = rawStartUrl ? toCrawlUrl(rawStartUrl) : null;
-  if (!startUrl) return { startUrl: null, filter: {} };
+  const address = params.get(URL_PARAMS.startUrl)?.trim();
+  const startUrl = address ? toCrawlUrl(address) : null;
+  if (!startUrl) return { startUrl: null, rejectedAddress: address, filter: {} };
 
   const filter: Partial<FilterState> = {};
 
