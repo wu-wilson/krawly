@@ -10,6 +10,8 @@ export const NODE_R = 4;
 
 export const START_RING_R = 9;
 
+export const SELECTION_HALO_R = NODE_R + 11;
+
 export const MOTION = {
   grow: 280,
   pop: 220,
