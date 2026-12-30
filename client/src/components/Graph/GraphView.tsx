@@ -47,6 +47,7 @@ export const GraphView: React.FC<GraphViewProps> = ({ insetRight, insetBottom, a
         </div>
       ) : (
         <ZoomControls
+          ref={map.controlsRef}
           onZoomOut={map.zoomOut}
           onZoomIn={map.zoomIn}
           onFit={map.fit}

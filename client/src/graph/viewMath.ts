@@ -53,6 +53,13 @@ export const fitView = (bounds: MapLayout['bounds'], area: ViewArea, selected: M
   return { k, x: PAD + availW / 2 - cx * k, y: PAD + availH / 2 - cy * k };
 };
 
+export const clearCorner = (view: ViewTransform, page: MapPoint, area: ViewArea, corner: ViewArea): ViewTransform => {
+  const ringR = SELECTION_HALO_R * view.k;
+  const beside = page.x * view.k + view.x + ringR <= area.width - corner.width;
+  const overlap = page.y * view.k + view.y + ringR - (area.height - corner.height);
+  return beside || overlap <= 0 ? view : { ...view, y: view.y - overlap };
+};
+
 export const clampZoom = (k: number): number => Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, k));
 
 export const zoomAround = (view: ViewTransform, factor: number, px: number, py: number): ViewTransform => {

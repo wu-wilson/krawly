@@ -8,7 +8,7 @@ import { filterNodes, isFilterActive } from '../store/filters';
 import { displayPath, shortPath } from '../engine/statusText';
 import { MAX_STRETCH, stretchFor } from '../graph/layout';
 import { createMapScene } from '../graph/mapScene';
-import { MAX_SHEET_SHARE, centerOn, fitView, isInView, middleOf, screenToMap, zoomAround } from '../graph/viewMath';
+import { MAX_SHEET_SHARE, centerOn, clearCorner, fitView, isInView, middleOf, screenToMap, zoomAround } from '../graph/viewMath';
 import { createViewMotion } from '../graph/viewMotion';
 import { drawFrame } from '../render/drawFrame';
 import { MAX_STEP_MS, NODE_R, prefersReducedMotion } from '../render/motion';
@@ -31,6 +31,7 @@ interface UseCrawlMapOptions {
 interface UseCrawlMapReturn {
   containerRef: React.RefObject<HTMLDivElement | null>;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
+  controlsRef: React.RefObject<HTMLDivElement | null>;
   hovering: boolean;
   zoomIn: () => void;
   zoomOut: () => void;
@@ -49,6 +50,7 @@ const DOUBLE_CLICK = { ...SLOW_DOUBLE_TAP, px: 6 };
 export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseCrawlMapOptions): UseCrawlMapReturn => {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const controlsRef = useRef<HTMLDivElement>(null);
   const [scene] = useState(createMapScene);
   const [motion] = useState(createViewMotion);
   const sizeRef = useRef<CanvasSize>({ width: 0, height: 0, dpr: 1 });
@@ -142,7 +144,10 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
 
   const refit = useCallback(
     (animate: boolean) => {
-      const target = fitView(scene.bounds(), area(), selectedPosition());
+      const at = selectedPosition();
+      const controls = controlsRef.current;
+      const fitted = fitView(scene.bounds(), area(), at);
+      const target = at && controls ? clearCorner(fitted, at, area(), cornerUnder(controls, sizeRef.current.width)) : fitted;
       if (animate) animateTo(target);
       else motion.jumpTo(target);
     },
@@ -292,6 +297,7 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
   return {
     containerRef,
     canvasRef,
+    controlsRef,
     hovering,
     zoomIn: () => zoomBy(ZOOM_STEP),
     zoomOut: () => zoomBy(1 / ZOOM_STEP),
@@ -301,4 +307,9 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
     },
     pointerHandlers,
   };
+};
+
+const cornerUnder = (controls: HTMLElement, mapWidth: number): ViewArea => {
+  const gap = mapWidth - controls.offsetLeft - controls.offsetWidth;
+  return { width: controls.offsetWidth + gap, height: controls.offsetHeight + gap };
 };
