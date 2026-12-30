@@ -30,11 +30,11 @@ const VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<ButtonSize, { box: string; square: string; icon: number }> = {
-  sm: { box: 'h-[26px] gap-1.5 rounded-md text-xs', square: 'w-[26px]', icon: 12 },
-  md: { box: 'tap-area h-7 gap-1.5 rounded-md text-[13px] coarse:h-8', square: 'w-7 coarse:w-8', icon: 13 },
-  lg: { box: 'h-8 gap-1.5 rounded-md text-[13px]', square: 'w-8', icon: 13 },
-  xl: { box: 'h-[38px] gap-2 rounded-[5px] text-sm', square: 'w-[38px]', icon: 16 },
-  touch: { box: 'h-11 gap-2 rounded-lg text-sm', square: 'w-11', icon: 18 },
+  sm: { box: 'h-[26px] gap-1.5 rounded-md text-12', square: 'w-[26px]', icon: 12 },
+  md: { box: 'tap-area h-7 gap-1.5 rounded-md text-13 coarse:h-8', square: 'w-7 coarse:w-8', icon: 13 },
+  lg: { box: 'h-8 gap-1.5 rounded-md text-13', square: 'w-8', icon: 13 },
+  xl: { box: 'h-[38px] gap-2 rounded-[5px] text-14', square: 'w-[38px]', icon: 16 },
+  touch: { box: 'h-11 gap-2 rounded-lg text-14', square: 'w-11', icon: 18 },
 };
 
 const PADDING: Record<ButtonSize, Record<ButtonVariant, string>> = {

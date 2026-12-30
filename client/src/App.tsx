@@ -67,7 +67,7 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className="flex min-h-svh flex-col bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-[13px] @container"
+      className="flex min-h-svh flex-col bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-13 @container"
     >
       <TopBar onHome={() => goHome()} onCheckBroken={handleCheckBroken} />
       {!rootFailed && (

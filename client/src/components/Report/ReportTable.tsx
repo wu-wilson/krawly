@@ -34,7 +34,7 @@ const ROW_SCROLL_BOX = '-my-2.5 scroll-mt-9 py-2.5 coarse:scroll-mt-11';
 export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, onOpen, selectedId }) => (
   <div role="table" aria-label="Pages found" className="mx-auto max-w-[1600px]">
     <div role="rowgroup" className="sticky top-0 z-10 bg-surface">
-      <div role="row" className={`${GRID} h-9 items-center border-b border-line text-xs font-medium text-ink-3 coarse:h-11`}>
+      <div role="row" className={`${GRID} h-9 items-center border-b border-line text-12 font-medium text-ink-3 coarse:h-11`}>
         {COLUMNS.map((column) => {
           const active = sort.field === column.field;
           return (
@@ -66,7 +66,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({ rows, sort, onSort, on
             key={node.id}
             role="row"
             aria-current={selected || undefined}
-            className={`${GRID} relative border-b border-line-soft pb-[calc(10px-1px)] pt-2.5 text-[12.5px] leading-5 tabular-nums text-ink
+            className={`${GRID} relative border-b border-line-soft pb-[calc(10px-1px)] pt-2.5 text-12.5 leading-5 tabular-nums text-ink
               ${rowBackground(selected)} ${HOVER_TRANSITION} ${ROW_FOCUS}`}
           >
             <span role="cell">

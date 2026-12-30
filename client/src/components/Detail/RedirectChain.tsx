@@ -21,7 +21,7 @@ export const RedirectChain: React.FC<RedirectChainProps> = ({ node, scopeHost })
   return (
     <ol>
       {hops.map((hop, i) => (
-        <li key={`${hop.url}-${i}`} className="flex items-baseline gap-2.5 py-1.5 text-[12.5px] leading-5">
+        <li key={`${hop.url}-${i}`} className="flex items-baseline gap-2.5 py-1.5 text-12.5 leading-5">
           <span
             className={`w-8 flex-none font-medium tabular-nums ${TONE_CLASS[toneOf(hop.status, i)]}`}
             title={reasonPhrase(hop.status)}

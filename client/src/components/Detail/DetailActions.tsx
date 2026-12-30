@@ -22,7 +22,7 @@ const TIGHT_ROW = '@max-xs:gap-1';
 const TIGHT_BUTTON = '@max-xs:gap-1.5 @max-xs:px-2';
 
 const COPY_FAILED_NOTE =
-  'absolute bottom-full right-0 mb-2 rounded-md border border-line bg-surface px-2.5 py-1 text-xs text-broken shadow-menu';
+  'absolute bottom-full right-0 mb-2 rounded-md border border-line bg-surface px-2.5 py-1 text-12 text-broken shadow-menu';
 
 export const DetailActions: React.FC<DetailActionsProps> = ({ node, layout, touch, detailsRef, onCheckAgain }) => {
   const canCheckAgain = useCrawlStore((s) => s.status === 'complete') && node.status === 'broken';

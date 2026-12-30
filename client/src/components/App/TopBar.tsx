@@ -71,12 +71,12 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
           </button>
           <span aria-hidden="true" className={`${DIVIDER} max-sm:hidden`} />
           <div className="flex min-w-0 flex-col overflow-hidden @safe-xl:flex-row @safe-xl:items-baseline @safe-xl:gap-3.5">
-            <h1 className="truncate text-sm font-semibold tracking-[-0.01em] sm:text-[13px]">{host}</h1>
-            <span className={`shrink-0 truncate text-xs tabular-nums text-ink-3 sm:text-[12.5px] ${copyResult ? 'max-sm:hidden' : ''}`}>
+            <h1 className="truncate text-14 font-semibold tracking-[-0.01em] sm:text-13">{host}</h1>
+            <span className={`shrink-0 truncate text-12 tabular-nums text-ink-3 sm:text-12.5 ${copyResult ? 'max-sm:hidden' : ''}`}>
               {statusLine}
             </span>
             {copyResult && (
-              <span className={`text-xs sm:hidden ${copyState === 'failed' ? 'text-broken' : 'text-ink-3'}`}>{copyResult}</span>
+              <span className={`text-12 sm:hidden ${copyState === 'failed' ? 'text-broken' : 'text-ink-3'}`}>{copyResult}</span>
             )}
           </div>
           <span role="status" className="sr-only">

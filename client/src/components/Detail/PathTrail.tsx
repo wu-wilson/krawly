@@ -34,7 +34,7 @@ export const PathTrail: React.FC<PathTrailProps> = ({ node, scopeHost, touch }) 
       {trail.map((step, i) => {
         const last = i === trail.length - 1;
         return (
-          <li key={step.id} className={`relative flex items-center pl-4 text-[12.5px] ${touch ? 'h-8' : 'h-[26px]'}`}>
+          <li key={step.id} className={`relative flex items-center pl-4 text-12.5 ${touch ? 'h-8' : 'h-[26px]'}`}>
             <span
               aria-hidden="true"
               className={`absolute left-[3px] w-px bg-line-strong ${i === 0 ? 'top-1/2' : 'top-0'} ${last ? 'bottom-1/2' : 'bottom-0'}`}

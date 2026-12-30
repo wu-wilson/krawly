@@ -16,7 +16,7 @@ export const CrawlNotice: React.FC<CrawlNoticeProps> = ({ onCrawlWholeSite }) =>
   return (
     <div
       role="note"
-      className="flex flex-wrap gap-x-8 gap-y-2.5 border-b border-line bg-wash-row px-4 py-2.5 text-[12.5px] leading-snug text-ink-2 sm:px-5"
+      className="flex flex-wrap gap-x-8 gap-y-2.5 border-b border-line bg-wash-row px-4 py-2.5 text-12.5 leading-snug text-ink-2 sm:px-5"
     >
       {section && (
         <div className="flex min-w-0 items-center gap-4">

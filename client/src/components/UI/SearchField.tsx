@@ -29,10 +29,10 @@ export const SearchField: React.FC<SearchFieldProps> = ({ value, onChange, place
       aria-label={placeholder}
       aria-keyshortcuts={shortcut}
       className={`min-w-0 flex-1 text-ink focus:outline-hidden placeholder:text-ink-3
-        ${size === 'md' ? 'text-[12.5px] coarse:text-[16px]' : 'text-xs'}`}
+        ${size === 'md' ? 'text-12.5 coarse:text-16' : 'text-12'}`}
     />
     <kbd
-      className={`rounded-sm border border-line bg-surface px-[5px] font-sans leading-4 text-ink-3 ${size === 'md' ? 'text-[10.5px]' : 'text-[10px]'}`}
+      className={`rounded-sm border border-line bg-surface px-[5px] font-sans leading-4 text-ink-3 ${size === 'md' ? 'text-10.5' : 'text-10'}`}
     >
       {shortcut}
     </kbd>

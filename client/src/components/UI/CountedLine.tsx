@@ -7,7 +7,7 @@ interface CountedLineProps {
 }
 
 export const CountedLine: React.FC<CountedLineProps> = ({ text }) => (
-  <span className="flex text-[12.5px] tabular-nums text-ink-3">
+  <span className="flex text-12.5 tabular-nums text-ink-3">
     <span dir="auto" className="truncate">
       {text.first}
     </span>
