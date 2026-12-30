@@ -96,6 +96,7 @@ The parser skips anything where a check would report a false error:
 
 Beyond that:
 
+- Around an address, only the whitespace a browser ignores is dropped, such as spaces, tabs, and line breaks. A non-breaking space is part of the address, so a link pasted with one is broken. `trim()` and `\s` would drop it and hide that.
 - `srcset` can hold commas inside a URL. It's matched in linear time, so a huge run of commas or spaces can't freeze the tab.
 - A `<meta http-equiv="refresh">` target counts as a page link, and a quoted one ends at its closing quote.
 - Links carrying a username or password are left out entirely, with no node, edge, or check.
