@@ -44,7 +44,7 @@ Canvas can't read CSS variables, so the map's colors are hex in `client/src/rend
 
 ## Typography
 
-- Instrument Sans 400, 500, and 600 from Google Fonts, loaded in `index.html`, with system-ui as the fallback.
+- Instrument Sans 400, 500, and 600, with system-ui as the fallback. The two variable files in `client/src/fonts/`, Latin and Latin Extended, are copies of the ones Google Fonts serves. `index.html` preloads the Latin one, so the page doesn't flash the fallback first.
 - Landing: headline `clamp(32px, 3.2vw, 46px)` at -0.03em, body 17px, spec heading `clamp(24px, 2.2vw, 30px)`.
 - App: status codes are 26px in the detail panel and 24px in the sheet, both 500.
 - `text-xs` and `text-sm` have fixed line heights, so text that overrides their size keeps the line of the step it's based on.
