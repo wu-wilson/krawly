@@ -16,7 +16,8 @@ export const useStatusLine = (): string => {
   const recheck = useCrawlStore(useShallow(selectRecheck));
 
   if (status === 'idle') return '';
-  const ending = endReason === 'stopped' ? 'stopped' : 'finished';
+  const stopped = recheck ? recheck.answered + recheck.couldntCheck < recheck.pages : endReason === 'stopped';
+  const ending = stopped ? 'stopped' : 'finished';
   const stage = status === 'complete' ? ending : status;
   if (recheck) return recheckSentence(stage, recheck);
   if (rootFailed && root) {

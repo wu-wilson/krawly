@@ -4,6 +4,7 @@ const TRACKING_PARAMS = new Set([
 ]);
 
 const ENCODED_REPLACEMENT_CHAR = '%EF%BF%BD';
+const ESCAPED_BYTE = /%[0-9a-f]{2}/gi;
 const ENCODED_NON_ASCII = /(?:%[89a-f][0-9a-f])+/gi;
 const INVISIBLE_CHARS = /[\p{C}\p{Z}]/gu;
 
@@ -27,7 +28,7 @@ export const normalizeUrl = (url: string): string => {
   if (parsed.pathname.length > 1 && parsed.pathname.endsWith('/')) {
     parsed.pathname = parsed.pathname.slice(0, -1);
   }
-  return parsed.toString();
+  return parsed.toString().replace(ESCAPED_BYTE, (escaped) => escaped.toUpperCase());
 };
 
 export const toCrawlUrl = (raw: string): string | null => {
