@@ -58,6 +58,7 @@ The landing page's address field shows them in a menu (`components/Landing/Recen
 Wording about pages lives in `engine/statusText.ts`, and wording for empty and failed screens in `components/App/emptyCopy.ts`. Add to those rather than writing it inline, so the map, details, report, and exports all say the same thing.
 
 - Copy is plain sentences with no em dashes or colons. Krawly is spelled with a K only as the product name, so "crawl" stays "crawl".
+- An empty broken, redirects, or slow list says there are none only once the crawl has finished. Until then it says "yet", and a stopped crawl says some could have been missed. It goes by `endReason`, which a recheck leaves alone, since it checks no new pages.
 - "Couldn't check again" isn't part of the reason from `describeStatus`, because the CSV has a column for that reason.
 - After rechecking a single page, the status sentence says "The page is still broken" or "The page couldn't be checked", because "1 page" would read as the site's total. When only some of the pages could be checked, it's kept short enough for both counts to fit on a 320px screen.
 
