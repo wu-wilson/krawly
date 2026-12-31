@@ -16,15 +16,16 @@ How each screen adapts, from phones to ultrawide. How the map fits its view is i
 
 ## Breakpoints
 
-Base styles target the smallest screen, and responsive overrides layer on top. The breakpoints are Tailwind's own, declared in px in `index.css`: `sm` (640px), `md` (768px), `lg` (1024px).
+Base styles target the smallest screen, and responsive overrides layer on top. The breakpoints are declared in rem in `index.css`: `xs` (288px), `sm` (640px), `md` (768px), `lg` (1024px). A larger default font size moves them along with everything else, so 1440px at 24px text gets the layout of a 960px screen.
 
-- Layout that switches in script uses the queries in `hooks/useMediaQuery.ts`, which have to stay in step with the CSS. `PHONE_QUERY` stops at 639.98px so it agrees with `max-sm:` at fractional widths.
+- Layout that switches in script uses the queries in `hooks/useMediaQuery.ts`, which have to stay in step with the CSS.
 - Chrome that has to fit the width inside the safe-area insets uses the `@safe-xl:` and `@max-safe-xl:` container variants (`--container-safe-xl` in `index.css`), as the top bar does. They measure the nearest `@container` ancestor, which is the app shell or the landing `<main>`.
+- Hardly any phone is narrower than `xs` at the normal font size, so `max-xs:` is there to keep larger text and heavy zoom usable.
 
 ## Landing Page
 
 - **Column:** content sits in a 1200px column (`COLUMN` in `components/Landing/layout.ts`). From `sm` up, text is inset (`INSET`) to line up with the demo window's edges, and the header logo is nudged left so its ink, not its viewBox, aligns. The header holds only the logo, since the hero carries the call to action.
-- **Address field:** on phones it drops its "https://" prefix, keeps the button inside, and grows so the button is a 44px target. The input and its label fill the field's height, so a press anywhere beside the button starts typing.
+- **Address field:** on phones it drops its "https://" prefix, keeps the button inside, and grows so the button is a 44px target. The input and its label fill the field's height, so a press anywhere beside the button starts typing. Below `xs` the button shows only its arrow.
 - **Recent crawls:** a menu as wide as the address field, which covers what's below it without moving the page. A long address is cut short before the time or the x is. On phones and touch screens, Clear all is 44px tall like the rows, since the first row sits right under it and would cover part of a `tap-area`.
 - **Footer:** a bar the same height as the header. Where its sentence and link don't fit on one line, they stack and the bar grows.
 
@@ -62,7 +63,7 @@ The details are a side panel from `lg` up, and on short landscape screens where 
 - Both are one container, so crossing the breakpoint keeps focus, scroll, and open disclosures.
 - Dragging the handle down closes the sheet, judged by where the pointer lifts, since a quick flick can end before its last move renders.
 - Its buttons are 44px and its path-trail rows 32px in the sheet and on touch screens.
-- Once a crawl or a recheck is over, a broken page's actions start with Check again, and Copy URL shrinks to its icon. At 44px, the three tighten up where they have less than 320px, so they stay on one line. Less padding is enough for the side panel (`TIGHT_BUTTON` in `components/Detail/DetailActions.tsx`), but 320px phones need smaller gaps between them too (`TIGHT_ROW`).
+- Once a crawl or a recheck is over, a broken page's actions start with Check again, and Copy URL shrinks to its icon. At 44px, the three tighten up where they have less than 320px, so they stay on one line. Less padding is enough for the side panel, but 320px phones need smaller gaps between them too (`TIGHT_THREE` in `components/Detail/DetailActions.tsx`). With less than 288px, Open page shrinks to its icon as well, and the pair on other pages tightens up the same way (`TIGHT_TWO`).
 - A page's own address stops at six lines, which keeps the status on screen. The ones it redirects to wrap in full, and so do links to pages the crawl didn't include, since they may appear nowhere else and a touch screen can't hover to read the rest.
 - In a broken page's details, a page under "Linked from" has a second line quoting its link and counting any others to the same place (“Webhooks” and 2 more). Long words are cut short before the count is, as in the report. Both use `CountedLine`, whose `dir="auto"` makes Arabic or Hebrew lose its end rather than its start.
 - Everything but the actions scrolls, so short screens keep them in reach. Where a screen is too short for both, such as at 400% zoom, the actions scroll too.
@@ -104,4 +105,4 @@ Touch screens wider than a phone (tablets, and phones held sideways) keep the de
 - **Short screens:** at 400% zoom, the notes can fill the screen on their own. So `<main>` keeps at least 176px, enough for the details to show a page's status, and the page scrolls to reach it. From `sm` up, touch screens go without that minimum (`sm:coarse:min-h-0`), so the page doesn't scroll on most phones turned sideways. Opening the details scrolls the page down to them, but not once it's pinched, since the view would move between the two taps of a double tap and the second would count.
 - **Keyboard:** the address field blurs on submit, so a phone's keyboard closes during the landing page's fade rather than as the app opens.
 - **Zoom:** a pinch zooms the page anywhere but on the map, and there too once the page is zoomed in, so `client/index.html` never limits it with `maximum-scale`.
-- **Notches:** `client/index.html` declares `viewport-fit=cover`. The app shell and landing page pad by the left and right safe-area insets for landscape phones, and the headers, footer, details, zoom controls, and report by the top or bottom ones. On a header, the outer `<header>` carries the padding and its inner row the fixed height.
+- **Notches:** `client/index.html` declares `viewport-fit=cover`. The app shell and landing page pad by the left and right safe-area insets for landscape phones, and the headers, footer, details, zoom controls, and report by the top or bottom ones. On a header, the outer `<header>` carries the padding and its inner row the height, which is fixed on the landing page and a minimum in the app, where the top bar wraps if it runs out of room.

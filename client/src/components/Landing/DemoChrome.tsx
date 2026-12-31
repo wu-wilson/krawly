@@ -27,8 +27,8 @@ export const DemoChrome: React.FC<DemoChromeProps> = ({ readout, loaderRef }) =>
       <div className="relative flex h-11 items-center justify-between gap-4 border-b border-line px-4">
         <span ref={loaderRef} aria-hidden="true" className="loader-sweep absolute inset-x-0 -bottom-px h-0.5 opacity-0" />
         <div className="flex min-w-0 items-baseline gap-3 overflow-hidden">
-          <span className="text-[12.5px] font-semibold tracking-[-0.01em] text-ink">{DEMO_HOST}</span>
-          <span className="truncate text-xs tabular-nums text-ink-3">{statusLine}</span>
+          <span className="text-12.5 font-semibold tracking-[-0.01em] text-ink">{DEMO_HOST}</span>
+          <span className="truncate text-12 tabular-nums text-ink-3">{statusLine}</span>
         </div>
         <div className="flex items-center gap-4">
           <SegmentedControl label="View" options={VIEW_OPTIONS} value="graph" className="max-sm:hidden" />
@@ -44,7 +44,7 @@ export const DemoChrome: React.FC<DemoChromeProps> = ({ readout, loaderRef }) =>
         </div>
       </div>
 
-      <div className="flex h-[38px] items-center justify-between gap-4 border-b border-line px-4">
+      <div className="flex h-9.5 items-center justify-between gap-4 border-b border-line px-4">
         <FilterTabs
           label="Filter by status"
           value="all"
@@ -56,7 +56,7 @@ export const DemoChrome: React.FC<DemoChromeProps> = ({ readout, loaderRef }) =>
             className: option.value === 'slow' ? 'max-sm:hidden' : undefined,
           }))}
         />
-        <SearchField placeholder="Filter by URL" shortcut="/" className="w-[200px] max-sm:hidden" />
+        <SearchField placeholder="Filter by URL" shortcut="/" className="w-50 max-sm:hidden" />
       </div>
     </>
   );

@@ -56,14 +56,14 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
 
   return (
     <header className="relative border-b border-line pt-[env(safe-area-inset-top)]">
-      <div className="flex h-14 items-center justify-between gap-3 pl-4 pr-3 sm:h-12 sm:gap-5 sm:px-5">
-        <div className="flex min-w-0 items-center gap-1 sm:gap-3.5">
+      <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 pl-4 pr-3 sm:min-h-12 sm:gap-5 sm:px-5">
+        <div className="flex min-w-33 flex-1 items-center gap-1 sm:min-w-0 sm:gap-3.5">
           <button
             type="button"
             onClick={onHome}
             aria-label="Back to the Krawly home page"
-            className={`tap-area flex flex-none items-center rounded-xs text-ink hover:text-ink-2 max-sm:-ml-[11px] max-sm:h-11 max-sm:w-11
-              max-sm:justify-center sm:-ml-0.5 sm:coarse:h-9 sm:@max-safe-xl:coarse:-ml-[9px] sm:@max-safe-xl:coarse:-mr-[7px]
+            className={`tap-area flex flex-none items-center rounded-xs text-ink hover:text-ink-2 max-sm:-ml-2.75 max-sm:h-11 max-sm:w-11
+              max-sm:justify-center sm:-ml-0.5 sm:coarse:h-9 sm:@max-safe-xl:coarse:-ml-2.25 sm:@max-safe-xl:coarse:-mr-1.75
               sm:@max-safe-xl:coarse:w-9 sm:@max-safe-xl:coarse:justify-center ${HOVER_TRANSITION} ${FOCUS_RING}`}
           >
             <KrawlyMark size={22} className="@safe-xl:hidden" />
@@ -71,12 +71,12 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
           </button>
           <span aria-hidden="true" className={`${DIVIDER} max-sm:hidden`} />
           <div className="flex min-w-0 flex-col overflow-hidden @safe-xl:flex-row @safe-xl:items-baseline @safe-xl:gap-3.5">
-            <h1 className="truncate text-sm font-semibold tracking-[-0.01em] sm:text-[13px]">{host}</h1>
-            <span className={`shrink-0 truncate text-xs tabular-nums text-ink-3 sm:text-[12.5px] ${copyResult ? 'max-sm:hidden' : ''}`}>
+            <h1 className="truncate text-14 font-semibold tracking-[-0.01em] sm:text-13">{host}</h1>
+            <span className={`shrink-0 truncate text-12 tabular-nums text-ink-3 sm:text-12.5 ${copyResult ? 'max-sm:hidden' : ''}`}>
               {statusLine}
             </span>
             {copyResult && (
-              <span className={`text-xs sm:hidden ${copyState === 'failed' ? 'text-broken' : 'text-ink-3'}`}>{copyResult}</span>
+              <span className={`text-12 sm:hidden ${copyState === 'failed' ? 'text-broken' : 'text-ink-3'}`}>{copyResult}</span>
             )}
           </div>
           <span role="status" className="sr-only">
@@ -90,7 +90,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onHome, onCheckBroken }) => {
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-3">
           {!rootFailed && (
             <>
               <SegmentedControl label="View" size="md" options={VIEW_OPTIONS} value={view} onChange={setView} className="max-sm:hidden" />

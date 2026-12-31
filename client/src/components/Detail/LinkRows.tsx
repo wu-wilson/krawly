@@ -27,7 +27,7 @@ export const LinkRows: React.FC<LinkRowsProps> = ({ ids, scopeHost, wordsTo }) =
         const path = displayPath(node?.url ?? id, scopeHost);
         if (!node) {
           return (
-            <li key={id} className="py-1.5 text-[12.5px] leading-5 text-ink-3 wrap-anywhere" title={id}>
+            <li key={id} className="py-1.5 text-12.5 leading-5 text-ink-3 wrap-anywhere" title={id}>
               {path}
             </li>
           );
@@ -41,7 +41,7 @@ export const LinkRows: React.FC<LinkRowsProps> = ({ ids, scopeHost, wordsTo }) =
               type="button"
               onClick={() => selectNode(id)}
               title={node.url}
-              className={`block text-left text-[12.5px] text-ink-2 hover:text-ink ${links ? 'h-12 leading-[18px]' : 'h-8'} ${BLEED_ROW}
+              className={`block text-left text-12.5 text-ink-2 hover:text-ink ${links ? 'h-12 leading-4.5' : 'h-8'} ${BLEED_ROW}
                 ${HOVER_TRANSITION} ${FOCUS_RING}`}
             >
               <span className="flex justify-between gap-3">

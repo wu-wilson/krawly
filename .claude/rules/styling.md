@@ -15,6 +15,15 @@ Reach for the primitives in `components/UI/` before writing new controls, so eve
 
 Compose conditional styles with template literals, and extract repeated ones into variables at the top of the file. Don't stack offset utilities to override one, since Tailwind resolves conflicts by stylesheet order, not class order.
 
+## Sizes
+
+Everything is sized in rem, so a visitor's larger default font size grows the whole interface the way page zoom does. The docs give sizes in px at the normal 16px.
+
+- Text uses the `text-*` steps in `index.css`, each named for its px size (`text-12.5` is 0.78125rem). They replace Tailwind's own, so `text-sm` does nothing.
+- Heights, widths, padding, and gaps use Tailwind's spacing scale, where 34px is `8.5`. An arbitrary value is in rem too.
+- `Icon` and `KrawlyMark` take a px size and draw it in rem.
+- What doesn't hold text can stay in px, like hairlines, corners, shadows, the map, and the landing page's silk and side margins.
+
 ## Theming
 
 - Light theme only, with no theme toggle, `dark:` prefixes, or `data-theme` attributes.

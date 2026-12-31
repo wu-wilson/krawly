@@ -26,16 +26,16 @@ export const ReportList: React.FC<ReportListProps> = ({ rows, onOpen, selectedId
             onClick={() => onOpen(node.id)}
             title={node.url}
             aria-current={selected || undefined}
-            className={`block w-full border-b border-line-soft px-4 py-[11px] sm:px-5 tabular-nums
+            className={`block w-full border-b border-line-soft px-4 py-2.75 max-xs:text-left sm:px-5 tabular-nums
               ${rowBackground(selected)} ${HOVER_TRANSITION} ${FOCUS_RING_INSET}`}
           >
-            <span className="flex justify-between gap-3 text-sm">
+            <span className="flex justify-between gap-3 text-14">
               <span className="truncate font-medium text-ink">{path}</span>
               <span className={`font-medium ${TONE_CLASS[status.tone]}`}>{status.code ?? ''}</span>
             </span>
-            <span className="mt-px flex justify-between gap-3 text-[12.5px] text-ink-3">
-              <span className="flex min-w-0">
-                <span className={`truncate ${status.code === null ? TONE_CLASS[status.tone] : ''}`}>{status.reason}</span>
+            <span className="mt-px flex justify-between gap-3 text-12.5 text-ink-3">
+              <span className="min-w-0 xs:flex">
+                <span className={`xs:truncate ${status.code === null ? TONE_CLASS[status.tone] : ''}`}>{status.reason}</span>
                 {couldntCheckAgain && <span className="flex-none">{COULDNT_CHECK_AGAIN.afterReason}</span>}
               </span>
               {ms !== null && <span className="flex-none">{ms} ms</span>}

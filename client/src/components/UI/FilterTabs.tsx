@@ -25,7 +25,7 @@ export const FilterTabs = <T extends string>({
   label,
   size = 'sm',
 }: FilterTabsProps<T>): React.ReactElement => (
-  <div role="group" aria-label={label} className="flex items-center gap-[18px] tabular-nums">
+  <div role="group" aria-label={label} className="flex items-center gap-4.5 tabular-nums">
     {tabs.map((tab) => {
       const active = tab.value === value;
       return (
@@ -35,11 +35,11 @@ export const FilterTabs = <T extends string>({
           aria-pressed={active}
           onClick={() => onChange?.(tab.value)}
           className={`flex items-baseline gap-1.5 whitespace-nowrap rounded-xs font-medium ${HOVER_TRANSITION} ${FOCUS_RING}
-            ${size === 'md' ? 'text-[12.5px] coarse:py-1.5' : 'text-xs'} ${active ? 'text-ink' : 'text-ink-3 hover:text-ink'} ${tab.className ?? ''}`}
+            ${size === 'md' ? 'text-12.5 coarse:py-1.5' : 'text-12'} ${active ? 'text-ink' : 'text-ink-3 hover:text-ink'} ${tab.className ?? ''}`}
         >
           {tab.label}
           <span
-            className={`font-normal ${size === 'md' ? 'text-xs' : 'text-[11.5px]'} ${tab.alarm && tab.count > 0 ? 'text-broken' : 'text-ink-3'}`}
+            className={`font-normal ${size === 'md' ? 'text-12' : 'text-11.5'} ${tab.alarm && tab.count > 0 ? 'text-broken' : 'text-ink-3'}`}
           >
             {tab.count}
           </span>

@@ -102,7 +102,7 @@ export const Menu: React.FC<MenuProps> = ({ trigger, items, className = '' }) =>
           role="menu"
           aria-labelledby={triggerId}
           onKeyDown={handleKeyDown}
-          className={`right-0 min-w-[168px] ${MENU_SURFACE}`}
+          className={`right-0 xs:min-w-42 ${MENU_SURFACE}`}
         >
           {items.map((item, i) => (
             <button
@@ -117,7 +117,7 @@ export const Menu: React.FC<MenuProps> = ({ trigger, items, className = '' }) =>
                 close(true);
                 item.onSelect();
               }}
-              className={`flex h-8 w-full items-center whitespace-nowrap rounded-[5px] px-2.5 text-[13px] text-ink-2 max-sm:h-11 coarse:h-11
+              className={`flex h-8 w-full items-center whitespace-nowrap rounded-[5px] px-2.5 text-13 text-ink-2 max-sm:h-11 coarse:h-11
                 hover:bg-wash-hover hover:text-ink focus-visible:bg-wash-hover ${HOVER_TRANSITION} ${FOCUS_RING_INSET}`}
             >
               {item.label}

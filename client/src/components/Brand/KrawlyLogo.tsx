@@ -8,8 +8,8 @@ interface KrawlyLogoProps {
 }
 
 const SIZES = {
-  sm: { mark: 20, text: 'text-[15px]', gap: 'gap-2' },
-  md: { mark: 26, text: 'text-[21px]', gap: 'gap-2.5' },
+  sm: { mark: 20, text: 'text-15', gap: 'gap-2' },
+  md: { mark: 26, text: 'text-21', gap: 'gap-2.5' },
 } as const;
 
 export const KrawlyLogo: React.FC<KrawlyLogoProps> = ({ size = 'md', className = '' }) => {

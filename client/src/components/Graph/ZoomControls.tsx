@@ -15,7 +15,7 @@ interface ZoomControlsProps {
 }
 
 const SIZES = {
-  sm: { group: 'rounded-[5px]', button: 'h-[26px] w-7', icon: 12 },
+  sm: { group: 'rounded-[5px]', button: 'h-6.5 w-7', icon: 12 },
   touch: { group: 'rounded-lg', button: 'h-11 w-11', icon: 16 },
 } as const;
 

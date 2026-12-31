@@ -14,7 +14,7 @@ interface RecentCrawlsProps {
   menu: RecentMenu;
 }
 
-const ROW_HEIGHT = 'h-9 max-sm:h-11 coarse:h-11';
+const ROW_HEIGHT = 'min-h-9 max-sm:min-h-11 coarse:min-h-11';
 const ACTIVE_RING = 'outline-2 -outline-offset-2 outline-accent';
 
 export const RecentCrawls: React.FC<RecentCrawlsProps> = ({ menu }) => {
@@ -30,7 +30,7 @@ export const RecentCrawls: React.FC<RecentCrawlsProps> = ({ menu }) => {
       onKeyDown={menu.onKeyDown}
       className={`inset-x-0 ${MENU_SURFACE}`}
     >
-      <div role="row" className="flex items-center justify-between pl-2.5 pt-0.5 text-[12.5px] text-ink-3">
+      <div role="row" className="flex items-center justify-between pl-2.5 pt-0.5 text-12.5 text-ink-3">
         <span role="columnheader" id={headingId}>
           Recent crawls
         </span>
@@ -38,7 +38,7 @@ export const RecentCrawls: React.FC<RecentCrawlsProps> = ({ menu }) => {
           <CellButton
             menu={menu}
             cell={{ row: HEADER_ROW, column: 'action' }}
-            className="h-[26px] px-2.5 hover:bg-wash-hover hover:text-ink max-sm:h-11 coarse:h-11"
+            className="h-6.5 px-2.5 hover:bg-wash-hover hover:text-ink max-sm:h-11 coarse:h-11"
           >
             Clear all
           </CellButton>
@@ -57,12 +57,12 @@ export const RecentCrawls: React.FC<RecentCrawlsProps> = ({ menu }) => {
           >
             <span role="gridcell" aria-selected={addressActive || undefined} className="min-w-0 flex-1">
               <CellButton menu={menu} cell={{ row, column: 'address' }} className={`w-full pl-2.5 pr-1 ${ROW_HEIGHT}`}>
-                <span className="flex items-baseline justify-between gap-3">
-                  <span title={crawl.url} className="truncate text-sm text-ink">
+                <span className="flex items-baseline justify-between gap-x-3 max-xs:grid max-xs:text-left">
+                  <span title={crawl.url} className="truncate text-14 text-ink">
                     {address}
                   </span>
                   <span
-                    className={`flex-none text-[12.5px] tabular-nums group-hover:text-ink-2 ${activeColumn ? 'text-ink-2' : 'text-ink-3'}
+                    className={`flex-none text-12.5 tabular-nums group-hover:text-ink-2 ${activeColumn ? 'text-ink-2' : 'text-ink-3'}
                       ${HOVER_TRANSITION}`}
                   >
                     {crawlAge(crawl.startedAt)}

@@ -11,7 +11,7 @@ const PATH =
   'M24 4Q30.93 12 41.32 14Q37.86 24 41.32 34Q30.93 36 24 44Q17.07 36 6.68 34Q10.14 24 6.68 14Q17.07 12 24 4';
 
 export const KrawlyMark: React.FC<KrawlyMarkProps> = ({ size, className }) => (
-  <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden="true" className={className}>
+  <svg width={`${size / 16}rem`} height={`${size / 16}rem`} viewBox="0 0 48 48" fill="none" aria-hidden="true" className={className}>
     <path d={PATH} stroke="currentColor" strokeWidth={2.3} strokeLinecap="round" strokeLinejoin="round" />
     <circle cx="24" cy="24" r={3.2} fill="currentColor" />
   </svg>

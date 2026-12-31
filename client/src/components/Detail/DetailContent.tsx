@@ -43,7 +43,7 @@ export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, 
             {rows.map(([label, value], i) => (
               <div
                 key={label}
-                className={`flex h-9 items-center justify-between gap-4 ${sheet ? 'text-[13px]' : 'text-[12.5px]'} ${i < rows.length - 1 ? 'border-b border-line-soft' : ''}`}
+                className={`flex min-h-9 items-center justify-between gap-x-4 max-xs:flex-wrap ${sheet ? 'text-13' : 'text-12.5'} ${i < rows.length - 1 ? 'border-b border-line-soft' : ''}`}
               >
                 <dt className="flex-none text-ink-3">{label}</dt>
                 <dd className="truncate tabular-nums text-ink">{value}</dd>
@@ -79,7 +79,7 @@ export const DetailContent = React.memo<DetailContentProps>(({ node, scopeHost, 
               <Disclosure title="Response headers">
                 <dl className="flex flex-col gap-1.5 pb-1">
                   {Object.entries(node.headers).map(([key, value]) => (
-                    <div key={key} className="text-xs leading-snug">
+                    <div key={key} className="text-12 leading-snug">
                       <dt className="text-ink-3">{key}</dt>
                       <dd className="break-all text-ink-2">{value}</dd>
                     </div>
@@ -105,7 +105,7 @@ interface SectionProps {
 
 const Section: React.FC<SectionProps> = ({ title, children }) => (
   <section>
-    <h3 className="mb-1.5 mt-[18px] text-xs font-medium text-ink-3">{title}</h3>
+    <h3 className="mb-1.5 mt-4.5 text-12 font-medium text-ink-3">{title}</h3>
     {children}
   </section>
 );

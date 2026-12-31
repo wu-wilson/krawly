@@ -17,16 +17,16 @@ const SAMPLES = [
 
 export const Hero: React.FC<HeroProps> = ({ onStartCrawl, initialAddress }) => (
   <div className={INSET}>
-    <h1 className="text-balance text-[clamp(32px,3.2vw,46px)] leading-[1.08] tracking-[-0.03em]">
+    <h1 className="text-balance text-[clamp(2rem,3.2vw,2.875rem)] leading-[1.08] tracking-[-0.03em]">
       <span className="block text-ink">Map any website in seconds.</span>
       <span className="block text-ink-4">See what’s broken before your users do.</span>
     </h1>
-    <p className="mt-7 max-w-[34em] text-pretty text-[17px] leading-[1.55] text-ink-2">
+    <p className="mt-7 max-w-[34em] text-pretty text-17 leading-[1.55] text-ink-2">
       Krawly follows every link on your site, checks each response, and draws what it finds as a live map you can
       explore, filter, and share.
     </p>
-    <UrlField onSubmit={onStartCrawl} initialValue={initialAddress} className="mt-9 w-[min(580px,100%)]" />
-    <p className="mt-4 text-[13.5px] text-ink-3">
+    <UrlField onSubmit={onStartCrawl} initialValue={initialAddress} className="mt-9 w-full max-w-145" />
+    <p className="mt-4 text-13.5 text-ink-3 wrap-anywhere">
       Or try a sample crawl of{' '}
       {SAMPLES.map((sample, i) => (
         <React.Fragment key={sample.url}>

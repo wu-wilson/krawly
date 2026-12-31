@@ -5,7 +5,7 @@ import { CrawlNotice } from './components/App/CrawlNotice';
 import { FilterBar } from './components/App/FilterBar';
 import { PhoneControls } from './components/App/PhoneControls';
 import { TopBar } from './components/App/TopBar';
-import { DetailPanel, PANEL_QUERY, PANEL_WIDTH, SHEET_HEIGHT } from './components/Detail/DetailPanel';
+import { DetailPanel, PANEL_QUERY, PANEL_WIDTH_REM, SHEET_HEIGHT_REM } from './components/Detail/DetailPanel';
 import { GraphView } from './components/Graph/GraphView';
 import { LandingPage } from './components/Landing/LandingPage';
 import { ReportView } from './components/Report/ReportView';
@@ -19,6 +19,7 @@ import { selectRootFailed, selectScopeUrl, useCrawlStore } from './store/crawlSt
 import { filterBroken } from './store/filters';
 
 import { withoutAssumedScheme } from './engine/urlUtils';
+import { remToPx } from './utils/remToPx';
 
 export const App: React.FC = () => {
   const view = useCrawlStore((s) => s.view);
@@ -62,12 +63,12 @@ export const App: React.FC = () => {
     return <LandingPage onStartCrawl={startFromLanding} isTransitioning={isTransitioning} initialAddress={draftAddress} />;
   }
 
-  const insetRight = detailsOpen && detailLayout === 'panel' ? PANEL_WIDTH : 0;
-  const insetBottom = detailsOpen && detailLayout === 'sheet' ? SHEET_HEIGHT : 0;
+  const insetRight = detailsOpen && detailLayout === 'panel' ? remToPx(PANEL_WIDTH_REM) : 0;
+  const insetBottom = detailsOpen && detailLayout === 'sheet' ? remToPx(SHEET_HEIGHT_REM) : 0;
 
   return (
     <div
-      className="flex min-h-svh flex-col bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-[13px] @container"
+      className="flex min-h-svh flex-col bg-surface pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] text-13 @container"
     >
       <TopBar onHome={() => goHome()} onCheckBroken={handleCheckBroken} />
       {!rootFailed && (

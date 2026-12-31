@@ -71,13 +71,13 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue = '',
     <form onSubmit={handleSubmit} noValidate className={className}>
       <div {...recent.wrapProps} className="relative">
         <div
-          className={`flex h-[52px] items-center rounded-md border bg-surface pr-1.5 text-[14.5px] shadow-field transition-[border-color,box-shadow] duration-200 ease-quart
-            max-sm:h-14 coarse:text-[16px]
+          className={`flex h-13 items-center rounded-md border bg-surface pr-1.5 text-14.5 shadow-field transition-[border-color,box-shadow] duration-200 ease-quart
+            max-sm:h-14 coarse:text-16
             ${invalid
               ? 'border-broken focus-within:shadow-error'
               : 'border-line-strong focus-within:border-ink focus-within:shadow-focus hover:not-focus-within:border-ink-4'}`}
         >
-          <label htmlFor={inputId} className="flex items-center self-stretch pl-[15px]">
+          <label htmlFor={inputId} className="flex items-center self-stretch pl-3.75">
             <span className="sr-only">Website address</span>
             {showPrefix && (
               <span aria-hidden="true" className="text-ink-3 max-sm:hidden">
@@ -103,13 +103,13 @@ export const UrlField: React.FC<UrlFieldProps> = ({ onSubmit, initialValue = '',
             className="min-w-0 flex-1 self-stretch text-ink focus:outline-hidden placeholder:text-ink-3"
           />
           <Button type="submit" size="xl" trailingIcon="arrowRight" className="tap-area ml-2.5 max-sm:h-11">
-            Crawl site
+            <span className="max-xs:sr-only">Crawl site</span>
           </Button>
         </div>
         {recent.menu && <RecentCrawls menu={recent.menu} />}
       </div>
       {invalid && (
-        <p key={failedSubmits} id={errorId} role="alert" className="mt-2.5 text-[13px] text-broken">
+        <p key={failedSubmits} id={errorId} role="alert" className="mt-2.5 text-13 text-broken">
           {INVALID_MESSAGE}
         </p>
       )}

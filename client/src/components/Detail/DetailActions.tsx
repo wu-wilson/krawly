@@ -18,11 +18,11 @@ interface DetailActionsProps {
 
 const COPY_LABELS = { idle: 'Copy URL', copied: 'Copied', failed: 'Couldn’t copy' } as const;
 
-const TIGHT_ROW = '@max-xs:gap-1';
-const TIGHT_BUTTON = '@max-xs:gap-1.5 @max-xs:px-2';
+const TIGHT_THREE = { row: '@max-xs:gap-1', button: '@max-xs:gap-1.5 @max-xs:px-2' };
+const TIGHT_TWO = { row: '@max-2xs:gap-1', button: '@max-2xs:gap-1.5 @max-2xs:px-2' };
 
 const COPY_FAILED_NOTE =
-  'absolute bottom-full right-0 mb-2 rounded-md border border-line bg-surface px-2.5 py-1 text-xs text-broken shadow-menu';
+  'absolute bottom-full right-0 mb-2 rounded-md border border-line bg-surface px-2.5 py-1 text-12 text-broken shadow-menu';
 
 export const DetailActions: React.FC<DetailActionsProps> = ({ node, layout, touch, detailsRef, onCheckAgain }) => {
   const canCheckAgain = useCrawlStore((s) => s.status === 'complete') && node.status === 'broken';
@@ -31,8 +31,7 @@ export const DetailActions: React.FC<DetailActionsProps> = ({ node, layout, touc
   const focusedWhileCheckingRef = useRef<HTMLElement | null>(null);
   const sheet = layout === 'sheet';
   const size = touch ? 'touch' : 'lg';
-  const threeTouchButtons = canCheckAgain && touch;
-  const tightButton = threeTouchButtons ? TIGHT_BUTTON : '';
+  const tight = canCheckAgain && touch ? TIGHT_THREE : TIGHT_TWO;
   const mainButton = sheet ? 'flex-1' : '';
   const copyLabel = COPY_LABELS[copyState];
 
@@ -51,16 +50,16 @@ export const DetailActions: React.FC<DetailActionsProps> = ({ node, layout, touc
 
   return (
     <div
-      className={`border-t border-line @container ${sheet ? 'px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3' : 'px-5 pb-[calc(14px+env(safe-area-inset-bottom))] pt-3.5'}`}
+      className={`border-t border-line @container ${sheet ? 'px-4 pb-[calc(--spacing(3)+env(safe-area-inset-bottom))] pt-3' : 'px-5 pb-[calc(--spacing(3.5)+env(safe-area-inset-bottom))] pt-3.5'}`}
     >
-      <div className={`relative flex flex-wrap gap-2 ${threeTouchButtons ? TIGHT_ROW : ''}`}>
+      <div className={`relative flex flex-wrap gap-2 ${tight.row}`}>
         {canCheckAgain && (
           <Button
             ref={checkRef}
             variant="secondary"
             size={size}
             icon="refresh"
-            className={`${mainButton} ${tightButton}`}
+            className={`${mainButton} ${tight.button}`}
             onClick={handleCheckAgain}
           >
             Check again
@@ -73,9 +72,10 @@ export const DetailActions: React.FC<DetailActionsProps> = ({ node, layout, touc
           variant={canCheckAgain ? 'ghost' : 'secondary'}
           size={size}
           icon="external"
-          className={canCheckAgain ? tightButton : mainButton}
+          title={canCheckAgain ? 'Open page' : undefined}
+          className={`${canCheckAgain ? '' : mainButton} ${tight.button}`}
         >
-          Open page
+          <span className={canCheckAgain ? '@max-2xs:sr-only' : ''}>Open page</span>
         </ButtonLink>
         <Button
           variant="ghost"
@@ -83,7 +83,7 @@ export const DetailActions: React.FC<DetailActionsProps> = ({ node, layout, touc
           icon={copyState === 'copied' ? 'check' : 'copy'}
           aria-label={copyLabel}
           title={canCheckAgain ? copyLabel : undefined}
-          className={canCheckAgain ? 'ml-auto' : ''}
+          className={canCheckAgain ? 'ml-auto' : tight.button}
           onClick={() => copy(node.url)}
         >
           {!canCheckAgain && copyLabel}
