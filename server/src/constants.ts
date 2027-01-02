@@ -8,7 +8,7 @@ const intFromEnv = (name: string, fallback: number): number => {
 };
 
 export const PORT = intFromEnv('PORT', 3001);
-export const REQUEST_TIMEOUT_MS = intFromEnv('REQUEST_TIMEOUT_MS', 10000);
+export const REQUEST_TIMEOUT_MS = 10000;
 export const REPLY_TIMEOUT_MS = REQUEST_TIMEOUT_MS + 4000;
 export const RECEIVE_TIMEOUT_MS = 10000;
 export const MAX_REQUEST_HEADERS_BYTES = 64 * 1024;
