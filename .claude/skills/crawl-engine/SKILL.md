@@ -194,7 +194,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 
 ### Making the Request
 
-- A HEAD that gets an error is repeated as a GET, since some servers only answer a GET properly. A 429 isn't, because it's asking for fewer requests.
+- A HEAD is repeated as a GET when it gets an error, a dropped connection, or a reply that can't be parsed, since some servers only answer a GET properly. A 429 isn't repeated, because it's asking for fewer requests. Nor is a failure the HEAD can't have caused, like a failed lookup, a refused connection, a bad certificate, or headers over the limit. A timeout leaves no time to repeat it. A reset during the TLS handshake is repeated too, because undici reports it just like one after the HEAD.
 - `responseTime` covers every hop but leaves out a HEAD that was repeated, since counting both would make a broken link look twice as slow.
 - Requests go over HTTP/1.1. undici would use HTTP/2 wherever a site offers it, which can change how the site responds, so `allowH2` is off.
 - The proxy opens a new connection after each HEAD on purpose. undici closes the old one in case the server wrongly sends a body with its reply. With `reset: false`, a late body can be read as the site's next reply, so working pages show as broken and their links are lost.
