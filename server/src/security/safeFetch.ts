@@ -1,4 +1,4 @@
-import { Agent, buildConnector, errors, fetch } from 'undici';
+import { Agent, errors, fetch } from 'undici';
 
 import { REQUEST_TIMEOUT_MS, MAX_BODY_SIZE_BYTES, USER_AGENT, MAX_REDIRECTS } from '../constants';
 import { limitReplyOverhead } from './replyOverhead';
@@ -62,19 +62,17 @@ const dropBodiesCompressedMoreThanOnce: Dispatcher.DispatcherComposeInterceptor 
 
 limitReplyOverhead(MAX_REPLY_OVERHEAD_BYTES);
 
-const connect = buildConnector({
-  allowH2: false,
-  lookup: lookupPublicAddressesOnly,
-  timeout: REQUEST_TIMEOUT_MS,
-  autoSelectFamilyAttemptTimeout: TRY_NEXT_ADDRESS_AFTER_MS,
-});
-
 const dispatcher = new Agent({
   allowH2: false,
   maxHeaderSize: MAX_RESPONSE_HEADERS_BYTES,
   maxResponseSize: MAX_RAW_BODY_BYTES,
   keepAliveMaxTimeout: MAX_IDLE_CONNECTION_MS,
-  connect: limitTlsOverhead(connect),
+  connect: limitTlsOverhead({
+    allowH2: false,
+    lookup: lookupPublicAddressesOnly,
+    timeout: REQUEST_TIMEOUT_MS,
+    autoSelectFamilyAttemptTimeout: TRY_NEXT_ADDRESS_AFTER_MS,
+  }),
 }).compose(dropBodiesCompressedMoreThanOnce);
 
 export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOptions): Promise<ProxyFetchResult> => {

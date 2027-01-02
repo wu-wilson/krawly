@@ -1,51 +1,58 @@
 import { Duplex } from 'stream';
 
-import { errors } from 'undici';
+import { buildConnector, errors } from 'undici';
 
 import type { Socket } from 'net';
-import type { buildConnector } from 'undici';
 
 const MAX_TLS_OVERHEAD_BYTES = 64 * 1024;
 const MAX_TLS_OVERHEAD_SHARE = 1 / 16;
+const READ_BYTES = 16 * 1024;
 
-const countableStream = (connection: Socket): Duplex => {
-  const stream = new Duplex({
-    allowHalfOpen: false,
-    read: () => void connection.resume(),
-    write: (chunk, encoding, callback) => void connection.write(chunk, encoding, callback),
-    destroy: (err, callback) => {
-      connection.destroy();
-      callback(err);
-    },
-  });
-  connection.on('data', (chunk) => {
-    if (!stream.push(chunk)) connection.pause();
-  });
-  connection.on('end', () => stream.push(null));
-  connection.on('error', (err) => stream.destroy(err));
-  connection.on('close', () => stream.destroy());
-  return stream;
-};
+export const limitTlsOverhead = (options: buildConnector.BuildOptions): buildConnector.connector => {
+  const connect = buildConnector(options);
 
-export const limitTlsOverhead = (connect: buildConnector.connector): buildConnector.connector => (options, callback) => {
-  if (options.protocol === 'http:') return connect(options, callback);
+  return (target, callback) => {
+    if (target.protocol === 'http:') return connect(target, callback);
 
-  return connect({ ...options, protocol: 'http:', port: options.port || '443' }, (err, connection) => {
-    if (err) return callback(err, null);
-
+    let connection: Socket;
     let socket: Socket | null = null;
-    const encrypted = countableStream(connection);
-    connect({ ...options, httpSocket: encrypted as Socket }, (...result) => {
-      socket = result[1];
-      callback(...result);
+    let bytesReceived = 0;
+
+    const encrypted = new Duplex({
+      autoDestroy: false,
+      readableHighWaterMark: 0,
+      read: () => void connection.resume(),
+      write: (chunk, encoding, done) => void connection.write(chunk, encoding, () => done()),
+      destroy: (err, done) => {
+        connection.destroy();
+        done(err);
+      },
     });
 
-    let bytesReceived = 0;
-    encrypted.on('data', (chunk: Buffer) => {
-      bytesReceived += chunk.byteLength;
+    const decrypt = (size: number, buffer: Uint8Array): boolean => {
+      encrypted.push(buffer.subarray(0, size));
+      bytesReceived += size;
       const bytesDecrypted = socket?.bytesRead ?? 0;
       const maxOverheadBytes = MAX_TLS_OVERHEAD_BYTES + bytesDecrypted * MAX_TLS_OVERHEAD_SHARE;
       if (bytesReceived - bytesDecrypted > maxOverheadBytes) encrypted.destroy(new errors.ResponseExceededMaxSizeError());
+      return !encrypted.isPaused();
+    };
+
+    const connectTcp = buildConnector({ ...options, onread: { buffer: () => Buffer.allocUnsafe(READ_BYTES), callback: decrypt } });
+    return connectTcp({ ...target, protocol: 'http:', port: target.port || '443' }, (err, connected) => {
+      if (err) return callback(err, null);
+
+      connection = connected;
+      connection.on('end', () => encrypted.push(null));
+      connection.on('error', (error) => {
+        if (!connection.readableEnded) encrypted.destroy(error);
+      });
+
+      connect({ ...target, httpSocket: encrypted as Socket }, (...result) => {
+        socket = result[1];
+        if (socket) socket.allowHalfOpen = false;
+        callback(...result);
+      });
     });
-  });
+  };
 };
