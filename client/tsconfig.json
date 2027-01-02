@@ -7,7 +7,7 @@
     "skipLibCheck": true,
 
     "moduleResolution": "bundler",
-    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
