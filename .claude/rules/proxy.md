@@ -24,7 +24,7 @@ To guard against SSRF, every address a hostname resolves to must be public unica
 - Both record types are asked for at once, and both have to answer or give up before anything is dialed, since either could hold a private address. If only one gives addresses, those are used.
 - If neither does, the host is unknown only when both say there's no such record. Otherwise the lookup failed or timed out.
 - IPv4 addresses come first, so a site still loads where IPv6 doesn't work.
-- An address that doesn't answer within `TRY_NEXT_ADDRESS_AFTER_MS` is given up for the next one. Node's own half a second is too short when a connection's first packet gets lost, since the retry comes a second later. If the rest fail too, the page reads "Couldn't connect" rather than "Timed out", because the site didn't get the full 10 seconds.
+- An address that doesn't answer within `TRY_NEXT_ADDRESS_AFTER_MS` is given up for the next one. Node's own half a second is too short when a connection's first packet gets lost, since the retry comes a second later. If the rest fail too, the page reads "Couldn't connect" rather than "Timed out", because the site didn't get the full `REQUEST_TIMEOUT_MS`.
 
 ## Making the Request
 
@@ -78,3 +78,7 @@ Railway sends SIGTERM when a new deploy takes over. The proxy then closes each c
 - `drainingSeconds` in `.railway/railway.ts` has to stay above `REPLY_TIMEOUT_MS` so open requests can finish.
 - The signal can arrive twice, once from the host and once from npm, so the handler uses `process.on`. With `process.once`, the second would kill the proxy.
 - The start script uses `exec` so the proxy replaces npm's shell, which could otherwise stop without passing the signal on.
+
+## Deploying
+
+`.railway/railway.ts` sets up both the proxy and the client. Keep its `branch: null`. Naming a branch would probably turn on auto deploys, and leaving it out makes the SDK send `"main"`, which the plan doesn't show.
