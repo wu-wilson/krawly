@@ -5,8 +5,6 @@ paths:
   - "client/src/components/Landing/layout.ts"
   - "client/src/components/UI/styles.ts"
   - "client/src/hooks/useFocusFallback.ts"
-  - "client/src/hooks/useLandingHandoff.ts"
-  - "client/src/hooks/useRecentMenu.ts"
   - "client/src/render/colors.ts"
   - "client/public/*.png"
   - "client/public/*.svg"
@@ -37,12 +35,12 @@ Everything is sized in rem, so a visitor's larger default font size grows the wh
 - **Washes:** `wash-row` is a hovered row and the notice bars, `wash-well` the search field and segmented track, and `wash-hover` a hovered ghost button or menu item.
 - **No utility:** the dot grid's `--graph-grid` and the silk's `--silk-*` are read with `var()`. The silk's colors run from silver to ink, and are only for the landing silk, the share image (`og.png`), and the loading line.
 
-Canvas can't read CSS variables, so the map's colors are hex in `render/colors.ts`. The ones it shares with `index.css` have to change with it.
+Canvas can't read CSS variables, so the map's colors are hex in `render/colors.ts`. The ones that repeat a color in `index.css` have to change with it, and so does `theme-color` in `client/index.html`, which repeats `ground`.
 
 ## Type
 
 - One typeface (`font-sans`, Instrument Sans at 400, 500, or 600) and no monospace. Counts, codes, and times use `tabular-nums`.
-- Its two files in `client/src/fonts/`, Latin and Latin Extended, are copies of the ones Google Fonts serves. `index.html` preloads the Latin one, so the page doesn't flash the fallback first.
+- Its two files in `client/src/fonts/`, Latin and Latin Extended, are copies of the ones Google Fonts serves.
 - `index.css` undoes two parts of Tailwind's reset with `revert`: buttons leave it to the browser whether they inherit `tabular-nums`, and an open select's options keep the browser's padding.
 
 ## Visual Language
@@ -55,7 +53,7 @@ Canvas can't read CSS variables, so the map's colors are hex in `render/colors.t
 - A ghost button is padded tighter than a filled one (except at 44px), and the details' close button reaches into the header's padding, so their label or icon lines up with nearby text.
 - Selection is never an underline, except in forced colors. Segmented controls lift the chosen segment onto white, filter tabs set the active tab in ink, and the selected report row takes the accent.
 - Icons are drawn at stroke 1.5, except share, external, and more, whose small shapes read better heavier.
-- The mark keeps its inner ring at every size, so it never reads as a cube. The favicon is its own cut of the mark, heavier and with threads that sag more, and `apple-touch-icon.png` puts that cut on a square tile, since iOS rounds the corners itself. Redraw both by hand when the mark changes.
+- The mark keeps its inner ring at every size, so it never reads as a cube. The favicon is its own cut of the mark, heavier and with threads that sag more, and `apple-touch-icon.png` puts that cut on a square tile, since iOS rounds the corners itself. When the mark changes, redraw both by hand, and `og.png` too, since it shows the logo.
 
 ## Status
 
@@ -72,33 +70,28 @@ Every clickable element has a hover state, a keyboard focus outline, and a color
 - **Transition:** `HOVER_TRANSITION` leaves the outline out, so focus shows at once.
 - **Hover:** `hover:` applies only where a fine pointer can hover (redefined in `index.css`), so a tap doesn't leave a control looking hovered. Text fields show it only while unfocused (`hover:not-focus-within:`).
 - **Contrast:** `ink-3` text is just short of 4.5:1 on `wash-hover`, so it darkens where that wash appears, as the time on a highlighted recent crawl does. An icon needs only 3:1 and can stay `ink-3`.
-- **Focus ring:** `FOCUS_RING` is a 2px accent outline outside the element. Use `FOCUS_RING_INSET` for controls that fill their container edge to edge, like menu items and segments, where an outside ring would be clipped or covered by a neighbor. A report table row draws the same ring on itself through `has-focus-visible:`, since its button stretches over the whole row. The arrow keys in the recent crawls menu leave focus in the address field, so the menu draws the ring on its active row or button itself.
-- **Scrolling areas:** Firefox makes anything that scrolls a Tab stop, so the arrow keys can scroll it. One that fills its container needs `FOCUS_RING_INSET`, or its ring is clipped. The report's sticky header and rows would cover that ring, so an element beside the report draws it instead, hidden until `peer-focus-visible:` shows it. Leave the stop in place, since `tabIndex={-1}` would let a click focus the area in every browser.
+- **Focus ring:** `FOCUS_RING` is a 2px accent outline outside the element. Use `FOCUS_RING_INSET` for controls that fill their container edge to edge, like menu items and segments, where an outside ring would be clipped or covered by a neighbor.
+- **Scrolling areas:** Firefox makes anything that scrolls a Tab stop, so the arrow keys can scroll it. One that fills its container needs `FOCUS_RING_INSET`, or its ring is clipped. Leave the stop in place, since `tabIndex={-1}` would let a click focus the area in every browser.
 - **Room for the ring:** an outside ring needs 4px inside a scroll container. The filter bar's tab group pads itself, and the details and report have it in their content padding. The details and the page also keep 4px of scroll padding, so Tab never scrolls a ring past the edge.
 - **Text fields:** focus is an ink border and `shadow-focus`. Neither shows in forced colors, so use `focus:outline-hidden`, which still outlines the field there.
-- **Forced colors:** a pressed control is underlined (`index.css`) and a primary button outlined, since the fills that set them apart are gone. The map in the landing demo keeps its light background, which its colors are drawn for (`forced-color-adjust-none`).
+- **Forced colors:** a pressed control is underlined (`index.css`) and a primary button outlined, since the fills that set them apart are gone.
 
 ## Moving Focus
 
-Inside the app, keyboard focus is never left on the page when the control holding it goes away. `<main>` has `tabIndex={-1}` to catch it. Starting a crawl from the landing page and going back with the home button do leave it there, since each swaps the whole screen and Tab should start again from the top.
+Inside the app, keyboard focus is never left on the page when the control holding it goes away. `<main>` has `tabIndex={-1}` to catch it.
 
-- `EmptyState` sends focus to `<main>` when it replaces the focused control, or when its own action removes it. It does this from a layout effect, whose cleanup runs before the element is gone. The phone filters' Clear button does the same as it's pressed.
-- Pause and Resume share one button to keep focus. When a crawl ends, focus on its controls moves to Share. Retry broken links hands focus to Pause, then gets it back when the recheck ends, or Share does if nothing is broken any more. Each move has to be decided as the status changes, before the controls unmount.
 - A recheck can take a focused row out of a filtered report, so `useFocusFallback` sends focus to `<main>` when the control holding it leaves with an answer. That also catches Crawl whole site, which leaves as its crawl starts. It holds back if something else already took the focus, as Retry broken links does when Pause leaves with the last answer.
-- The details take focus when a page opens, even one they already show, and give it back on closing, or to `<main>` when it can't go back. `<body>` never counts as the place focus was, since following a link inside the details leaves focus there until they take it back. Their container takes it rather than a button, so a click on the map shows no ring.
-- Check again leaves while its page is checked, so it hands focus to the details. It gets focus back if the page is still broken and focus hasn't moved on by then.
 - A menu closes when focus leaves it by any route, and when its items change while it's open, so a tap meant for one can't land on another.
 - A menu calls `preventDefault()` on the Escape it handles, and the details ignore an Escape marked that way, so one press doesn't close both.
 
 ## Animation
 
-Animation is a first-class concern. Hover, a text field's focus, selection, and panels ease, while content that appears or disappears (disclosures, closing menus) switches instantly. Motion stays inside the product, with no page-load entrance animations.
+Hover, a text field's focus, selection, and panels ease, while content that appears or disappears (disclosures, closing menus) switches instantly. Motion stays inside the product, with no page-load entrance animations.
 
 - The easing is `ease-quart`. Hover and color changes run 200ms, panels slide over 300ms, and menus open in 150ms.
 - Prefer `transform` and `opacity`, which don't trigger layout.
 - Use CSS `transition` for state changes, and `@keyframes` for continuous loops and for a menu as it opens.
 - Pause a loop while it's hidden, so it stops repainting. `.loader-sweep` is in the `components` layer so that utilities, such as the one that pauses it, can override it.
-- A timer that matches a CSS transition has to change with it: `SLIDE_MS` and the slide's `duration-*` class in `components/Detail/DetailPanel.tsx`, and `LANDING_FADE_MS` in `hooks/useLandingHandoff.ts` and the fade in `components/Landing/LandingPage.tsx`.
-- The details are laid out off screen before they open, or the first slide would have nowhere to start.
+- A timer that matches a CSS transition has to change with it.
 
-With reduced motion on, `index.css` turns off CSS transitions, smooth scrolling, the loading line's sweep, and a menu's opening. The landing page stays until the app takes over, since its fade would be instant and leave a blank screen.
+With reduced motion on, `index.css` turns off CSS transitions, smooth scrolling, the loading line's sweep, and a menu's opening.

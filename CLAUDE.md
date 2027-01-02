@@ -13,18 +13,12 @@ The proxy is guarded against SSRF, in `server/src/security/`. Every address a ho
 
 - `./launch.sh` installs dependencies on first run, then starts the proxy on port 3001 and the client on 5173. Ctrl+C stops both, and so does either `npm run dev` ending, but not a crashed proxy, since `tsx watch` stays up. Each one starts with `exec` so the script's `kill` reaches npm itself.
 - `npm run build` in `client/` and in `server/` is the type check.
+- `npm start` in `client/` turns off `serve`'s request log, which would keep the full address of every `?u=` link opened, including any token in it.
 - `railway redeploy --service <name> --from-source --yes` deploys `master` to production, where the name is `server` or `client`. Deploys are manual, so only run this when asked.
 - `railway config apply` makes changes to `.railway/railway.ts` live, since a deploy doesn't read that file. Run `npm install` in `.railway/` first, then `railway config plan` to preview the changes. Like the deploy, only apply when asked.
 - Keep `branch: null` in `.railway/railway.ts`. Naming a branch would probably turn on auto deploys, and leaving it out makes the SDK send `"main"`, which the plan doesn't show.
 
 Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px) widths.
-
-## Key Decisions
-
-- The map is Canvas rather than SVG, so 200 animated nodes stay smooth.
-- The meta description, `og:description`, and `public/og.png` (1200×630, described by `og:image:alt`) repeat the hero's copy, so change them together.
-- `client/public/robots.txt` blocks crawlers from every query-string URL. `?u=` starts a crawl on load, so a bot rendering a shared link would send real proxy traffic to someone else's site, and no param leads to distinct content worth indexing.
-- `npm start` in `client/` turns off `serve`'s request log, which would keep the full address of every `?u=` link opened, including any token in it.
 
 ## Do NOT
 
@@ -40,12 +34,6 @@ Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px)
 
 ## Rules and Skills
 
-Each rule in `.claude/rules/` loads when you open a file it covers:
-
-- `code-style.md`: TypeScript, React components, naming, imports, error handling.
-- `component-patterns.md`: state, the two views, the URL, recent crawls, copy, the clipboard, announcements, effects and motion, dragging, held keys, double taps.
-- `styling.md`: UI primitives, sizes, colors, type, visual language, status, interactive states, focus, CSS animation.
-- `responsive.md`: breakpoints, how each screen adapts, touch, scroll, zoom, safe areas.
-- `map.md`: the map's layers, pages, view, labels, and gestures, plus animation loops.
+Each rule in `.claude/rules/` loads when you open a file it covers. Some are about one part of Krawly, like `landing.md`, and the rest hold everywhere, like `styling.md`.
 
 Read `/crawl-engine` before changing `client/src/engine/` or `server/`.
