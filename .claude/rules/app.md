@@ -17,7 +17,7 @@ Everything that shows once a crawl starts, apart from the map, the report, and t
 
 Both views stay mounted, so the map's layout and the table's scroll survive a switch. It's instant, with no cross-fade. The inactive view is `invisible`, which also takes it out of the tab order and the accessibility tree. The details are hidden with the map rather than unmounted, so they come back as they were.
 
-- The map's scene only ever adds pages, so `GraphView` is keyed by the start address. Crawl whole site replaces a crawl that's still on screen, and it gets a fresh map.
+- `GraphView` is keyed by the start address. Without that, Crawl whole site would leave the old crawl's pages on the map, since it replaces a crawl that's still on screen.
 - The report scrolls inside a container in `App.tsx`. Its sticky header and rows would cover that container's focus ring, so an element beside the report draws it instead, hidden until `peer-focus-visible:` shows it.
 
 ## The URL
