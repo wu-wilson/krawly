@@ -6,19 +6,6 @@ paths:
 
 # Component Patterns
 
-## State
-
-Use `useState` for local UI state, like hover, open or closed, and input values. State that components share goes in the Zustand store.
-
-The store changes its Maps in place, then one microtask copies `nodes` for the whole batch. `edges` is never copied, so a component that selects the whole Map won't see new ones. Selecting single edges works, since a new edge always updates a node too.
-
-`nodes` changes on every flush during a crawl, so select narrowly:
-
-- Prefer a primitive or a stable object (`s.stats`, `selectRoot`, `selectRootFailed`, `selectNoMatches`, `s.nodes.get(id)`) over the whole Map.
-- For a handful of nodes or edges, select just those with `useShallow`, as `LinkRows` and `PathTrail` do. `edgeKey` finds an edge by the two pages it joins, instead of searching tens of thousands.
-- Use `useCrawlHosts`, `useStatusLine`, and `useCrawlNotes` for the hosts, the status sentence, and the notes on what the crawl covers and leaves out.
-- Inside event handlers, read `useCrawlStore.getState()` for anything the component doesn't already select.
-
 ## Copy
 
 Wording about pages lives in `engine/statusText.ts`, and wording for empty and failed screens in `components/App/emptyCopy.ts`. Add to those rather than writing it inline, so the map, details, report, and exports all say the same thing.
@@ -35,13 +22,6 @@ Copy text with `useCopy`. It falls back to `execCommand`, because `navigator.cli
 ## Announcements
 
 Screen readers announce changes to a `role="status"` region but not the text it mounts with, so the top bar's crawl region starts empty and fills after `ANNOUNCE_DELAY_MS`. It speaks once per change of state, for a recheck as well as a crawl, rather than on every page count.
-
-## Effects and Motion
-
-- Clean up frames, observers, and listeners in the `useEffect` cleanup, and reset stored frame ids there too. Strict Mode mounts effects twice in development, and a stale id stops later draws from being scheduled.
-- Animate in script only on a canvas, or for values CSS can't animate, such as the landing silk's sway. `map.md` covers those loops.
-- Name animation timings as constants, next to the code that uses them.
-- Respect `prefers-reduced-motion`, with `useMediaQuery(REDUCED_MOTION_QUERY)` while rendering and `prefersReducedMotion()` elsewhere.
 
 ## Dragging
 
