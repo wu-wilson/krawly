@@ -38,7 +38,7 @@ const TRY_NEXT_ADDRESS_AFTER_MS = 2000;
 const NO_DATA = Buffer.alloc(0);
 const UNUSABLE_REPLY_ERRORS = [errors.SocketError, errors.HTTPParserError, errors.ResponseContentLengthMismatchError];
 const JAVASCRIPT_ERRORS = [TypeError, ReferenceError, RangeError, SyntaxError];
-const META_CHARSET_EXCEPT_UTF16 = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i;
+const META_CHARSETS = /<meta[^>]*charset\s*=\s*["']?([^"';\s/>]+)/gi;
 
 const isCompressedMoreThanOnce = (contentEncoding: string | string[] | undefined): boolean =>
   [contentEncoding].flat().join().includes(',');
@@ -234,14 +234,19 @@ const bomCharset = (bytes: Uint8Array): string | undefined => {
   return undefined;
 };
 
-const decoderFor = (contentType: string | null, bytes: Buffer) => {
-  const inHeader = /charset\s*=\s*"?([^",;\s]+)/i.exec(contentType ?? '')?.[1];
-  const inPage = META_CHARSET_EXCEPT_UTF16.exec(bytes.toString('latin1', 0, META_PRESCAN_BYTES))?.[1];
+const knownCharset = (name: string): string | undefined => {
   try {
-    return new TextDecoder(bomCharset(bytes) ?? inHeader ?? inPage);
+    return new TextDecoder(name).encoding;
   } catch {
-    return new TextDecoder();
+    return undefined;
   }
+};
+
+const decoderFor = (contentType: string | null, bytes: Buffer) => {
+  const inHeader = /charset\s*=\s*"?([^",;\s]+)/i.exec(contentType ?? '')?.[1] ?? '';
+  const metas = bytes.toString('latin1', 0, META_PRESCAN_BYTES).matchAll(META_CHARSETS);
+  const inPage = Array.from(metas, (meta) => knownCharset(meta[1])).find(Boolean);
+  return new TextDecoder(bomCharset(bytes) ?? knownCharset(inHeader) ?? inPage?.replace(/^utf-16.*/, 'utf-8'));
 };
 
 const escapeLocation = (location: string): string =>
