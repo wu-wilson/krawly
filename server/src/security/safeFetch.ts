@@ -1,6 +1,7 @@
 import { Agent, errors, fetch } from 'undici';
 
 import { REQUEST_TIMEOUT_MS, MAX_BODY_SIZE_BYTES, USER_AGENT, MAX_REDIRECTS } from '../constants';
+import { limitReplyOverhead } from './replyOverhead';
 import { assertIpLiteralIsPublic, assertNoCredentials, lookupPublicAddressesOnly, lookupSignal, SiteError } from './urlGuard';
 
 import type { Dispatcher, Response } from 'undici';
@@ -28,6 +29,8 @@ export interface ProxyFetchOptions {
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const META_PRESCAN_BYTES = 1024;
 const MAX_RESPONSE_HEADERS_BYTES = 64 * 1024;
+const MAX_REPLY_OVERHEAD_BYTES = 256 * 1024;
+const MAX_RAW_BODY_BYTES = MAX_BODY_SIZE_BYTES + 1024 * 1024;
 const MAX_BODY_JSON_BYTES = 2 * MAX_BODY_SIZE_BYTES;
 const MAX_JSON_BYTES_PER_CHARACTER = 6;
 const MAX_IDLE_CONNECTION_MS = 4000;
@@ -58,9 +61,12 @@ const dropBodiesCompressedMoreThanOnce: Dispatcher.DispatcherComposeInterceptor 
   });
 };
 
+limitReplyOverhead(MAX_REPLY_OVERHEAD_BYTES);
+
 const dispatcher = new Agent({
   allowH2: false,
   maxHeaderSize: MAX_RESPONSE_HEADERS_BYTES,
+  maxResponseSize: MAX_RAW_BODY_BYTES,
   keepAliveMaxTimeout: MAX_IDLE_CONNECTION_MS,
   connect: {
     lookup: lookupPublicAddressesOnly,
