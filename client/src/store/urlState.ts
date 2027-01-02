@@ -1,8 +1,8 @@
-import { STATUS_FILTERS, TYPE_FILTERS } from '../store/filters';
+import { STATUS_FILTERS, TYPE_FILTERS } from './filters';
 
 import { toCrawlUrl } from '../engine/urlUtils';
 
-import type { FilterState } from '../store/filters';
+import type { FilterState } from './filters';
 
 export const URL_PARAMS = { startUrl: 'u', view: 'view', status: 'status', type: 'type', search: 'q' } as const;
 
