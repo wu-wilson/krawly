@@ -35,7 +35,7 @@ Everything is sized in rem, so a visitor's larger default font size grows the wh
 - **Washes:** `wash-row` is a hovered row and the notice bars, `wash-well` the search field and segmented track, and `wash-hover` a hovered ghost button or menu item.
 - **No utility:** the dot grid's `--graph-grid` and the silk's `--silk-*` are read with `var()`. The silk's colors run from silver to ink, and are only for the landing silk, the share image (`og.png`), and the loading line.
 
-Canvas can't read CSS variables, so the map's colors are hex in `render/colors.ts`. The ones it shares with `index.css` have to change with it.
+Canvas can't read CSS variables, so the map's colors are hex in `render/colors.ts`. The ones it shares with `index.css` have to change with it, and so does `theme-color` in `client/index.html`, which repeats `ground`.
 
 ## Type
 
@@ -53,7 +53,7 @@ Canvas can't read CSS variables, so the map's colors are hex in `render/colors.t
 - A ghost button is padded tighter than a filled one (except at 44px), and the details' close button reaches into the header's padding, so their label or icon lines up with nearby text.
 - Selection is never an underline, except in forced colors. Segmented controls lift the chosen segment onto white, filter tabs set the active tab in ink, and the selected report row takes the accent.
 - Icons are drawn at stroke 1.5, except share, external, and more, whose small shapes read better heavier.
-- The mark keeps its inner ring at every size, so it never reads as a cube. The favicon is its own cut of the mark, heavier and with threads that sag more, and `apple-touch-icon.png` puts that cut on a square tile, since iOS rounds the corners itself. Redraw both by hand when the mark changes.
+- The mark keeps its inner ring at every size, so it never reads as a cube. The favicon is its own cut of the mark, heavier and with threads that sag more, and `apple-touch-icon.png` puts that cut on a square tile, since iOS rounds the corners itself. When the mark changes, redraw both by hand, and `og.png` too, since it shows the logo.
 
 ## Status
 
@@ -86,7 +86,7 @@ Inside the app, keyboard focus is never left on the page when the control holdin
 
 ## Animation
 
-Animation is a first-class concern. Hover, a text field's focus, selection, and panels ease, while content that appears or disappears (disclosures, closing menus) switches instantly. Motion stays inside the product, with no page-load entrance animations.
+Hover, a text field's focus, selection, and panels ease, while content that appears or disappears (disclosures, closing menus) switches instantly. Motion stays inside the product, with no page-load entrance animations.
 
 - The easing is `ease-quart`. Hover and color changes run 200ms, panels slide over 300ms, and menus open in 150ms.
 - Prefer `transform` and `opacity`, which don't trigger layout.

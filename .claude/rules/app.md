@@ -56,5 +56,5 @@ On phones, three actions don't fit on one line, so the main one gets a row above
 ## The Page
 
 - **Opening:** the app usually fits the screen without scrolling, so the page returns to the top as it opens, or its header could be stuck above the screen.
-- **Focus:** starting a crawl from the landing page and going back with the home button leave keyboard focus on the page rather than moving it, since each swaps the whole screen and Tab should start again from the top.
+- **Focus:** starting a crawl from the landing page and going back with the home button both leave keyboard focus on `<body>`, since each swaps the whole screen and Tab should start again from the top.
 - **Short screens:** at 400% zoom, the notes can fill the screen on their own. So `<main>` keeps at least 176px, enough for the details to show a page's status, and the page scrolls to reach it. From `sm` up, touch screens go without that minimum (`sm:coarse:min-h-0`), so the page doesn't scroll on most phones turned sideways.

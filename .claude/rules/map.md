@@ -16,13 +16,15 @@ paths:
 
 # The Map
 
-The map is a radial tree. Each branch's share of the circle is proportional to the leaf pages under it, with children in the order they joined the map. The first branch points due east and the rest follow clockwise, which leaves the start page's label a gap between the first two.
+The map is a radial tree, drawn on a canvas rather than in SVG so 200 animated nodes stay smooth. Each branch's share of the circle is proportional to the leaf pages under it, with children in the order they joined the map. The first branch points due east and the rest follow clockwise, which leaves the start page's label a gap between the first two.
 
 It's built in three layers, each pure where it can be:
 
-- **`render/`** draws one `GraphFrame` on a canvas (`drawFrame.ts`), with its colors in `colors.ts`, and places labels (`labels.ts`). It knows nothing about crawls, so the landing demo uses it too.
-- **`graph/`** places the nodes (`layout.ts`), tracks each one's animation and builds frames from it (`mapScene.ts`), and eases and coasts the view (`viewMotion.ts`). The view's math is in `viewMath.ts`.
-- **`hooks/`** connects it to the page. `useCrawlMap.ts` follows the store, moves the view, and draws only while something is moving. `useMapGestures.ts` turns pointer and wheel input into gestures. `useCanvasSurface.ts` matches a canvas to its box and pixel density, and repaints right after a resize or once the browser hands back a canvas it lost, since both clear it. It also repaints as each font file loads, so no label stays in the fallback font. Safari never fires `loadingdone`, so one listener for the whole app waits on each face's `loaded` promise and tells the canvases on screen. A canvas can't wait on it itself, since a face no page needs never settles and would keep every old canvas in memory.
+- **`render/`** draws one `GraphFrame` on a canvas, leaving out the labels that don't fit (`drawFrame.ts`). It knows nothing about crawls, so the landing demo uses it too.
+- **`graph/`** places the nodes, tracks each one's animation and builds frames from it (`mapScene.ts`), and eases and coasts the view (`viewMotion.ts`).
+- **`hooks/`** connects it to the page. `useCrawlMap.ts` follows the store, moves the view, and draws only while something is moving. `useMapGestures.ts` turns pointer and wheel input into gestures.
+
+`useCanvasSurface.ts` matches a canvas to its box and pixel density. It repaints right after a resize or once the browser hands back a canvas it lost, since both clear it, and as each font file loads, so no label stays in the fallback font. Safari never fires `loadingdone`, so one listener for the whole app waits on each face's `loaded` promise and tells the canvases on screen. A canvas can't wait on it itself, since a face no page needs never settles and would keep every old canvas in memory.
 
 ## Pages and Links
 
@@ -68,7 +70,7 @@ A canvas that handles its own gestures needs these, on top of "Dragging" in `com
 
 ## Animation Loops
 
-These cover the landing page's demo and silk as well as the map, which eases as its pages join, move, or change, and as its view moves.
+These cover the landing page's demo and silk as well as the map.
 
 - Use `requestAnimationFrame`, never `setInterval`, and stop the loop when nothing is animating or the element is off screen. `useFrameLoop.ts` handles the second.
 - Cap each step at `MAX_STEP_MS`, so a stalled frame or background tab resumes instead of jumping.
