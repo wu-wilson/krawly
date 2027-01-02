@@ -5,9 +5,7 @@ Krawly is a visual website crawler and health scanner. The visitor enters a URL,
 ## Architecture
 
 - **`client/`** is React 19, Vite, TypeScript, and Tailwind CSS v4, with Zustand for state. The whole crawl runs in the browser, in `src/engine/`. The map is laid out by `src/graph/` and drawn on HTML5 Canvas by `src/render/`.
-- **`server/`** is a stateless CORS proxy in Express and TypeScript. `/fetch` returns a URL's status and headers and, for a successful (2xx) HTML page, its body. `/head` leaves the body out, and `/` is the health check Railway calls.
-
-The proxy is guarded against SSRF, in `server/src/security/`. Every address a hostname resolves to must be public unicast, checked at connect time so the address validated is the address dialed. Redirects are followed manually so each hop is validated again.
+- **`server/`** is a stateless CORS proxy in Express and TypeScript, guarded against SSRF in `src/security/`. `/fetch` returns a URL's status and headers and, for a successful (2xx) HTML page, its body. `/head` leaves the body out, and `/` is the health check Railway calls.
 
 ## Commands
 
@@ -15,7 +13,7 @@ The proxy is guarded against SSRF, in `server/src/security/`. Every address a ho
 - `npm run build` in `client/` and in `server/` is the type check.
 - `npm start` in `client/` turns off `serve`'s request log, which would keep the full address of every `?u=` link opened, including any token in it.
 - `railway redeploy --service <name> --from-source --yes` deploys `master` to production, where the name is `server` or `client`. Deploys are manual, so only run this when asked.
-- `railway config apply` makes changes to `.railway/railway.ts` live, since a deploy doesn't read that file. Run `npm install` in `.railway/` first, then `railway config plan` to preview the changes. Like the deploy, only apply when asked.
+- `railway config apply` makes changes to `.railway/railway.ts` live, since a deploy doesn't read that file. Run `npm install` in `.railway/` first, then `railway config plan` to preview the changes. Applying also starts a production deploy, so only do it when asked.
 - Keep `branch: null` in `.railway/railway.ts`. Naming a branch would probably turn on auto deploys, and leaving it out makes the SDK send `"main"`, which the plan doesn't show.
 
 Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px) widths.
@@ -36,4 +34,4 @@ Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px)
 
 Each rule in `.claude/rules/` loads when you open a file it covers. Some are about one part of Krawly, like `landing.md`, and the rest hold everywhere, like `styling.md`.
 
-Read `/crawl-engine` before changing `client/src/engine/` or `server/`.
+Read `/crawl-engine` before changing `client/src/engine/`.
