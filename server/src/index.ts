@@ -2,7 +2,7 @@ import { createServer } from 'http';
 
 import express from 'express';
 
-import { PORT, RECEIVE_TIMEOUT_MS } from './constants';
+import { MAX_REQUEST_HEADERS_BYTES, PORT, RECEIVE_TIMEOUT_MS } from './constants';
 import { createCorsMiddleware } from './middleware/cors';
 import { errorHandler } from './middleware/errorHandler';
 import { createInFlightLimiter } from './middleware/inFlightLimiter';
@@ -34,7 +34,12 @@ app.use((_req, res) => {
 app.use(errorHandler);
 
 const server = createServer(
-  { ServerResponse: TimeLimitedResponse, requestTimeout: RECEIVE_TIMEOUT_MS, connectionsCheckingInterval: RECEIVE_TIMEOUT_MS },
+  {
+    ServerResponse: TimeLimitedResponse,
+    maxHeaderSize: MAX_REQUEST_HEADERS_BYTES,
+    requestTimeout: RECEIVE_TIMEOUT_MS,
+    connectionsCheckingInterval: RECEIVE_TIMEOUT_MS,
+  },
   app,
 );
 server.listen(PORT, () => {

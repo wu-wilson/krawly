@@ -88,6 +88,8 @@ Anything a finger drags, like the map or the details' handle, needs both of thes
 - `touch-none` (`touch-action: none`), or the browser scrolls or zooms the page at the same time.
 - `setPointerCapture`, with `onPointerCancel` ending the drag, since iOS Safari takes touches over for system gestures.
 
+Neither `pointerup` nor `pointercancel` reaches an element that's removed mid-drag. So the details' drag ends as soon as the sheet closes or becomes a side panel, or it would carry on the next time the sheet opens.
+
 ## Held Keys
 
 Holding a key sends its press again and again, and focus or a button's label can change between one press and the next. So `utils/heldKey.ts` drops any repeat that would act a second time, before a handler or the browser sees it. That covers every control, so don't check `e.repeat` in a component.

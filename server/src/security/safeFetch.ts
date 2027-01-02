@@ -27,13 +27,15 @@ export interface ProxyFetchOptions {
 
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const META_PRESCAN_BYTES = 1024;
+const MAX_RESPONSE_HEADERS_BYTES = 64 * 1024;
 const MAX_BODY_JSON_BYTES = 2 * MAX_BODY_SIZE_BYTES;
 const MAX_JSON_BYTES_PER_CHARACTER = 6;
 const MAX_IDLE_CONNECTION_MS = 4000;
 const TRY_NEXT_ADDRESS_AFTER_MS = 2000;
 const NO_DATA = Buffer.alloc(0);
+const UNUSABLE_REPLY_ERRORS = [errors.SocketError, errors.HTTPParserError, errors.ResponseContentLengthMismatchError];
 const JAVASCRIPT_ERRORS = [TypeError, ReferenceError, RangeError, SyntaxError];
-const META_CHARSET_EXCEPT_UTF16 = /<meta[^>]*charset\s*=\s*["']?(?!utf-16)([^"';\s/>]+)/i;
+const META_CHARSETS = /<meta[^>]*charset\s*=\s*["']?([^"';\s/>]+)/gi;
 
 const isCompressedMoreThanOnce = (contentEncoding: string | string[] | undefined): boolean =>
   [contentEncoding].flat().join().includes(',');
@@ -58,6 +60,7 @@ const dropBodiesCompressedMoreThanOnce: Dispatcher.DispatcherComposeInterceptor 
 
 const dispatcher = new Agent({
   allowH2: false,
+  maxHeaderSize: MAX_RESPONSE_HEADERS_BYTES,
   keepAliveMaxTimeout: MAX_IDLE_CONNECTION_MS,
   connect: {
     lookup: lookupPublicAddressesOnly,
@@ -86,6 +89,19 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
       }).catch(throwSiteError),
     );
 
+  const requestHead = async (url: URL): Promise<Response> => {
+    const sent = Date.now();
+    try {
+      const response = await request(url, 'HEAD');
+      if (response.status < 400 || response.status === 429) return response;
+      await discardBody(response);
+    } catch (err: unknown) {
+      if (!(err instanceof SiteError) || !mayBeDownToHead(err.cause)) throw err;
+    }
+    repeatedHeadMs += Date.now() - sent;
+    return request(url, 'GET');
+  };
+
   const errorResult = (message: string): ProxyFetchResult => ({
     status: 0,
     headers: {},
@@ -102,13 +118,7 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       assertNoCredentials(current);
       assertIpLiteralIsPublic(current);
-      const sent = Date.now();
-      let response = await request(current, headOnly ? 'HEAD' : 'GET');
-      if (headOnly && response.status >= 400 && response.status !== 429) {
-        await discardBody(response);
-        repeatedHeadMs += Date.now() - sent;
-        response = await request(current, 'GET');
-      }
+      const response = await (headOnly ? requestHead(current) : request(current, 'GET'));
 
       const location = response.headers.get('location');
       if (REDIRECT_CODES.has(response.status) && location) {
@@ -157,8 +167,18 @@ const isProxyBug = (err: unknown): boolean =>
 const throwSiteError = (err: unknown): never => {
   const cause = firstAddressError(unwrapFetchFailed(err));
   if (isProxyBug(cause)) throw err;
-  throw new SiteError(describeError(cause));
+  throw new SiteError(describeError(cause), { cause });
 };
+
+const isResetAfterConnecting = (cause: unknown): boolean =>
+  cause instanceof Error &&
+  'code' in cause &&
+  (cause.code === 'ECONNRESET' || cause.code === 'EPIPE') &&
+  'syscall' in cause &&
+  cause.syscall !== 'connect';
+
+const mayBeDownToHead = (cause: unknown): boolean =>
+  UNUSABLE_REPLY_ERRORS.some((kind) => cause instanceof kind) || isResetAfterConnecting(cause);
 
 const describeError = (cause: unknown): string => {
   if (cause instanceof errors.ConnectTimeoutError && !(cause.cause instanceof AggregateError)) return 'Request timed out';
@@ -208,14 +228,19 @@ const bomCharset = (bytes: Uint8Array): string | undefined => {
   return undefined;
 };
 
-const decoderFor = (contentType: string | null, bytes: Buffer) => {
-  const inHeader = /charset\s*=\s*"?([^",;\s]+)/i.exec(contentType ?? '')?.[1];
-  const inPage = META_CHARSET_EXCEPT_UTF16.exec(bytes.toString('latin1', 0, META_PRESCAN_BYTES))?.[1];
+const knownCharset = (name: string): string | undefined => {
   try {
-    return new TextDecoder(bomCharset(bytes) ?? inHeader ?? inPage);
+    return new TextDecoder(name).encoding;
   } catch {
-    return new TextDecoder();
+    return undefined;
   }
+};
+
+const decoderFor = (contentType: string | null, bytes: Buffer) => {
+  const inHeader = /charset\s*=\s*"?([^",;\s]+)/i.exec(contentType ?? '')?.[1] ?? '';
+  const metas = bytes.toString('latin1', 0, META_PRESCAN_BYTES).matchAll(META_CHARSETS);
+  const inPage = Array.from(metas, (meta) => knownCharset(meta[1])).find(Boolean);
+  return new TextDecoder(bomCharset(bytes) ?? knownCharset(inHeader) ?? inPage?.replace(/^utf-16.*/, 'utf-8'));
 };
 
 const escapeLocation = (location: string): string =>
