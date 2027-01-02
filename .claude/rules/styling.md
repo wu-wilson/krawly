@@ -35,7 +35,7 @@ Everything is sized in rem, so a visitor's larger default font size grows the wh
 - **Washes:** `wash-row` is a hovered row and the notice bars, `wash-well` the search field and segmented track, and `wash-hover` a hovered ghost button or menu item.
 - **No utility:** the dot grid's `--graph-grid` and the silk's `--silk-*` are read with `var()`. The silk's colors run from silver to ink, and are only for the landing silk, the share image (`og.png`), and the loading line.
 
-Canvas can't read CSS variables, so the map's colors are hex in `render/colors.ts`. The ones it shares with `index.css` have to change with it, and so does `theme-color` in `client/index.html`, which repeats `ground`.
+Canvas can't read CSS variables, so the map's colors are hex in `render/colors.ts`. The ones that repeat a color in `index.css` have to change with it, and so does `theme-color` in `client/index.html`, which repeats `ground`.
 
 ## Type
 

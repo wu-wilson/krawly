@@ -10,7 +10,9 @@ paths:
 
 # The Landing Page
 
-Content sits in a 1200px column (`COLUMN` in `layout.ts`). From `sm` up, text is inset (`INSET`) to line up with the demo window's edges, and the header logo is nudged left so its ink, not its viewBox, aligns. The header holds only the logo, since the hero carries the call to action. The footer is a bar the same height as the header. Where its sentence and link don't fit on one line, they stack and the bar grows.
+Content sits in a 1200px column (`COLUMN` in `layout.ts`). From `sm` up, text is inset (`INSET`) to line up with the demo window's edges, and the header logo is nudged left so its ink, not its viewBox, aligns.
+
+The header holds only the logo, since the hero carries the call to action. The footer is a bar the same height as the header. Where its sentence and link don't fit on one line, they stack and the bar grows.
 
 The meta description, `og:description`, and `public/og.png` (1200×630, described by `og:image:alt`) repeat the hero's copy, so change them together. `index.html` also preloads the Latin font file, so the page doesn't flash the fallback first.
 
@@ -58,4 +60,4 @@ Narrower screens adjust it in `index.css` (`.silk-upper` and `.silk-lower`):
 
 ## Fade to the App
 
-`LANDING_FADE_MS` in `useLandingHandoff.ts` has to match the fade in `LandingPage.tsx`. With reduced motion on, the page stays until the app takes over, since its fade would be instant and leave a blank screen.
+`LANDING_FADE_MS` in `useLandingHandoff.ts` has to match the fade's `duration-*` class in `LandingPage.tsx`. With reduced motion on, the page stays until the app takes over, since its fade would be instant and leave a blank screen.
