@@ -43,6 +43,8 @@ Each file's blob URL is revoked in a `setTimeout`, because revoking it right aft
 
 ## Empty and Failed Screens
 
+An empty broken, redirects, or slow list says there are none only once the crawl has finished. Until then it says "yet", and a stopped crawl says some could have been missed. It goes by `endReason`, which a recheck leaves alone, since it checks no new pages.
+
 When the start page itself fails, the filters and view switch disappear, and an empty state offers Try again and Change address. If the address had a path and the site's home page could still load, it offers Crawl whole site too (`wholeSiteChance.ts`):
 
 - After a 4xx, or a redirect that leads nowhere, it's the main action, since trying again would get the same answer.
