@@ -3,16 +3,7 @@ import { subscribe } from 'diagnostics_channel';
 import { errors } from 'undici';
 
 import type { Socket } from 'net';
-
-interface RequestSentMessage {
-  request: object;
-  socket: Socket;
-}
-
-interface BodyChunkMessage {
-  request: object;
-  chunk: Buffer;
-}
+import type { DiagnosticsChannel } from 'undici';
 
 interface Allowance {
   maxBytesRead: number;
@@ -31,7 +22,7 @@ const closeWhenExceeded = (socket: Socket): Allowance => {
 
 export const limitReplyOverhead = (maxOverheadBytes: number): void => {
   subscribe('undici:client:sendHeaders', (message) => {
-    const { request, socket } = message as RequestSentMessage;
+    const { request, socket } = message as DiagnosticsChannel.ClientSendHeadersMessage;
     const allowance = allowances.get(socket) ?? closeWhenExceeded(socket);
     allowance.maxBytesRead = socket.bytesRead + maxOverheadBytes;
     allowances.set(socket, allowance);
@@ -39,7 +30,7 @@ export const limitReplyOverhead = (maxOverheadBytes: number): void => {
   });
 
   subscribe('undici:request:bodyChunkReceived', (message) => {
-    const { request, chunk } = message as BodyChunkMessage;
+    const { request, chunk } = message as DiagnosticsChannel.RequestBodyChunkReceivedMessage;
     const allowance = allowances.get(request);
     if (allowance) allowance.maxBytesRead += chunk.byteLength;
   });
