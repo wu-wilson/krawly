@@ -56,9 +56,11 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
   }, [selectedId]);
 
   useEffect(() => {
-    if (!selectedId) return;
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && !containerRef.current?.contains(active)) returnFocusRef.current = active;
+    if (!selectedId) {
+      returnFocusRef.current = null;
+      return;
+    }
+    returnFocusRef.current = focusedOutside(containerRef.current) ?? returnFocusRef.current;
     const timer = setTimeout(() => {
       containerRef.current?.focus({ preventScroll: true });
       if (!isPageZoomed()) containerRef.current?.closest('main')?.scrollIntoView({ block: 'end' });
@@ -68,11 +70,8 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
 
   const handleClose = useCallback(() => {
     const panel = containerRef.current;
-    if (panel?.contains(document.activeElement)) {
-      returnFocusRef.current?.focus({ preventScroll: true });
-      if (panel.contains(document.activeElement)) panel.closest('main')?.focus({ preventScroll: true });
-    }
-    returnFocusRef.current = null;
+    if (!focusedOutside(panel)) returnFocusRef.current?.focus({ preventScroll: true });
+    if (!focusedOutside(panel)) panel?.closest('main')?.focus({ preventScroll: true });
     selectNode(null);
   }, [selectNode]);
 
@@ -137,4 +136,10 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
       />
     </section>
   );
+};
+
+const focusedOutside = (panel: HTMLElement | null): HTMLElement | null => {
+  const focused = document.activeElement;
+  const focusWasLost = focused === document.body;
+  return focused instanceof HTMLElement && !focusWasLost && !panel?.contains(focused) ? focused : null;
 };
