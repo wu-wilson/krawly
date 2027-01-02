@@ -27,6 +27,7 @@ export interface ProxyFetchOptions {
 
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const META_PRESCAN_BYTES = 1024;
+const MAX_RESPONSE_HEADERS_BYTES = 64 * 1024;
 const MAX_BODY_JSON_BYTES = 2 * MAX_BODY_SIZE_BYTES;
 const MAX_JSON_BYTES_PER_CHARACTER = 6;
 const MAX_IDLE_CONNECTION_MS = 4000;
@@ -58,6 +59,7 @@ const dropBodiesCompressedMoreThanOnce: Dispatcher.DispatcherComposeInterceptor 
 
 const dispatcher = new Agent({
   allowH2: false,
+  maxHeaderSize: MAX_RESPONSE_HEADERS_BYTES,
   keepAliveMaxTimeout: MAX_IDLE_CONNECTION_MS,
   connect: {
     lookup: lookupPublicAddressesOnly,
