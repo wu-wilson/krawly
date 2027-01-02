@@ -5,6 +5,8 @@ paths:
   - "client/src/components/App/emptyCopy.ts"
   - "client/src/components/App/options.ts"
   - "client/src/engine/statusText.ts"
+  - "client/src/hooks/useCrawlNotes.ts"
+  - "client/src/hooks/useStatusLine.ts"
   - "client/src/utils/crawlAge.ts"
   - "client/src/utils/export.ts"
 ---

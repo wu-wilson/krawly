@@ -4,7 +4,6 @@ paths:
   - "client/src/**/*.css"
   - "client/src/components/Landing/layout.ts"
   - "client/src/components/UI/styles.ts"
-  - "client/src/hooks/useFocusFallback.ts"
   - "client/src/render/colors.ts"
   - "client/public/*.png"
   - "client/public/*.svg"
@@ -76,20 +75,11 @@ Every clickable element has a hover state, a keyboard focus outline, and a color
 - **Text fields:** focus is an ink border and `shadow-focus`. Neither shows in forced colors, so use `focus:outline-hidden`, which still outlines the field there.
 - **Forced colors:** a pressed control is underlined (`index.css`) and a primary button outlined, since the fills that set them apart are gone.
 
-## Moving Focus
-
-Inside the app, keyboard focus is never left on the page when the control holding it goes away. `<main>` has `tabIndex={-1}` to catch it.
-
-- A recheck can take a focused row out of a filtered report, so `useFocusFallback` sends focus to `<main>` when the control holding it leaves with an answer. That also catches Crawl whole site, which leaves as its crawl starts. It holds back if something else already took the focus, as Retry broken links does when Pause leaves with the last answer.
-- A menu closes when focus leaves it by any route, and when its items change while it's open, so a tap meant for one can't land on another.
-- A menu calls `preventDefault()` on the Escape it handles, and the details ignore an Escape marked that way, so one press doesn't close both.
-
 ## Animation
 
 Hover, a text field's focus, selection, and panels ease, while content that appears or disappears (disclosures, closing menus) switches instantly. Motion stays inside the product, with no page-load entrance animations.
 
 - The easing is `ease-quart`. Hover and color changes run 200ms, panels slide over 300ms, and menus open in 150ms.
-- Prefer `transform` and `opacity`, which don't trigger layout.
 - Use CSS `transition` for state changes, and `@keyframes` for continuous loops and for a menu as it opens.
 - Pause a loop while it's hidden, so it stops repainting. `.loader-sweep` is in the `components` layer so that utilities, such as the one that pauses it, can override it.
 - A timer that matches a CSS transition has to change with it.
