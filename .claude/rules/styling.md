@@ -80,6 +80,7 @@ Every clickable element has a hover state, a keyboard focus outline, and a color
 Hover, a text field's focus, selection, and panels ease, while content that appears or disappears (disclosures, closing menus) switches instantly. Motion stays inside the product, with no page-load entrance animations.
 
 - The easing is `ease-quart`. Hover and color changes run 200ms, panels slide over 300ms, and menus open in 150ms.
+- Prefer `transform` and `opacity`, which don't trigger layout.
 - Use CSS `transition` for state changes, and `@keyframes` for continuous loops and for a menu as it opens.
 - Pause a loop while it's hidden, so it stops repainting. `.loader-sweep` is in the `components` layer so that utilities, such as the one that pauses it, can override it.
 - A timer that matches a CSS transition has to change with it.
