@@ -1,24 +1,13 @@
 ---
 name: crawl-engine
-description: How the crawl works in the browser, and why. Covers the queue, scope, link parsing, redirects, node statuses, rechecks, and hard caps. Read it before changing client/src/engine/.
-user-invocable: true
+description: How the crawl works in the browser, and why. Covers the queue, scope, link parsing, redirects, node statuses, rechecks, and hard caps. Read it before changing client/src/engine/ or client/src/hooks/useCrawl.ts.
 ---
 
 # Crawl Engine
 
 The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in the browser. It fetches everything through the server proxy (see `.claude/rules/proxy.md`), since CORS would block it from reading other sites directly. Each request skips the browser's cache, because Firefox would answer a reopened tab from it and could show a site as down after it's back up.
 
-## Modules
-
-- `crawler.ts` runs the crawl: depth, the URL limit, and following links.
-- `rechecker.ts` checks a finished crawl's broken pages again.
-- `checkQueue.ts` works through the checks for both, lowest level first, with the concurrency cap, pause, resume, and stop.
-- `pageCheck.ts` checks one page through the proxy and turns the reply into the node's fields.
-- `scope.ts` decides what the crawl covers, whose links it reads, and which links wait for the section.
-- `parser.ts` finds the links in a page's HTML, and `linkWords.ts` reads what each one says.
-- `urlUtils.ts` normalizes addresses, turns a typed or shared one into a crawlable URL (`toCrawlUrl`), and decodes percent-encoded ones for display and search (`readableUrl`).
-- `limits.ts` holds the hard caps, which the landing page's spec list also reads, and small rules shared with the UI, like what counts as slow (`isSlow`, 1 second or more).
-- `statusText.ts` holds what the UI says about a node or the crawl.
+`crawler.ts` runs the crawl, and `rechecker.ts` checks its broken pages again once it's over. Both put their checks in `checkQueue.ts`, which takes the lowest level first and handles the concurrency cap, pause, resume, and stop. `pageCheck.ts` makes each check through the proxy and turns the reply into the node's fields.
 
 ## Flow
 
@@ -32,9 +21,9 @@ Once the crawl reaches its URL limit, new links are left out, though they still 
 
 ### Section Pages First
 
-In a section crawl, the section's own pages get the 200 places before any links that leave it. A site's menu can hold more links than the section has pages, and would otherwise take most of the places as soon as it's found.
+In a section crawl, the section's own pages get a place in the crawl before any links that leave it. A site's menu can hold more links than the section has pages, and would otherwise take most of the places as soon as it's found.
 
-- Only the address decides what's the section's own. An image or script inside its path is, and one outside it isn't, even when the section's pages use it.
+- Only the address decides what's the section's own (`leavesSection` in `scope.ts`). An image or script inside its path is, and one outside it isn't, even when the section's pages use it.
 - Links that leave wait in the queue one level past the deepest pages (`OUTSIDE_LEVEL`), so by the time their turn comes, everything in the section has been found and checked.
 - Each one joins the map when its turn comes, while there's room. If they all joined at once, a map that looked nearly finished would suddenly jump.
 - `heldBack` keeps every edge that points to a waiting link, so it joins with the ring, parent, "Linked from" list, and link words it was found with. It never holds more links than the URL limit, since no more could fit.
@@ -68,13 +57,13 @@ A URL is requested exactly as it was linked, minus its fragment. The normalized 
 
 Normalizing drops the fragment, a trailing slash, and a fixed set of tracking params, which match exactly rather than by prefix. It also sorts the query, keeping repeated keys in order. A query that isn't UTF-8 keeps its order and its tracking params, since re-encoding it would lose bytes.
 
-Percent-escapes are uppercased, since `%c3` and `%C3` are the same byte. None in a path are decoded, because some servers find `/~user` but not `/%7Euser`.
+Percent-escapes are uppercased, since `%c3` and `%C3` are the same byte. None in a path are decoded, because some servers find `/~user` but not `/%7Euser`. `readableUrl` decodes the non-ASCII ones, but only for display and search.
 
-`toCrawlUrl` rejects hosts without a dot and addresses with a username or password.
+`toCrawlUrl` turns a typed, shared, or saved address into one to crawl. It rejects hosts without a dot and addresses with a username or password.
 
 ## Reading Links
 
-Before reading a page, the parser takes out every `name`, and the `id` of fields, images, and objects. The browser lets those stand in for a form's or the document's own methods, so a field named `matches` would make `form.matches()` throw and a working page show as broken. The removing goes through `Document.prototype` and `Element.prototype`, which a page can't replace. Other ids are harmless and stay, because removing one that hundreds of forms share can freeze the tab.
+Before reading a page, `parser.ts` takes out every `name`, and the `id` of fields, images, and objects. The browser lets those stand in for a form's or the document's own methods, so a field named `matches` would make `form.matches()` throw and a working page show as broken. The removing goes through `Document.prototype` and `Element.prototype`, which a page can't replace. Other ids are harmless and stay, because removing one that hundreds of forms share can freeze the tab.
 
 The parser skips anything where a check would report a false error:
 
@@ -92,7 +81,7 @@ Beyond that:
 
 ### Link Words
 
-A broken page's details quote the link to fix on each page. For that, an edge holds the `words` of the first link that has any, and a `linkCount` of the tags in the page's HTML that point to the target. A tag counts once, even if several of its attributes name the target.
+A broken page's details quote the link to fix on each page. For that, an edge holds the `words` of the first link that has any (`linkWords.ts`), and a `linkCount` of the tags in the page's HTML that point to the target. A tag counts once, even if several of its attributes name the target.
 
 The browser can make several elements from one tag. It splits a link that wraps a block inside a paragraph, and copies what's in a chosen `<option>` into `<selectedcontent>`. The copies look just like separate links, so `<a>` tags are counted in a second parse, renamed to `<param>`. A `<param>` can't hold anything, so it's never split, and unclosed ones don't nest and slow the page down. Closing tags are renamed too, since inside an SVG it can.
 
@@ -142,14 +131,13 @@ A 400 isn't one of these. The proxy only sends it for an address it can't use, s
 
 ## Hard Caps
 
-These aren't user-configurable. The proxy enforces the timeout and the redirect cap, so `CRAWL_LIMITS` in `limits.ts` has to match its `REQUEST_TIMEOUT_MS` and `MAX_REDIRECTS`.
+`CRAWL_LIMITS` in `limits.ts` holds these. They aren't user-configurable, and the landing page's spec list shows most of them. The proxy enforces the timeout and the redirect cap, so those two have to match its `REQUEST_TIMEOUT_MS` and `MAX_REDIRECTS`.
 
-- 6 requests at once, which is the only throttle on the client.
-- 3 levels deep.
-- 200 URLs in all.
-- 10 seconds per request. The client aborts 2 seconds later, so the proxy's own timeout reply arrives first. When the client's clock does run out, the proxy never answered. The 2 seconds have their own timer, because Chrome pauses a page the visitor leaves, and on Back it runs an overdue timer before the page can read the replies that came in meanwhile.
-- 5 redirects followed per URL.
-- One attempt per URL, with no retries. The proxy may still repeat a HEAD as a GET (see Making the Request in `proxy.md`).
+- The concurrency cap is the only throttle on the client.
+- The client aborts 2 seconds after the timeout, so the proxy's own timeout reply arrives first. When the client's clock does run out, the proxy never answered. The 2 seconds have their own timer, because Chrome pauses a page the visitor leaves, and on Back it runs an overdue timer before the page can read the replies that came in meanwhile.
+- Each URL gets one attempt, with no retries. The proxy may still repeat a HEAD as a GET (see Making the Request in `proxy.md`).
+
+`limits.ts` also holds small rules shared with the UI, like what counts as slow (`isSlow`).
 
 ## Checking Broken Pages Again
 
