@@ -44,8 +44,8 @@ Each rule in `.claude/rules/` loads when you open a file it covers:
 
 - `code-style.md`: TypeScript, React components, naming, imports, error handling.
 - `component-patterns.md`: state, the two views, the URL, recent crawls, copy, the clipboard, announcements, effects and motion, dragging, held keys, double taps.
-- `styling.md`: UI primitives, theming, visual language, status, interactive states, focus, CSS animation.
+- `styling.md`: UI primitives, sizes, colors, type, visual language, status, interactive states, focus, CSS animation.
 - `responsive.md`: breakpoints, how each screen adapts, touch, scroll, zoom, safe areas.
-- `map.md`: the map's layers, view, labels, and gestures, plus animation loops.
+- `map.md`: the map's layers, pages, view, labels, and gestures, plus animation loops.
 
-Read `/crawl-engine` before changing `client/src/engine/` or `server/`, and `/design-tokens` for exact colors, type, and timings.
+Read `/crawl-engine` before changing `client/src/engine/` or `server/`.
