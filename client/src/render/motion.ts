@@ -18,7 +18,6 @@ export const MOTION = {
   settle: 240,
   ripple: 900,
   labelFade: 300,
-  focus: 200,
 } as const;
 
 export const MAX_STEP_MS = 64;
