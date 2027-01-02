@@ -3,6 +3,7 @@ paths:
   - "client/index.html"
   - "client/public/og.png"
   - "client/src/components/Landing/*"
+  - "client/src/hooks/useCrawl.ts"
   - "client/src/hooks/useLandingHandoff.ts"
   - "client/src/hooks/useRecentMenu.ts"
   - "client/src/utils/recentCrawls.ts"

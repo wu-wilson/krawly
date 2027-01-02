@@ -17,7 +17,7 @@ Everything that shows once a crawl starts, apart from the map, the report, and t
 
 Both views stay mounted, so the map's layout and the table's scroll survive a switch. It's instant, with no cross-fade. The inactive view is `invisible`, which also takes it out of the tab order and the accessibility tree. The details are hidden with the map rather than unmounted, so they come back as they were.
 
-- The map's scene only ever adds pages, so `GraphView` is keyed by the start address. Crawl whole site replaces a crawl that's still on screen, and it gets a fresh map.
+- `GraphView` is keyed by the start address. Without that, Crawl whole site would leave the old crawl's pages on the map, since it replaces a crawl that's still on screen.
 - The report scrolls inside a container in `App.tsx`. Its sticky header and rows would cover that container's focus ring, so an element beside the report draws it instead, hidden until `peer-focus-visible:` shows it.
 
 ## The URL
@@ -42,6 +42,8 @@ Each file's blob URL is revoked in a `setTimeout`, because revoking it right aft
 - **Notice:** the bar under the filters holds the notes on what the crawl covers. The page limit's note shares a line with the other one where they fit, and a long path is shortened the way the map's labels are, so the bar stays short on phones.
 
 ## Empty and Failed Screens
+
+An empty broken, redirects, or slow list says there are none only once the crawl has finished. Until then it says "yet", and a stopped crawl says some could have been missed. It goes by `endReason`, which a recheck leaves alone, since it checks no new pages.
 
 When the start page itself fails, the filters and view switch disappear, and an empty state offers Try again and Change address. If the address had a path and the site's home page could still load, it offers Crawl whole site too (`wholeSiteChance.ts`):
 

@@ -21,7 +21,7 @@ The map is a radial tree, drawn on a canvas rather than in SVG so 200 animated n
 It's built in three layers, each pure where it can be:
 
 - **`render/`** draws one `GraphFrame` on a canvas, leaving out the labels that don't fit (`drawFrame.ts`). It knows nothing about crawls, so the landing demo uses it too.
-- **`graph/`** places the nodes, tracks each one's animation and builds frames from it (`mapScene.ts`), and eases and coasts the view (`viewMotion.ts`).
+- **`graph/`** places the nodes, tracks each one's animation and builds frames from it (`mapScene.ts`), and eases and coasts the view (`viewMotion.ts`). A scene only ever adds pages, since `App.tsx` gives each crawl its own `GraphView`.
 - **`hooks/`** connects it to the page. `useCrawlMap.ts` follows the store, moves the view, and draws only while something is moving. `useMapGestures.ts` turns pointer and wheel input into gestures.
 
 `useCanvasSurface.ts` matches a canvas to its box and pixel density. It repaints right after a resize or once the browser hands back a canvas it lost, since both clear it, and as each font file loads, so no label stays in the fallback font. Safari never fires `loadingdone`, so one listener for the whole app waits on each face's `loaded` promise and tells the canvases on screen. A canvas can't wait on it itself, since a face no page needs never settles and would keep every old canvas in memory.
@@ -57,12 +57,12 @@ Dragging pans with momentum, two fingers pinch and pan, the wheel zooms around t
 
 - Only the primary mouse button pans, and movement under 6px still counts as a tap. A press that catches a coasting map holds it rather than selecting.
 - A finger selects a page within 18px, a mouse within 8px.
-- When a tap opens, switches, or closes the details, the map moves, so a second tap would land on a different page. One within 500ms and 6px (24px for a finger) does nothing, though it can still start a drag. If the details or the zoom buttons are under the pointer by then, "Double Taps" in `component-patterns.md` covers it.
+- When a tap opens, switches, or closes the details, the map moves, so a second tap would land on a different page. One within 500ms and 6px (24px for a finger) does nothing, though it can still start a drag. If the details or the zoom buttons are under the pointer by then, "Double Taps" in `interaction.md` covers it.
 - That second tap still counts if it lands on a page that hasn't moved on screen since the first, because pages on a big map can be closer together than two taps of a finger.
 - One wheel event zooms by about 28% at most, to keep Ctrl with a mouse wheel usable. Mostly sideways swipes are ignored, so they don't turn off fitting.
 - Trackpad pinches zoom like a wheel. Safari also sends its own pinch events, which are ignored when the same pinch arrives as pointer or Ctrl-wheel events, so it doesn't zoom twice.
 
-A canvas that handles its own gestures needs these, on top of "Dragging" in `component-patterns.md`:
+A canvas that handles its own gestures needs these, on top of "Dragging" in `interaction.md`:
 
 - Once the page itself is zoomed in (`usePageZoomed`), `touch-none` switches to `touch-manipulation` and fingers, trackpads, and wheels move the page instead of the map. Otherwise a map that fills the zoomed view would leave no way to move on or zoom back out. A gesture that starts on a zoomed page belongs to the page until it ends, or a pinch out that carries on past normal size would shrink the map. The wheel tells by `cancelable`, which turns false for the rest of a gesture once its first event isn't prevented.
 - `select-none [-webkit-touch-callout:none]` and an `onContextMenu` that prevents the default, if it shouldn't open the system's long-press or right-click menu.
@@ -74,4 +74,4 @@ These cover the landing page's demo and silk as well as the map.
 
 - Use `requestAnimationFrame`, never `setInterval`, and stop the loop when nothing is animating or the element is off screen. `useFrameLoop.ts` handles the second.
 - Cap each step at `MAX_STEP_MS`, so a stalled frame or background tab resumes instead of jumping.
-- With reduced motion on, the map's view, pages, and links reach their spots at once, with no momentum, pulses, or ripples, while labels, filters, and the selection still fade. Pages and links get their progress from `moveProgress`, which is already done with the setting on. The demo shows its finished map, and the silk holds still.
+- With reduced motion on, the map's view, pages, and links reach their spots at once, with no momentum, pulses, or ripples, while labels, filters, and the selection still fade. Pages and links get their progress from `moveProgress`, which is already done with the setting on, and pulses and ripples check `prefersReducedMotion()`. The demo shows its finished map, and the silk holds still.
