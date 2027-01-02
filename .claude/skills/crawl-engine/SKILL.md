@@ -194,13 +194,15 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 
 ### Making the Request
 
-- A HEAD that gets an error is repeated as a GET, since some servers only answer a GET properly. A 429 isn't, because it's asking for fewer requests.
+- A HEAD is repeated as a GET when it gets an error, a dropped connection, or a reply that can't be parsed, since some servers only answer a GET properly. A 429 isn't repeated, because it's asking for fewer requests. Nor is a failure the HEAD can't have caused, like a failed lookup, a refused connection, a bad certificate, or headers over the limit. A timeout leaves no time to repeat it. A reset during the TLS handshake is repeated too, because undici reports it just like one after the HEAD.
 - `responseTime` covers every hop but leaves out a HEAD that was repeated, since counting both would make a broken link look twice as slow.
 - Requests go over HTTP/1.1. undici would use HTTP/2 wherever a site offers it, which can change how the site responds, so `allowH2` is off.
 - The proxy opens a new connection after each HEAD on purpose. undici closes the old one in case the server wrongly sends a body with its reply. With `reset: false`, a late body can be read as the site's next reply, so working pages show as broken and their links are lost.
 - Raw bytes in a `Location` header are escaped one by one, so the destination is requested as the server sent it, whatever its encoding.
-- Pages are decoded by their byte-order mark, then the charset in their Content-Type, then a `<meta>` near the top, and UTF-8 otherwise. That way links in a legacy encoding resolve as they would in a browser.
+- Pages are decoded by their byte-order mark, then the charset in their Content-Type, then the first `<meta>` near the top that names one, and UTF-8 otherwise. A charset that doesn't exist is passed over, and UTF-16 in a `<meta>` means UTF-8, since the tag couldn't be found in a page that really was UTF-16. That way links in a legacy encoding resolve as they would in a browser.
+- `MAX_RESPONSE_HEADERS_BYTES` limits the headers a site can reply with, since undici's default of 16 KB makes some working sites show as broken. Chrome accepts nearly 256 KB, but a site can fill that with tiny headers, which take up far more memory than their own size. At that limit, one visitor's open requests could hold over 1 GB.
 - `MAX_BODY_SIZE_BYTES` limits a page's own bytes, and writing them as JSON can make them longer. A page whose JSON would be over twice that limit is cut to a length that always fits. Few real pages grow that much, but one near the limit in an old encoding can, like Thai in windows-874.
+- `readCappedBody` joins a page's chunks into blocks as they arrive, so the memory it holds follows the page's size, not how many chunks it came in.
 - A response compressed more than once keeps its status and headers but has no body, so its links aren't read. undici starts decoding before `fetch` returns, so an interceptor on the agent empties each chunk first. The empty chunks are still passed on, because undici uses them to close a 205 that wrongly has a body.
 - A request the browser abandons is abandoned upstream too. The server needs Node 26.1 or later, because 26.0.0 never closes the replies queued on a dropped connection, so a visitor's place would never be freed.
 
@@ -217,6 +219,7 @@ A recheck runs through the same statuses as a crawl (`crawling`, `paused`, `comp
 - A visitor is counted by `X-Real-IP` rather than through Express's `trust proxy`. When the header is missing, as in local dev, the socket's address is used. IPv6 is counted by a whole block (`IPV6_CLIENT_PREFIX_LENGTH`), since providers give each customer one.
 - A visitor's connection is closed if a reply on it hasn't been fully sent within `REPLY_TIMEOUT_MS` of its request arriving. That's 2 seconds after the client gives up, so nobody still waiting is cut off. `TimeLimitedResponse` is the class the server makes every reply from, so none goes without the limit. It's the socket that gets destroyed, since Node doesn't fully clean up a response destroyed while it's still waiting its turn on the connection.
 - A request has to arrive in full within `RECEIVE_TIMEOUT_MS`. Node only looks for late ones every 30 seconds, so `connectionsCheckingInterval` is set to the same value, and a late one is closed within 20 seconds.
+- A request's headers can take up to `MAX_REQUEST_HEADERS_BYTES`, since the address to check is in its query string. Few sites accept an address over 16 KB, and encoding one can triple its length, so nearly any that works will fit. Node refuses a longer one with a 431 before Express sees it. That reply has no CORS headers, so the browser can't read it and the page shows as "Proxy unavailable".
 - A connection to a site is closed once it has been idle for `MAX_IDLE_CONNECTION_MS`, even if the site asks for longer, which can be minutes. Otherwise idle connections would pile up.
 
 ### Running It

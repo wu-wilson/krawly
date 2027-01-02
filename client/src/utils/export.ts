@@ -41,7 +41,11 @@ export const exportCsv = (nodes: CrawlNode[], allNodes: Map<string, CrawlNode>):
   triggerDownload('krawly-export.csv', `${UTF8_BOM_FOR_SPREADSHEETS}${csv}`, 'text/csv;charset=utf-8');
 };
 
-export const exportJson = (nodes: CrawlNode[], edges: Array<Omit<CrawlEdge, 'words' | 'linkCount'>>): void => {
-  const data = { nodes, edges, exportedAt: new Date().toISOString() };
+export const exportJson = (nodes: CrawlNode[], edges: CrawlEdge[]): void => {
+  const data = {
+    nodes: nodes.map(({ recheck, keptEarlierResult, ...page }) => page),
+    edges: edges.map(({ words, linkCount, ...edge }) => edge),
+    exportedAt: new Date().toISOString(),
+  };
   triggerDownload('krawly-export.json', JSON.stringify(data, null, 2), 'application/json');
 };

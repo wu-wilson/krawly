@@ -7,7 +7,7 @@ import { DIVIDER } from '../UI/styles';
 
 import { useCrawlStore } from '../../store/crawlStore';
 
-import { STATUS_OPTIONS, TYPE_OPTIONS } from './options';
+import { statusTabs, TYPE_OPTIONS } from './options';
 
 export const FilterBar: React.FC = () => {
   const filter = useCrawlStore((s) => s.filter);
@@ -38,12 +38,7 @@ export const FilterBar: React.FC = () => {
           size="md"
           value={filter.statusFilter}
           onChange={(statusFilter) => setFilter({ statusFilter })}
-          tabs={STATUS_OPTIONS.map((option) => ({
-            value: option.value,
-            label: option.label,
-            count: stats[option.count],
-            alarm: option.value === 'broken',
-          }))}
+          tabs={statusTabs(stats)}
         />
         <span aria-hidden="true" className={DIVIDER} />
         <Select

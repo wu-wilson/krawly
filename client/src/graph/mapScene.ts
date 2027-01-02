@@ -65,6 +65,7 @@ interface MapScene {
 }
 
 const MOVE_MS = 450;
+const FOCUS_MS = 200;
 const PULSE_MS = 900;
 const STAGGER_MS = 18;
 const MAX_STAGGER_MS = 420;
@@ -91,7 +92,7 @@ const justSettled = (before: CrawlNode, after: CrawlNode): boolean =>
   (isUnresolved(before.status) && !isUnresolved(after.status)) || (before.recheck === 'checking' && after.recheck === 'answered');
 
 const easedValue = (ease: Ease, now: number): number =>
-  ease.from + (ease.to - ease.from) * easeOutCubic(clamp01((now - ease.start) / MOTION.focus));
+  ease.from + (ease.to - ease.from) * easeOutCubic(clamp01((now - ease.start) / FOCUS_MS));
 
 const easeToward = (ease: Ease, target: number, now: number): void => {
   if (ease.to === target) return;
@@ -282,7 +283,7 @@ export const createMapScene = (): MapScene => {
         if (now - m.lastSettledAt < (ripples ? MOTION.ripple : Math.max(MOTION.settle, MOTION.labelFade))) return true;
       }
       const eases = m.focus;
-      if (eases && FOCUS_CHANNELS.some((channel) => now - eases[channel].start < MOTION.focus)) return true;
+      if (eases && FOCUS_CHANNELS.some((channel) => now - eases[channel].start < FOCUS_MS)) return true;
     }
     return false;
   };
