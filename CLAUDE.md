@@ -22,7 +22,6 @@ Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px)
 ## Key Decisions
 
 - The map is Canvas rather than SVG, so 200 animated nodes stay smooth.
-- `client/public/robots.txt` blocks crawlers from every query-string URL. `?u=` starts a crawl on load, so a bot rendering a shared link would send real proxy traffic to someone else's site, and no param leads to distinct content worth indexing.
 - `npm start` in `client/` turns off `serve`'s request log, which would keep the full address of every `?u=` link opened, including any token in it.
 
 ## Do NOT
@@ -42,12 +41,13 @@ Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px)
 Each rule in `.claude/rules/` loads when you open a file it covers:
 
 - `code-style.md`: TypeScript, React components, naming, imports, error handling.
-- `component-patterns.md`: state, the two views, the URL, copy, the clipboard, announcements, effects and motion, dragging, held keys, double taps.
+- `component-patterns.md`: state, copy, the clipboard, announcements, effects and motion, dragging, held keys, double taps.
 - `landing.md`: the landing page's layout, address field, recent crawls, demo, silk, and share copy.
+- `app.md`: the two views, the URL, filters and exports, the bars, and empty and failed screens.
 - `details.md`: the details' panel and sheet, focus, contents, and actions.
 - `report.md`: the report's sorting, rows, and header.
 - `styling.md`: UI primitives, sizes, colors, type, visual language, status, interactive states, focus, CSS animation.
-- `responsive.md`: breakpoints, how each screen adapts, touch, scroll, zoom, safe areas.
+- `responsive.md`: breakpoints, touch, scroll, zoom, safe areas.
 - `map.md`: the map's layers, pages, view, labels, and gestures, plus animation loops.
 
 Read `/crawl-engine` before changing `client/src/engine/` or `server/`.

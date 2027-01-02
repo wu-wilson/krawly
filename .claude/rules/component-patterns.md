@@ -19,21 +19,6 @@ The store changes its Maps in place, then one microtask copies `nodes` for the w
 - Use `useCrawlHosts`, `useStatusLine`, and `useCrawlNotes` for the hosts, the status sentence, and the notes on what the crawl covers and leaves out.
 - Inside event handlers, read `useCrawlStore.getState()` for anything the component doesn't already select.
 
-Filtering and counting are pure helpers in `store/filters.ts`. Exports go through them too, so a file holds only the pages that pass the filters, and JSON only the edges between them. The CSV's Linked from column still lists every page that links to a row, including ones the filters hide. Each file's blob URL is revoked in a `setTimeout`, because revoking it right after the click can cancel the download in some browsers.
-
-## The Graph and the Report
-
-- Both views stay mounted, so the map's layout and the table's scroll survive a switch.
-- The map's scene only ever adds pages, so `GraphView` is keyed by the start address. Crawl whole site replaces a crawl that's still on screen, and it gets a fresh map.
-
-## The URL
-
-The URL holds the crawl's address, the view, and the filters, so a link shares all three. `useUrlSync` mirrors them from the store's `selectUrlSearch`, which the share link uses too, so nothing else should write history. A write the browser refuses for coming too soon is dropped, since the next one covers the whole state.
-
-On load, the store restores the view and filters (`store/urlState.ts`), but only when the URL has a crawl address too, since they belong to that crawl. `useLandingHandoff` starts it in a layout effect, so the landing page never flashes, and only once, though Strict Mode runs effects twice in development.
-
-Changing the value of a view or filter, such as `styles` for stylesheets, breaks links people already have.
-
 ## Copy
 
 Wording about pages lives in `engine/statusText.ts`, and wording for empty and failed screens in `components/App/emptyCopy.ts`. Add to those rather than writing it inline, so the map, details, report, and exports all say the same thing.
