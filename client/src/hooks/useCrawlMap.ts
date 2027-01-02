@@ -47,6 +47,7 @@ const TOUCH_HIT_PX = 18;
 const DOUBLE_CLICK = { ...SLOW_DOUBLE_TAP, px: 6 };
 
 export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseCrawlMapOptions): UseCrawlMapReturn => {
+  const selectedId = useCrawlStore((s) => s.selectedNodeId);
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [scene] = useState(createMapScene);
@@ -64,7 +65,6 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
   });
   const rafRef = useRef(0);
   const lastFrameRef = useRef(0);
-  const afterInsetsRafRef = useRef(0);
   const [hovering, setHovering] = useState(false);
   const mouseRef = useRef<{ clientX: number; clientY: number } | null>(null);
   const lastSelectionRef = useRef<{ tap: PointerEvent; view: ViewTransform } | null>(null);
@@ -170,27 +170,15 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
     };
 
     const initial = useCrawlStore.getState();
-    focusRef.current.selectedId = initial.selectedNodeId;
     syncMatching(initial.nodes, initial.filter);
     syncNodes(initial.nodes, true);
 
-    const unsubscribe = useCrawlStore.subscribe((state, prev) => {
+    return useCrawlStore.subscribe((state, prev) => {
       if (state.nodes !== prev.nodes || state.filter !== prev.filter) syncMatching(state.nodes, state.filter);
-      if (state.selectedNodeId !== prev.selectedNodeId) {
-        focusRef.current.selectedId = state.selectedNodeId;
-        cancelAnimationFrame(afterInsetsRafRef.current);
-        afterInsetsRafRef.current = requestAnimationFrame(() => (autoFitRef.current ? refit(true) : revealSelection()));
-      }
       if (state.nodes !== prev.nodes) syncNodes(state.nodes, false);
       else requestDraw();
     });
-
-    return () => {
-      unsubscribe();
-      cancelAnimationFrame(afterInsetsRafRef.current);
-      afterInsetsRafRef.current = 0;
-    };
-  }, [scene, refit, requestDraw, revealSelection]);
+  }, [scene, refit, requestDraw]);
 
   const handleResize = (size: CanvasSize) => {
     const previous = sizeRef.current;
@@ -218,9 +206,10 @@ export const useCrawlMap = ({ insetRight, insetBottom, scopeHost, active }: UseC
 
   useEffect(() => {
     insetsRef.current = { insetRight, insetBottom };
+    focusRef.current.selectedId = selectedId;
     if (autoFitRef.current) refit(true);
     else revealSelection();
-  }, [insetRight, insetBottom, refit, revealSelection]);
+  }, [insetRight, insetBottom, selectedId, refit, revealSelection]);
 
   useEffect(() => {
     hostRef.current = scopeHost;
