@@ -4,7 +4,6 @@ paths:
   - "client/src/**/*.css"
   - "client/src/components/Landing/layout.ts"
   - "client/src/components/UI/styles.ts"
-  - "client/src/hooks/useFocusFallback.ts"
   - "client/src/render/colors.ts"
   - "client/public/*.png"
   - "client/public/*.svg"
@@ -75,14 +74,6 @@ Every clickable element has a hover state, a keyboard focus outline, and a color
 - **Room for the ring:** an outside ring needs 4px inside a scroll container. The filter bar's tab group pads itself, and the details and report have it in their content padding. The details and the page also keep 4px of scroll padding, so Tab never scrolls a ring past the edge.
 - **Text fields:** focus is an ink border and `shadow-focus`. Neither shows in forced colors, so use `focus:outline-hidden`, which still outlines the field there.
 - **Forced colors:** a pressed control is underlined (`index.css`) and a primary button outlined, since the fills that set them apart are gone.
-
-## Moving Focus
-
-Inside the app, keyboard focus is never left on the page when the control holding it goes away. `<main>` has `tabIndex={-1}` to catch it.
-
-- A recheck can take a focused row out of a filtered report, so `useFocusFallback` sends focus to `<main>` when the control holding it leaves with an answer. That also catches Crawl whole site, which leaves as its crawl starts. It holds back if something else already took the focus, as Retry broken links does when Pause leaves with the last answer.
-- A menu closes when focus leaves it by any route, and when its items change while it's open, so a tap meant for one can't land on another.
-- A menu calls `preventDefault()` on the Escape it handles, and the details ignore an Escape marked that way, so one press doesn't close both.
 
 ## Animation
 
