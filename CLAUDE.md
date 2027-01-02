@@ -14,6 +14,7 @@ The proxy is guarded against SSRF, in `server/src/security/`. Every address a ho
 - `./launch.sh` installs dependencies on first run, then starts the proxy on port 3001 and the client on 5173. Ctrl+C stops both, and so does either `npm run dev` ending, but not a crashed proxy, since `tsx watch` stays up. Each one starts with `exec` so the script's `kill` reaches npm itself.
 - `npm run build` in `client/` and in `server/` is the type check.
 - `railway redeploy --service <name> --from-source --yes` deploys `master` to production, where the name is `server` or `client`. Deploys are manual, so only run this when asked.
+- `railway config apply` makes changes to `.railway/railway.ts` live, since a deploy doesn't read that file. Run `npm install` in `.railway/` first, then `railway config plan` to see everything it would change. Like the deploy, only apply when asked.
 
 Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px) widths.
 
