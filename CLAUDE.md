@@ -5,9 +5,7 @@ Krawly is a visual website crawler and health scanner. The visitor enters a URL,
 ## Architecture
 
 - **`client/`** is React 19, Vite, TypeScript, and Tailwind CSS v4, with Zustand for state. The whole crawl runs in the browser, in `src/engine/`. The map is laid out by `src/graph/` and drawn on HTML5 Canvas by `src/render/`.
-- **`server/`** is a stateless CORS proxy in Express and TypeScript. `/fetch` returns a URL's status and headers and, for a successful (2xx) HTML page, its body. `/head` leaves the body out, and `/` is the health check Railway calls.
-
-The proxy is guarded against SSRF, in `server/src/security/`. Every address a hostname resolves to must be public unicast, checked at connect time so the address validated is the address dialed. Redirects are followed manually so each hop is validated again.
+- **`server/`** is a stateless CORS proxy in Express and TypeScript, guarded against SSRF in `src/security/`. `/fetch` returns a URL's status and headers and, for a successful (2xx) HTML page, its body. `/head` leaves the body out, and `/` is the health check Railway calls.
 
 ## Commands
 
@@ -36,4 +34,4 @@ Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px)
 
 Each rule in `.claude/rules/` loads when you open a file it covers. Some are about one part of Krawly, like `landing.md`, and the rest hold everywhere, like `styling.md`.
 
-Read `/crawl-engine` before changing `client/src/engine/` or `server/`.
+Read `/crawl-engine` before changing `client/src/engine/`.
