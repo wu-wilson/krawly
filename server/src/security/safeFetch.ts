@@ -45,9 +45,6 @@ const dropBodiesCompressedMoreThanOnce: Dispatcher.DispatcherComposeInterceptor 
   let dropBody = false;
   return dispatch(options, {
     onRequestStart: (controller, context) => handler.onRequestStart?.(controller, context),
-    onRequestUpgrade: (controller, status, headers, socket) => handler.onRequestUpgrade?.(controller, status, headers, socket),
-    onBodySent: (chunk) => handler.onBodySent?.(chunk),
-    onRequestSent: () => handler.onRequestSent?.(),
     onResponseStarted: () => handler.onResponseStarted?.(),
     onResponseStart: (controller, status, headers, statusText) => {
       dropBody = isCompressedMoreThanOnce(headers['content-encoding']);
