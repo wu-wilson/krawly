@@ -2,7 +2,7 @@ import React from 'react';
 
 import { FOCUS_RING, HOVER_TRANSITION } from './styles';
 
-interface FilterTab<T extends string> {
+export interface FilterTab<T extends string> {
   value: T;
   label: string;
   count: number;

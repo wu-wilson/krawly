@@ -9,11 +9,7 @@ interface HeroProps {
   initialAddress: string | undefined;
 }
 
-const SAMPLES = [
-  { url: 'https://reqres.in', label: 'reqres.in' },
-  { url: 'https://jsonplaceholder.typicode.com', label: 'jsonplaceholder.typicode.com' },
-  { url: 'https://git-tower.com', label: 'git-tower.com' },
-];
+const SAMPLES = ['reqres.in', 'jsonplaceholder.typicode.com', 'git-tower.com'];
 
 export const Hero: React.FC<HeroProps> = ({ onStartCrawl, initialAddress }) => (
   <div className={INSET}>
@@ -28,14 +24,14 @@ export const Hero: React.FC<HeroProps> = ({ onStartCrawl, initialAddress }) => (
     <UrlField onSubmit={onStartCrawl} initialValue={initialAddress} className="mt-9 w-full max-w-145" />
     <p className="mt-4 text-13.5 text-ink-3 wrap-anywhere">
       Or try a sample crawl of{' '}
-      {SAMPLES.map((sample, i) => (
-        <React.Fragment key={sample.url}>
+      {SAMPLES.map((host, i) => (
+        <React.Fragment key={host}>
           <button
             type="button"
-            onClick={() => onStartCrawl(sample.url)}
+            onClick={() => onStartCrawl(`https://${host}`)}
             className={TEXT_LINK}
           >
-            {sample.label}
+            {host}
           </button>
           {i < SAMPLES.length - 2 ? ', ' : i === SAMPLES.length - 2 ? ', or ' : '.'}
         </React.Fragment>
