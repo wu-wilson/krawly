@@ -51,6 +51,8 @@ When the start page itself fails, the filters and view switch disappear, and an 
 - After a 429, a 5xx, a bot check, a timeout, or an error in Krawly's own code, the trouble may pass or cover the whole site, so Try again stays the main one, even if the address redirected first.
 - When the site or Krawly's proxy can't be reached, or a redirect already led to the home page, it isn't offered.
 
+Crawl whole site starts from the home page of the host the section landed on. If the start page failed, it uses the typed address's host instead, since the redirect may have gone to a site the visitor never meant, such as a sign-in page.
+
 On phones, three actions don't fit on one line, so the main one gets a row above the other two. Empty states centre with auto margins, so one taller than its space scrolls instead of being cut at both ends.
 
 `EmptyState` sends focus to `<main>` when it replaces the focused control, or when its own action removes it. It does this from a layout effect, whose cleanup runs before the element is gone.

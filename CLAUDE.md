@@ -14,7 +14,6 @@ Krawly is a visual website crawler and health scanner. The visitor enters a URL,
 - `npm start` in `client/` turns off `serve`'s request log, which would keep the full address of every `?u=` link opened, including any token in it.
 - `railway redeploy --service <name> --from-source --yes` deploys `master` to production, where the name is `server` or `client`. Deploys are manual, so only run this when asked.
 - `railway config apply` makes changes to `.railway/railway.ts` live, since a deploy doesn't read that file. Run `npm install` in `.railway/` first, then `railway config plan` to preview the changes. Applying also starts a production deploy, so only do it when asked.
-- Keep `branch: null` in `.railway/railway.ts`. Naming a branch would probably turn on auto deploys, and leaving it out makes the SDK send `"main"`, which the plan doesn't show.
 
 Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px) widths.
 
