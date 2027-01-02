@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "start": "serve -s dist -c ../serve.json"
+    "start": "serve -s dist -c ../serve.json --no-request-logging"
   },
   "dependencies": {
     "react": "^19.3.1",
