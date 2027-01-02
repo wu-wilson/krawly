@@ -43,7 +43,9 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
   const containerRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
+  const sheet = layout === 'sheet';
   const [drag, setDrag] = useState<SheetDrag | null>(null);
+  if (drag && !(sheet && selectedId)) setDrag(null);
 
   useLayoutEffect(() => {
     containerRef.current?.getBoundingClientRect();
@@ -85,7 +87,6 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
 
   if (!shown) return null;
 
-  const sheet = layout === 'sheet';
   const endDrag = (dismiss: boolean) => {
     setDrag(null);
     if (dismiss) handleClose();
