@@ -140,6 +140,5 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
 
 const focusedOutside = (panel: HTMLElement | null): HTMLElement | null => {
   const focused = document.activeElement;
-  const focusWasLost = focused === document.body;
-  return focused instanceof HTMLElement && !focusWasLost && !panel?.contains(focused) ? focused : null;
+  return focused instanceof HTMLElement && focused !== document.body && !panel?.contains(focused) ? focused : null;
 };
