@@ -59,6 +59,33 @@ const dropBodiesCompressedMoreThanOnce: Dispatcher.DispatcherComposeInterceptor 
   });
 };
 
+const joinChunksReadTogether: Dispatcher.DispatcherComposeInterceptor = (dispatch) => (options, handler) => {
+  let chunks: Buffer[] = [];
+  const passOnJoined = (controller: Dispatcher.DispatchController) => {
+    if (chunks.length === 0) return;
+    const joined = Buffer.concat(chunks);
+    chunks = [];
+    handler.onResponseData?.(controller, joined);
+  };
+  return dispatch(options, {
+    onRequestStart: (controller, context) => handler.onRequestStart?.(controller, context),
+    onResponseStarted: () => handler.onResponseStarted?.(),
+    onResponseStart: (controller, status, headers, statusText) => handler.onResponseStart?.(controller, status, headers, statusText),
+    onResponseData: (controller, chunk) => {
+      if (chunks.push(chunk) > 1) return;
+      Promise.resolve(controller).then(passOnJoined).catch((err: Error) => controller.abort(err));
+    },
+    onResponseEnd: (controller, trailers) => {
+      passOnJoined(controller);
+      handler.onResponseEnd?.(controller, trailers);
+    },
+    onResponseError: (controller, error) => {
+      chunks = [];
+      handler.onResponseError?.(controller, error);
+    },
+  });
+};
+
 const dispatcher = new Agent({
   allowH2: false,
   maxHeaderSize: MAX_RESPONSE_HEADERS_BYTES,
@@ -68,7 +95,7 @@ const dispatcher = new Agent({
     timeout: REQUEST_TIMEOUT_MS,
     autoSelectFamilyAttemptTimeout: TRY_NEXT_ADDRESS_AFTER_MS,
   },
-}).compose(dropBodiesCompressedMoreThanOnce);
+}).compose(dropBodiesCompressedMoreThanOnce, joinChunksReadTogether);
 
 export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOptions): Promise<ProxyFetchResult> => {
   const startedAt = Date.now();
