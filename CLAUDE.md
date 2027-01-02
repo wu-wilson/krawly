@@ -34,4 +34,4 @@ Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px)
 
 Each rule in `.claude/rules/` loads when you open a file it covers. Some are about one part of Krawly, like `landing.md`, and the rest hold everywhere, like `styling.md`.
 
-Read `/crawl-engine` before changing `client/src/engine/`.
+Read `/crawl-engine` before changing `client/src/engine/` or `client/src/hooks/useCrawl.ts`.
