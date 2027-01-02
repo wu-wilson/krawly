@@ -7,7 +7,7 @@ paths:
 
 # The Proxy
 
-The proxy makes every request in a crawl. What the crawl does with each reply, and why only a successful page's body is sent, is in `/crawl-engine`.
+The proxy makes every request in a crawl. What the crawl does with each reply is in `/crawl-engine`.
 
 ## Checking the Target
 
@@ -41,6 +41,7 @@ To guard against SSRF, every address a hostname resolves to must be public unica
 - The proxy returns every redirect it received, in order, beside the final response. That includes the one that goes past the redirect cap, which it doesn't follow.
 - Raw bytes in a `Location` header are escaped one by one, so the destination is requested as the server sent it, whatever its encoding.
 - `MAX_RESPONSE_HEADERS_BYTES` limits the headers a site can reply with, since undici's default of 16 KB makes some working sites show as broken. Chrome accepts nearly 256 KB, but a site can fill that with tiny headers, which take up far more memory than their own size. At that limit, one visitor's open requests could hold over 1 GB.
+- `/fetch` returns a body only for a successful (2xx) HTML page, since an error page's links belong to the site's error template.
 - A response compressed more than once keeps its status and headers but has no body, so its links aren't read. undici starts decoding before `fetch` returns, so an interceptor on the agent empties each chunk first. The empty chunks are still passed on, because undici uses them to close a 205 that wrongly has a body.
 - `MAX_BODY_SIZE_BYTES` limits a page's own bytes, and writing them as JSON can make them longer. A page whose JSON would be over twice that limit is cut to a length that always fits. Few real pages grow that much, but one near the limit in an old encoding can, like Thai in windows-874.
 - `readCappedBody` joins a page's chunks into blocks as they arrive, so the memory it holds follows the page's size, not how many chunks it came in.

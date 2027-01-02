@@ -24,7 +24,7 @@ The crawl engine (`client/src/engine/`) is a breadth-first crawler that runs in 
 
 1. The start URL joins the queue at depth 0.
 2. The engine takes URLs off the queue up to the concurrency cap. A page in the crawl's scope that's short of the maximum depth goes to `/fetch`. Everything else goes to `/head`, since its links won't be read (`followsLinks` in `scope.ts`): links that leave the scope, files like scripts and images, and pages at the maximum depth.
-3. `/fetch` returns a body only for a successful (2xx) HTML page, since an error page's links belong to the site's error template. The new links in it join the queue one level deeper, though in a section crawl the ones that leave the section wait (see Section Pages First). Bot checks aren't read, though they can come with a 202. Neither is a page that redirected out of the crawl's scope, except the start page, because the scope moves with it (see Scope).
+3. `/fetch` returns a body only for a successful (2xx) HTML page (see Reading the Reply in `proxy.md`). The new links in it join the queue one level deeper, though in a section crawl the ones that leave the section wait (see Section Pages First). Bot checks aren't read, though they can come with a 202. Neither is a page that redirected out of the crawl's scope, except the start page, because the scope moves with it (see Scope).
 4. As soon as a request finishes, the next URL takes its slot, except that a depth finishes before the next one starts. That way a page is always recorded at its shortest distance from the start.
 5. The crawl ends when the queue is empty and nothing is in flight, even while it's paused, or when it's stopped. Pausing starts no new requests, but those in flight still finish.
 
