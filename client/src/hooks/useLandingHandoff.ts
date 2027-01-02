@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { DEFAULT_VIEW, useCrawlStore } from '../store/crawlStore';
+import { readUrlState } from '../store/urlState';
 
 import { prefersReducedMotion } from '../render/motion';
-import { readUrlState } from '../utils/urlState';
 
 const LANDING_FADE_MS = 200;
 
