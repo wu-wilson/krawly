@@ -19,6 +19,11 @@ interface DetailPanelProps {
   onCheckAgain: (pages: CrawlNode[]) => void;
 }
 
+interface SheetDrag {
+  startY: number;
+  offset: number;
+}
+
 export const PANEL_QUERY = `${WIDE_QUERY}, (width >= 33.75rem) and (height < 40rem)`;
 export const SHEET_HEIGHT_REM = 21.5;
 export const PANEL_WIDTH_REM = 21.25;
@@ -38,8 +43,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
   const containerRef = useRef<HTMLElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const [open, setOpen] = useState(false);
-  const [dragStartY, setDragStartY] = useState<number | null>(null);
-  const [dragOffset, setDragOffset] = useState(0);
+  const [drag, setDrag] = useState<SheetDrag | null>(null);
 
   useLayoutEffect(() => {
     containerRef.current?.getBoundingClientRect();
@@ -83,8 +87,7 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
 
   const sheet = layout === 'sheet';
   const endDrag = (dismiss: boolean) => {
-    setDragStartY(null);
-    setDragOffset(0);
+    setDrag(null);
     if (dismiss) handleClose();
   };
 
@@ -95,12 +98,12 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
       aria-label="Page details"
       style={
         sheet
-          ? { height: sheetCover(remToPx(SHEET_HEIGHT_REM)), transform: open ? `translateY(${dragOffset}px)` : 'translateY(100%)' }
+          ? { height: sheetCover(remToPx(SHEET_HEIGHT_REM)), transform: open ? `translateY(${drag?.offset ?? 0}px)` : 'translateY(100%)' }
           : { width: `${PANEL_WIDTH_REM}rem` }
       }
       className={`absolute z-20 flex flex-col border-line bg-surface outline-none ${
         sheet
-          ? `inset-x-0 bottom-0 rounded-t-xl border-t shadow-sheet ${dragStartY === null ? 'transition-transform duration-300 ease-quart' : ''}`
+          ? `inset-x-0 bottom-0 rounded-t-xl border-t shadow-sheet ${drag ? '' : 'transition-transform duration-300 ease-quart'}`
           : `inset-y-0 right-0 border-l shadow-panel transition-transform duration-300 ease-quart ${open ? 'translate-x-0' : 'translate-x-full'}`
       }`}
     >
@@ -109,13 +112,13 @@ export const DetailPanel: React.FC<DetailPanelProps> = ({ layout, focusRequest, 
           aria-hidden="true"
           onPointerDown={(e) => {
             if (e.button !== 0) return;
-            setDragStartY(e.clientY);
+            setDrag({ startY: e.clientY, offset: 0 });
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
           onPointerMove={(e) => {
-            if (dragStartY !== null) setDragOffset(Math.max(0, e.clientY - dragStartY));
+            if (drag) setDrag({ ...drag, offset: Math.max(0, e.clientY - drag.startY) });
           }}
-          onPointerUp={(e) => endDrag(dragStartY !== null && e.clientY - dragStartY > DISMISS_DRAG_PX)}
+          onPointerUp={(e) => endDrag(drag !== null && e.clientY - drag.startY > DISMISS_DRAG_PX)}
           onPointerCancel={() => endDrag(false)}
           className="flex h-6 flex-none cursor-grab touch-none items-center justify-center"
         >
