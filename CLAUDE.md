@@ -23,6 +23,7 @@ Check visible changes at phone (390px), desktop (1440px), and ultrawide (2560px)
 - The map is Canvas rather than SVG, so 200 animated nodes stay smooth.
 - The meta description, `og:description`, and `public/og.png` (1200×630, described by `og:image:alt`) repeat the hero's copy, so change them together.
 - `client/public/robots.txt` blocks crawlers from every query-string URL. `?u=` starts a crawl on load, so a bot rendering a shared link would send real proxy traffic to someone else's site, and no param leads to distinct content worth indexing.
+- `npm start` in `client/` turns off `serve`'s request log, which would keep the full address of every `?u=` link opened, including any token in it.
 
 ## Do NOT
 

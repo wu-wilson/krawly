@@ -5,7 +5,7 @@ const repo = "wu-wilson/krawly";
 export default defineRailway(() => {
   const web = (name: string, domain: string) =>
     service(name, {
-      source: github(repo, { branch: "master", checkSuites: false, rootDirectory: `/${name}` }),
+      source: github(repo, { branch: null, checkSuites: false, rootDirectory: `/${name}` }),
       build: {
         builder: "RAILPACK",
         buildEnvironment: "V3",
