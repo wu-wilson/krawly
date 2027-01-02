@@ -71,7 +71,7 @@ Every clickable element has a hover state, a keyboard focus outline, and a color
 - **Transition:** `HOVER_TRANSITION` leaves the outline out, so focus shows at once.
 - **Hover:** `hover:` applies only where a fine pointer can hover (redefined in `index.css`), so a tap doesn't leave a control looking hovered. Text fields show it only while unfocused (`hover:not-focus-within:`).
 - **Contrast:** `ink-3` text is just short of 4.5:1 on `wash-hover`, so it darkens where that wash appears, as the time on a highlighted recent crawl does. An icon needs only 3:1 and can stay `ink-3`.
-- **Focus ring:** `FOCUS_RING` is a 2px accent outline outside the element. Use `FOCUS_RING_INSET` for controls that fill their container edge to edge, like menu items and segments, where an outside ring would be clipped or covered by a neighbor. A report table row draws the same ring on itself through `has-focus-visible:`, since its button stretches over the whole row.
+- **Focus ring:** `FOCUS_RING` is a 2px accent outline outside the element. Use `FOCUS_RING_INSET` for controls that fill their container edge to edge, like menu items and segments, where an outside ring would be clipped or covered by a neighbor.
 - **Scrolling areas:** Firefox makes anything that scrolls a Tab stop, so the arrow keys can scroll it. One that fills its container needs `FOCUS_RING_INSET`, or its ring is clipped. The report's sticky header and rows would cover that ring, so an element beside the report draws it instead, hidden until `peer-focus-visible:` shows it. Leave the stop in place, since `tabIndex={-1}` would let a click focus the area in every browser.
 - **Room for the ring:** an outside ring needs 4px inside a scroll container. The filter bar's tab group pads itself, and the details and report have it in their content padding. The details and the page also keep 4px of scroll padding, so Tab never scrolls a ring past the edge.
 - **Text fields:** focus is an ink border and `shadow-focus`. Neither shows in forced colors, so use `focus:outline-hidden`, which still outlines the field there.
@@ -84,8 +84,6 @@ Inside the app, keyboard focus is never left on the page when the control holdin
 - `EmptyState` sends focus to `<main>` when it replaces the focused control, or when its own action removes it. It does this from a layout effect, whose cleanup runs before the element is gone. The phone filters' Clear button does the same as it's pressed.
 - Pause and Resume share one button to keep focus. When a crawl ends, focus on its controls moves to Share. Retry broken links hands focus to Pause, then gets it back when the recheck ends, or Share does if nothing is broken any more. Each move has to be decided as the status changes, before the controls unmount.
 - A recheck can take a focused row out of a filtered report, so `useFocusFallback` sends focus to `<main>` when the control holding it leaves with an answer. That also catches Crawl whole site, which leaves as its crawl starts. It holds back if something else already took the focus, as Retry broken links does when Pause leaves with the last answer.
-- The details take focus when a page opens, even one they already show, and give it back on closing, or to `<main>` when it can't go back. `<body>` never counts as the place focus was, since following a link inside the details leaves focus there until they take it back. Their container takes it rather than a button, so a click on the map shows no ring.
-- Check again leaves while its page is checked, so it hands focus to the details. It gets focus back if the page is still broken and focus hasn't moved on by then.
 - A menu closes when focus leaves it by any route, and when its items change while it's open, so a tap meant for one can't land on another.
 - A menu calls `preventDefault()` on the Escape it handles, and the details ignore an Escape marked that way, so one press doesn't close both.
 
@@ -97,7 +95,6 @@ Animation is a first-class concern. Hover, a text field's focus, selection, and 
 - Prefer `transform` and `opacity`, which don't trigger layout.
 - Use CSS `transition` for state changes, and `@keyframes` for continuous loops and for a menu as it opens.
 - Pause a loop while it's hidden, so it stops repainting. `.loader-sweep` is in the `components` layer so that utilities, such as the one that pauses it, can override it.
-- A timer that matches a CSS transition has to change with it: `SLIDE_MS` and the slide's `duration-*` class in `components/Detail/DetailPanel.tsx`.
-- The details are laid out off screen before they open, or the first slide would have nowhere to start.
+- A timer that matches a CSS transition has to change with it.
 
 With reduced motion on, `index.css` turns off CSS transitions, smooth scrolling, the loading line's sweep, and a menu's opening.

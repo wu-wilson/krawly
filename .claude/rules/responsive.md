@@ -5,7 +5,6 @@ paths:
   - "client/src/**/*.css"
   - "client/src/components/App/wholeSiteChance.ts"
   - "client/src/components/Landing/layout.ts"
-  - "client/src/components/Report/reportRows.ts"
   - "client/src/hooks/useLandingHandoff.ts"
   - "client/src/hooks/useMediaQuery.ts"
 ---
@@ -32,27 +31,6 @@ Base styles target the smallest screen, and responsive overrides layer on top. T
 
 Switching between the graph and the report is instant, with no cross-fade. The inactive one is `invisible`, which also takes it out of the tab order and the accessibility tree. The details are hidden with the map rather than unmounted, so they come back as they were.
 
-### Details
-
-The details are a side panel from `lg` up, and on short landscape screens where a sheet would cover the map. Otherwise they're a bottom sheet with a drag handle (`PANEL_QUERY` in `components/Detail/DetailPanel.tsx`).
-
-- Both are one container, so crossing the breakpoint keeps focus, scroll, and open disclosures.
-- Dragging the handle down closes the sheet, judged by where the pointer lifts, since a quick flick can end before its last move renders.
-- Its buttons are 44px and its path-trail rows 32px in the sheet and on touch screens.
-- Once a crawl or a recheck is over, a broken page's actions start with Check again, and Copy URL shrinks to its icon. At 44px, the three tighten up where they have less than 320px, so they stay on one line. Less padding is enough for the side panel, but 320px phones need smaller gaps between them too (`TIGHT_THREE` in `components/Detail/DetailActions.tsx`). With less than 288px, Open page shrinks to its icon as well, and the pair on other pages tightens up the same way (`TIGHT_TWO`).
-- A page's own address stops at six lines, which keeps the status on screen. The ones it redirects to wrap in full, and so do links to pages the crawl didn't include, since they may appear nowhere else and a touch screen can't hover to read the rest.
-- In a broken page's details, a page under "Linked from" has a second line quoting its link and counting any others to the same place (“Webhooks” and 2 more). Long words are cut short before the count is, as in the report. Both use `CountedLine`, whose `dir="auto"` makes Arabic or Hebrew lose its end rather than its start.
-- Everything but the actions scrolls, so short screens keep them in reach. Where a screen is too short for both, such as at 400% zoom, the actions scroll too.
-
-### Report View
-
-From `lg` up it's a sortable table with problems first by default, capped at 1600px and centred on ultrawide. Pages without a response time sort after the rest in either direction. Below `lg` it's a two-line list, with address and code on top, reason and time beneath. Rows open the page on the map.
-
-- **Numbers in addresses** sort by value, so `/page-2` comes before `/page-10`. `components/Report/reportRows.ts` pads them with zeros to compare them, because the browser's own numeric comparison reads the `20` in `%20` as a number, and in Firefox it puts `/page-100` before `/page-12`.
-- **A broken page's row** is one line taller, naming the first page found that links to it and counting the rest ("Linked from /pricing and 2 more"). In the table the line sits under the page's name, and the other columns stay level with the name.
-- **A page that keeps its earlier result** because Krawly couldn't check it again says so. In the table, "Couldn't check again" goes under its status. In the list it follows the reason, as in "Not Found, couldn't check again", and a long reason is cut short before it is. A page that turns out to be blocked has a new result, so it only says "Blocked".
-- **The table's header** stays pinned, and the rows' `scroll-mt-*` matches its height so a focused row scrolls clear of it. The browser scrolls to the row's button, so the button has to be as tall as its row (`ROW_SCROLL_BOX` in `components/Report/ReportTable.tsx`), or the row's top edge would stop under the header. Change the header's height and the margin together, including their `coarse:` sizes.
-
 ### Empty and Failed Screens
 
 When the start page itself fails, the filters and view switch disappear, and an empty state offers Try again and Change address. If the address had a path and the site's home page could still load, it offers Crawl whole site too (`components/App/wholeSiteChance.ts`):
@@ -78,6 +56,6 @@ Touch screens wider than a phone (tablets, and phones held sideways) keep the de
 
 - **Height:** never use `h-screen` or `min-h-screen` (`100vh`). The app shell in `App.tsx` uses `min-h-svh`, so the canvas doesn't resize as mobile browser bars animate, and the landing page uses `min-h-dvh`.
 - **Scroll:** the app usually fits the screen without scrolling, so the page returns to the top as it opens, or its header could be stuck above the screen. `overscroll-behavior: none` on `html` blocks pull-to-refresh and swipe-back.
-- **Short screens:** at 400% zoom, the notes can fill the screen on their own. So `<main>` keeps at least 176px, enough for the details to show a page's status, and the page scrolls to reach it. From `sm` up, touch screens go without that minimum (`sm:coarse:min-h-0`), so the page doesn't scroll on most phones turned sideways. Opening the details scrolls the page down to them, but not once it's pinched, since the view would move between the two taps of a double tap and the second would count.
+- **Short screens:** at 400% zoom, the notes can fill the screen on their own. So `<main>` keeps at least 176px, enough for the details to show a page's status, and the page scrolls to reach it. From `sm` up, touch screens go without that minimum (`sm:coarse:min-h-0`), so the page doesn't scroll on most phones turned sideways.
 - **Zoom:** a pinch zooms the page anywhere but on the map, and there too once the page is zoomed in, so `client/index.html` never limits it with `maximum-scale`.
 - **Notches:** `client/index.html` declares `viewport-fit=cover`. The app shell and landing page pad by the left and right safe-area insets for landscape phones, and the headers, footer, details, zoom controls, and report by the top or bottom ones. On a header, the outer `<header>` carries the padding and its inner row the height, which is fixed on the landing page and a minimum in the app, where the top bar wraps if it runs out of room.

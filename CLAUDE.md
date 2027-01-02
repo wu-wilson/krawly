@@ -44,6 +44,8 @@ Each rule in `.claude/rules/` loads when you open a file it covers:
 - `code-style.md`: TypeScript, React components, naming, imports, error handling.
 - `component-patterns.md`: state, the two views, the URL, copy, the clipboard, announcements, effects and motion, dragging, held keys, double taps.
 - `landing.md`: the landing page's layout, address field, recent crawls, demo, silk, and share copy.
+- `details.md`: the details' panel and sheet, focus, contents, and actions.
+- `report.md`: the report's sorting, rows, and header.
 - `styling.md`: UI primitives, sizes, colors, type, visual language, status, interactive states, focus, CSS animation.
 - `responsive.md`: breakpoints, how each screen adapts, touch, scroll, zoom, safe areas.
 - `map.md`: the map's layers, pages, view, labels, and gestures, plus animation loops.

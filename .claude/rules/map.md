@@ -24,19 +24,21 @@ It's built in three layers, each pure where it can be:
 - **`graph/`** places the nodes (`layout.ts`), tracks each one's animation and builds frames from it (`mapScene.ts`), and eases and coasts the view (`viewMotion.ts`). The view's math is in `viewMath.ts`.
 - **`hooks/`** connects it to the page. `useCrawlMap.ts` follows the store, moves the view, and draws only while something is moving. `useMapGestures.ts` turns pointer and wheel input into gestures. `useCanvasSurface.ts` matches a canvas to its box and pixel density, and repaints right after a resize or once the browser hands back a canvas it lost, since both clear it. It also repaints as each font file loads, so no label stays in the fallback font. Safari never fires `loadingdone`, so one listener for the whole app waits on each face's `loaded` promise and tells the canvases on screen. A canvas can't wait on it itself, since a face no page needs never settles and would keep every old canvas in memory.
 
-## Pages
+## Pages and Links
 
+- Healthy and broken pages share a solid glyph and differ only in color, so the details, the report, and the Broken filter carry the difference.
 - Redirects and broken pages paint last, so a neighbour never covers a problem.
 - A page being checked again keeps its full size until its new answer settles in, while one waiting for its first is drawn smaller.
+- The map draws only parent to child links, and the rest appear under "Linked from" in the details.
 
 ## The View
 
-- The map fits itself to the visible area until the visitor pans or zooms, and the fit button turns that back on. A fit never goes past 1.1 scale, so ultrawide screens get a comfortable map, or below 0.68 (`FIT_FLOOR`), where it centres on the start page to stay steady as pages join, and moves off it only as far as it takes to show every page across or down. The landing demo never draws below that either, so it crops the outer rings when they can't fit.
+- The map fits itself to the area the details leave uncovered until the visitor pans or zooms, and the fit button turns that back on. A fit never goes past 1.1 scale, so ultrawide screens get a comfortable map, or below 0.68 (`FIT_FLOOR`), where it centres on the start page to stay steady as pages join, and moves off it only as far as it takes to show every page across or down. The landing demo never draws below that either, so it crops the outer rings when they can't fit.
 - A fit keeps the selected page in view, though the zoom buttons can cover it. It centres on that page only when the map can't fit across or down and the page would be within 40px of that edge (`IN_VIEW_MARGIN`), since centring a map that does fit would push other pages off screen. The zoom buttons stay clear of the details.
 - Once someone has moved the map, turning a phone or resizing the window keeps their zoom and whatever was in the middle of the visible area. If that would leave no page on screen, the map fits itself again.
 - The zoom buttons step from where a running zoom is heading, so quick clicks each count in full.
 - Hover is tested again on every frame, so the label and cursor follow the page under a still mouse as the map eases or zooms. Dragging clears it until the mouse next moves on its own.
-- Hiding the map finishes any ease or fling, and a press released while it's hidden does nothing.
+- While it's hidden, the map stops drawing but keeps its layout current. Hiding it finishes any ease or fling, and a press released while it's hidden does nothing.
 
 ## Labels
 

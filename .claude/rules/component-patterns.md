@@ -23,11 +23,8 @@ Filtering and counting are pure helpers in `store/filters.ts`. Exports go throug
 
 ## The Graph and the Report
 
-- Both views stay mounted, so the map's layout and the table's scroll survive a switch. While hidden, the report stops following the crawl, and the map stops drawing but keeps its layout current.
+- Both views stay mounted, so the map's layout and the table's scroll survive a switch.
 - The map's scene only ever adds pages, so `GraphView` is keyed by the start address. Crawl whole site replaces a crawl that's still on screen, and it gets a fresh map.
-- The map fits itself to the area the details leave uncovered. On short screens the sheet stops at 60% of the map's height (`MAX_SHEET_SHARE` in `graph/viewMath.ts`), so a strip of map always shows.
-- The map draws only parent to child links, and the rest appear under "Linked from" in the details.
-- On the map, healthy and broken pages share a solid glyph and differ only in color, so the details, the report, and the Broken filter carry the difference.
 
 ## The URL
 
