@@ -131,7 +131,7 @@ A 400 isn't one of these. The proxy only sends it for an address it can't use, s
 
 `CRAWL_LIMITS` in `limits.ts` holds these. They aren't user-configurable, and the landing page's spec list shows most of them. The proxy enforces the timeout and the redirect cap, so those two have to match its `REQUEST_TIMEOUT_MS` and `MAX_REDIRECTS`.
 
-- The concurrency cap is the only throttle on the client.
+- The concurrency cap is the only throttle on the client. The proxy allows each visitor `MAX_IN_FLIGHT_PER_IP` open requests, which should leave room for a few crawls at once, so check it before raising the cap.
 - The client aborts 2 seconds after the timeout, so the proxy's own timeout reply arrives first. When the client's clock does run out, the proxy never answered. The 2 seconds have their own timer, because Chrome pauses a page the visitor leaves, and on Back it runs an overdue timer before the page can read the replies that came in meanwhile.
 - Each URL gets one attempt, with no retries. The proxy may still repeat a HEAD as a GET (see Making the Request in `proxy.md`).
 
