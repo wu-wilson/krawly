@@ -64,7 +64,7 @@ Every clickable element has a hover state, a keyboard focus outline, and a color
 
 ## Moving Focus
 
-Keyboard focus never drops to the page when the control holding it goes away. `<main>` has `tabIndex={-1}` to catch it.
+Inside the app, keyboard focus is never left on the page when the control holding it goes away. `<main>` has `tabIndex={-1}` to catch it. Starting a crawl from the landing page and going back with the home button do leave it there, since each swaps the whole screen and Tab should start again from the top.
 
 - `EmptyState` sends focus to `<main>` when it replaces the focused control, or when its own action removes it. It does this from a layout effect, whose cleanup runs before the element is gone. The phone filters' Clear button does the same as it's pressed.
 - Pause and Resume share one button to keep focus. When a crawl ends, focus on its controls moves to Share. Retry broken links hands focus to Pause, then gets it back when the recheck ends, or Share does if nothing is broken any more. Each move has to be decided as the status changes, before the controls unmount.
