@@ -1,5 +1,6 @@
+import type { FilterTab } from '../UI/FilterTabs';
 import type { CrawlStats, FilterState } from '../../store/filters';
-import type { AppView } from '../../utils/urlState';
+import type { AppView } from '../../store/urlState';
 
 export const VIEW_OPTIONS: Array<{ value: AppView; label: string }> = [
   { value: 'graph', label: 'Graph' },
@@ -12,6 +13,9 @@ export const STATUS_OPTIONS: Array<{ value: FilterState['statusFilter']; label: 
   { value: 'redirects', label: 'Redirects', count: 'redirects' },
   { value: 'slow', label: 'Slow', count: 'slow' },
 ];
+
+export const statusTabs = (stats: CrawlStats): FilterTab<FilterState['statusFilter']>[] =>
+  STATUS_OPTIONS.map(({ value, label, count }) => ({ value, label, count: stats[count], alarm: value === 'broken' }));
 
 export const TYPE_NOUNS: Record<FilterState['typeFilter'], string> = {
   all: 'pages',

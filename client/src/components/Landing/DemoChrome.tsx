@@ -7,7 +7,7 @@ import { SegmentedControl } from '../UI/SegmentedControl';
 import { DIVIDER } from '../UI/styles';
 
 import { crawlSentence } from '../../engine/statusText';
-import { STATUS_OPTIONS, VIEW_OPTIONS } from '../App/options';
+import { statusTabs, VIEW_OPTIONS } from '../App/options';
 import { DEMO_HOST } from './demoCrawl';
 
 import type { DemoSnapshot } from './demoCrawl';
@@ -48,12 +48,9 @@ export const DemoChrome: React.FC<DemoChromeProps> = ({ readout, loaderRef }) =>
         <FilterTabs
           label="Filter by status"
           value="all"
-          tabs={STATUS_OPTIONS.map((option) => ({
-            value: option.value,
-            label: option.label,
-            count: readout.stats[option.count],
-            alarm: option.value === 'broken',
-            className: option.value === 'slow' ? 'max-sm:hidden' : undefined,
+          tabs={statusTabs(readout.stats).map((tab) => ({
+            ...tab,
+            className: tab.value === 'slow' ? 'max-sm:hidden' : undefined,
           }))}
         />
         <SearchField placeholder="Filter by URL" shortcut="/" className="w-50 max-sm:hidden" />

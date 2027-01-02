@@ -28,6 +28,7 @@ export interface ProxyFetchOptions {
 
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 const META_PRESCAN_BYTES = 1024;
+const CHUNKS_PER_BLOCK = 1024;
 const MAX_RESPONSE_HEADERS_BYTES = 64 * 1024;
 const MAX_REPLY_OVERHEAD_BYTES = 256 * 1024;
 const MAX_RAW_BODY_BYTES = MAX_BODY_SIZE_BYTES + 1024 * 1024;
@@ -47,9 +48,6 @@ const dropBodiesCompressedMoreThanOnce: Dispatcher.DispatcherComposeInterceptor 
   let dropBody = false;
   return dispatch(options, {
     onRequestStart: (controller, context) => handler.onRequestStart?.(controller, context),
-    onRequestUpgrade: (controller, status, headers, socket) => handler.onRequestUpgrade?.(controller, status, headers, socket),
-    onBodySent: (chunk) => handler.onBodySent?.(chunk),
-    onRequestSent: () => handler.onRequestSent?.(),
     onResponseStarted: () => handler.onResponseStarted?.(),
     onResponseStart: (controller, status, headers, statusText) => {
       dropBody = isCompressedMoreThanOnce(headers['content-encoding']);
@@ -203,7 +201,8 @@ const readCappedBody = async (response: Response): Promise<string> => {
   const reader = response.body?.getReader();
   if (!reader) return '';
 
-  const chunks: Uint8Array[] = [];
+  const blocks: Uint8Array[] = [];
+  let chunks: Uint8Array[] = [];
   let size = 0;
   while (true) {
     const { done, value } = await reader.read().catch(throwSiteError);
@@ -216,9 +215,13 @@ const readCappedBody = async (response: Response): Promise<string> => {
     }
     chunks.push(value);
     size += value.byteLength;
+    if (chunks.length === CHUNKS_PER_BLOCK) {
+      blocks.push(Buffer.concat(chunks));
+      chunks = [];
+    }
   }
 
-  const bytes = Buffer.concat(chunks);
+  const bytes = Buffer.concat([...blocks, ...chunks]);
   return capJsonSize(decoderFor(response.headers.get('content-type'), bytes).decode(bytes));
 };
 
