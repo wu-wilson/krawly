@@ -42,20 +42,6 @@ In a section crawl, the section's own pages get the 200 places before any links 
 
 A crawl of a whole site holds nothing back, so links to other sites take places as they're found.
 
-## Checking Broken Pages Again
-
-Once a crawl is over, whether it finished or was stopped, "Retry broken links" rechecks every broken page, whatever the filters show, and "Check again" in a broken page's details rechecks just that one. Each gets the same request the crawl sent, since some servers answer a GET and a HEAD differently. The caps, pause, and stop are the crawl's too, but there's no waiting for a depth to finish.
-
-A recheck never adds pages or edges. If a fixed page has links, they aren't followed, and its details say so.
-
-A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page as it was if no answer comes. The recheck's own progress goes in the node's `recheck`, which is cleared when a page joins a new one, so only the latest counts:
-
-- `checking`: its request is in flight, so it reads "Checking" and gets the map's fetching ring. Stopping clears this. Pages still waiting for a slot aren't marked.
-- `answered`: its new answer is in, even when it's another error. It counts as fixed if it's now `healthy` or `redirect` (`isFixed` in `limits.ts`), and as one that couldn't be checked if it's now `blocked`.
-- `failed`: the proxy failed (see Proxy Failures) or Krawly's own code did, so there's no new answer. It counts as neither checked nor fixed.
-
-A `failed` page also gets `keptEarlierResult`, which lasts until a recheck marks the page `answered`, even if a later one is stopped or never reaches it. From it, the report says "Couldn't check again", and the details say the result is an earlier one if Krawly has ever managed to check the page. The JSON export leaves both fields out.
-
 ## Scope
 
 The start address sets what the crawl covers. A bare host covers the whole site, and an address with a path covers only that section of it. Links that leave the scope, to the rest of the site or to another one, are checked and shown but not followed. `scope.ts` holds the whole rule, as one address whose host and path are the scope.
@@ -122,12 +108,6 @@ Only links that get an edge, or are held back and may get one, have their words 
 
 Both parsed copies of a page are emptied once they've been read, because Chrome never frees one with a video or audio in it. So `parseLinks` passes its links to a callback, where the crawler reads their words, and empties the page when that returns.
 
-## Redirects
-
-Each reply lists the redirects before it (see Reading the Reply in `proxy.md`).
-
-A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its own when there was no hop to follow. The details list the full chain for any page that redirected, including one that ended up broken or blocked. Node accepts some hosts that Firefox and Safari refuse, so when the browser can't parse an address, `displayPath` shows it whole.
-
 ## Node Statuses
 
 - `queued`: discovered, and waiting for a request slot.
@@ -137,6 +117,8 @@ A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its o
 - `blocked`: the final response is a bot check (`isBotCheck` in `pageCheck.ts`), whatever its code or the page's type, even after a redirect.
 - `broken`: any other 4xx or 5xx, or no response (timeout, unknown host, invalid or private address, too many redirects), even after a redirect. An error in Krawly's own code marks the page broken too ("Krawly error"), so the rest of the crawl carries on, and is logged to the console.
 - `skipped`: queued or in flight when the crawl was stopped. The UI says "Not checked", and it doesn't count as broken.
+
+A `redirect` node shows its first hop's code ("301 Moved Permanently"), or its own when there was no hop to follow. Each reply lists the redirects before it (see Reading the Reply in `proxy.md`), and the details show that whole chain for any page that redirected, including one that ended up broken or blocked. Node accepts some hosts that Firefox and Safari refuse, so when the browser can't parse an address, `displayPath` shows it whole.
 
 `describeFailure` in `statusText.ts` picks what the visitor reads by the words in an error, so rewording one in the proxy or the engine means changing it too. Some of those words come from Node and OpenSSL. When they include `SSL alert number`, the site sent the error, so any certificate it mentions is one the site wanted from Krawly, not its own.
 
@@ -168,6 +150,20 @@ These aren't user-configurable. The proxy enforces the timeout and the redirect 
 - 10 seconds per request. The client aborts 2 seconds later, so the proxy's own timeout reply arrives first. When the client's clock does run out, the proxy never answered. The 2 seconds have their own timer, because Chrome pauses a page the visitor leaves, and on Back it runs an overdue timer before the page can read the replies that came in meanwhile.
 - 5 redirects followed per URL.
 - One attempt per URL, with no retries. The proxy may still repeat a HEAD as a GET (see Making the Request in `proxy.md`).
+
+## Checking Broken Pages Again
+
+Once a crawl is over, whether it finished or was stopped, "Retry broken links" rechecks every broken page, whatever the filters show, and "Check again" in a broken page's details rechecks just that one. Each gets the same request the crawl sent, since some servers answer a GET and a HEAD differently. The caps, pause, and stop are the crawl's too, but there's no waiting for a depth to finish.
+
+A recheck never adds pages or edges. If a fixed page has links, they aren't followed, and its details say so.
+
+A page stays `broken`, with its old result, until its new answer arrives. That keeps the counts, filters, and report right along the way, and leaves a page as it was if no answer comes. The recheck's own progress goes in the node's `recheck`, which is cleared when a page joins a new one, so only the latest counts:
+
+- `checking`: its request is in flight, so it reads "Checking" and gets the map's fetching ring. Stopping clears this. Pages still waiting for a slot aren't marked.
+- `answered`: its new answer is in, even when it's another error. It counts as fixed if it's now `healthy` or `redirect` (`isFixed` in `limits.ts`), and as one that couldn't be checked if it's now `blocked`.
+- `failed`: the proxy failed (see Proxy Failures) or Krawly's own code did, so there's no new answer. It counts as neither checked nor fixed.
+
+A `failed` page also gets `keptEarlierResult`, which lasts until a recheck marks the page `answered`, even if a later one is stopped or never reaches it. From it, the report says "Couldn't check again", and the details say the result is an earlier one if Krawly has ever managed to check the page. The JSON export leaves both fields out.
 
 ## The Store
 
