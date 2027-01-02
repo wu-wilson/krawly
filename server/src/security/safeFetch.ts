@@ -88,6 +88,15 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
       }).catch(throwSiteError),
     );
 
+  const requestHead = async (url: URL): Promise<Response> => {
+    const sent = Date.now();
+    const response = await request(url, 'HEAD');
+    if (response.status < 400 || response.status === 429) return response;
+    await discardBody(response);
+    repeatedHeadMs += Date.now() - sent;
+    return request(url, 'GET');
+  };
+
   const errorResult = (message: string): ProxyFetchResult => ({
     status: 0,
     headers: {},
@@ -104,13 +113,7 @@ export const proxyFetch = async (target: URL, { headOnly, signal }: ProxyFetchOp
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
       assertNoCredentials(current);
       assertIpLiteralIsPublic(current);
-      const sent = Date.now();
-      let response = await request(current, headOnly ? 'HEAD' : 'GET');
-      if (headOnly && response.status >= 400 && response.status !== 429) {
-        await discardBody(response);
-        repeatedHeadMs += Date.now() - sent;
-        response = await request(current, 'GET');
-      }
+      const response = await (headOnly ? requestHead(current) : request(current, 'GET'));
 
       const location = response.headers.get('location');
       if (REDIRECT_CODES.has(response.status) && location) {
