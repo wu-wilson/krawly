@@ -3,16 +3,13 @@ paths:
   - "client/index.html"
   - "client/src/**/*.tsx"
   - "client/src/**/*.css"
-  - "client/src/components/App/wholeSiteChance.ts"
-  - "client/src/components/Landing/*.ts"
-  - "client/src/components/Report/reportRows.ts"
-  - "client/src/hooks/useLandingHandoff.ts"
+  - "client/src/components/Landing/layout.ts"
   - "client/src/hooks/useMediaQuery.ts"
 ---
 
 # Responsive Design
 
-How each screen adapts, from phones to ultrawide. How the map fits its view is in `map.md`.
+What every screen shares, from phones to ultrawide. How each part of Krawly adapts is in its own rule, like `details.md`. The silk's breakpoints in `index.css` are in `landing.md`.
 
 ## Breakpoints
 
@@ -22,71 +19,6 @@ Base styles target the smallest screen, and responsive overrides layer on top. T
 - Chrome that has to fit the width inside the safe-area insets uses the `@safe-xl:` and `@max-safe-xl:` container variants (`--container-safe-xl` in `index.css`), as the top bar does. They measure the nearest `@container` ancestor, which is the app shell or the landing `<main>`.
 - Hardly any phone is narrower than `xs` at the normal font size, so `max-xs:` is there to keep larger text and heavy zoom usable.
 
-## Landing Page
-
-- **Column:** content sits in a 1200px column (`COLUMN` in `components/Landing/layout.ts`). From `sm` up, text is inset (`INSET`) to line up with the demo window's edges, and the header logo is nudged left so its ink, not its viewBox, aligns. The header holds only the logo, since the hero carries the call to action.
-- **Address field:** on phones it drops its "https://" prefix, keeps the button inside, and grows so the button is a 44px target. The input and its label fill the field's height, so a press anywhere beside the button starts typing. Below `xs` the button shows only its arrow.
-- **Recent crawls:** a menu as wide as the address field, which covers what's below it without moving the page. A long address is cut short before the time or the x is. On phones and touch screens, Clear all is 44px tall like the rows, since the first row sits right under it and would cover part of a `tap-area`.
-- **Footer:** a bar the same height as the header. Where its sentence and link don't fit on one line, they stack and the bar grows.
-
-### Demo Window
-
-The window is decoration, so it's `inert`, and a hidden sentence describes it to screen readers. On phones the top bar keeps only Share, and the filter row All, Broken, and Redirects.
-
-Phones play a compact crawl, round and two rings deep, so the square window shows the whole map.
-
-The sample crawl's few problems are placed by hand (`HUBS` in `components/Landing/demoCrawl.ts`). All but one are within two rings so the compact crawl keeps them, and broken pages have no children, since Krawly doesn't read their links. Its response times are set so that about one page in seven is slow.
-
-### Silk
-
-The silk is pinned to the demo window's top-right and bottom-left corners at a fixed size, and fades out about 240px past the window, so ultrawide screens see it dissolve rather than stretch. The lower half is the upper one turned around and slid left, so its deep curve sits beside the spec list. Its wrapper has no z-index, since one would lift the silk above the window and the hero's text.
-
-Narrower screens adjust it in `index.css` (`.silk-upper` and `.silk-lower`):
-
-- Below 1132px, each half fades out as it nears the window.
-- Below `md` inside the safe-area insets, it's drawn at 60% scale to stay clear of the hero's text. The upper half also sits 28px lower, clear of the hero's sample links where they wrap, and its fade moves up by as much so it still ends at the window's top edge.
-
-## App Chrome
-
-- **Top bar:** below 1280px inside the safe-area insets, the mark stands in for the logo and the host sits over the status sentence, since tablets would cut a long host short if the two shared a line. Below `lg`, Retry broken links shows only its icon, and so does Export beside it, so the status sentence keeps its room (`iconOnlyBelowLg` on `Button`). Below `sm` the actions move into a "more" menu, the Graph/Report switch moves to the row below, and a copied share link is confirmed in place of the status sentence. The host is cut short before the status sentence is.
-- **Filters:** from `sm` up, the tabs and the type select scroll sideways if space runs out. Below `sm`, one native select replaces the tabs, and there are no type or search controls. So when a shared link brings those filters, a row names them with a Clear button.
-- **Notice:** the bar under the filters holds the notes on what the crawl covers. The page limit's note shares a line with the other one where they fit, and a long path is shortened the way the map's labels are, so the bar stays short on phones.
-
-## Views
-
-Switching between the graph and the report is instant, with no cross-fade. The inactive one is `invisible`, which also takes it out of the tab order and the accessibility tree. The details are hidden with the map rather than unmounted, so they come back as they were.
-
-### Details
-
-The details are a side panel from `lg` up, and on short landscape screens where a sheet would cover the map. Otherwise they're a bottom sheet with a drag handle (`PANEL_QUERY` in `components/Detail/DetailPanel.tsx`).
-
-- Both are one container, so crossing the breakpoint keeps focus, scroll, and open disclosures.
-- Dragging the handle down closes the sheet, judged by where the pointer lifts, since a quick flick can end before its last move renders.
-- Its buttons are 44px and its path-trail rows 32px in the sheet and on touch screens.
-- Once a crawl or a recheck is over, a broken page's actions start with Check again, and Copy URL shrinks to its icon. At 44px, the three tighten up where they have less than 320px, so they stay on one line. Less padding is enough for the side panel, but 320px phones need smaller gaps between them too (`TIGHT_THREE` in `components/Detail/DetailActions.tsx`). With less than 288px, Open page shrinks to its icon as well, and the pair on other pages tightens up the same way (`TIGHT_TWO`).
-- A page's own address stops at six lines, which keeps the status on screen. The ones it redirects to wrap in full, and so do links to pages the crawl didn't include, since they may appear nowhere else and a touch screen can't hover to read the rest.
-- In a broken page's details, a page under "Linked from" has a second line quoting its link and counting any others to the same place (“Webhooks” and 2 more). Long words are cut short before the count is, as in the report. Both use `CountedLine`, whose `dir="auto"` makes Arabic or Hebrew lose its end rather than its start.
-- Everything but the actions scrolls, so short screens keep them in reach. Where a screen is too short for both, such as at 400% zoom, the actions scroll too.
-
-### Report View
-
-From `lg` up it's a sortable table with problems first by default, capped at 1600px and centred on ultrawide. Pages without a response time sort after the rest in either direction. Below `lg` it's a two-line list, with address and code on top, reason and time beneath. Rows open the page on the map.
-
-- **Numbers in addresses** sort by value, so `/page-2` comes before `/page-10`. `components/Report/reportRows.ts` pads them with zeros to compare them, because the browser's own numeric comparison reads the `20` in `%20` as a number, and in Firefox it puts `/page-100` before `/page-12`.
-- **A broken page's row** is one line taller, naming the first page found that links to it and counting the rest ("Linked from /pricing and 2 more"). In the table the line sits under the page's name, and the other columns stay level with the name.
-- **A page that keeps its earlier result** because Krawly couldn't check it again says so. In the table, "Couldn't check again" goes under its status. In the list it follows the reason, as in "Not Found, couldn't check again", and a long reason is cut short before it is. A page that turns out to be blocked has a new result, so it only says "Blocked".
-- **The table's header** stays pinned, and the rows' `scroll-mt-*` matches its height so a focused row scrolls clear of it. The browser scrolls to the row's button, so the button has to be as tall as its row (`ROW_SCROLL_BOX` in `components/Report/ReportTable.tsx`), or the row's top edge would stop under the header. Change the header's height and the margin together, including their `coarse:` sizes.
-
-### Empty and Failed Screens
-
-When the start page itself fails, the filters and view switch disappear, and an empty state offers Try again and Change address. If the address had a path and the site's home page could still load, it offers Crawl whole site too (`components/App/wholeSiteChance.ts`):
-
-- After a 4xx, or a redirect that leads nowhere, it's the main action, since trying again would get the same answer.
-- After a 429, a 5xx, a bot check, a timeout, or an error in Krawly's own code, the trouble may pass or cover the whole site, so Try again stays the main one, even if the address redirected first.
-- When the site or Krawly's proxy can't be reached, or a redirect already led to the home page, it isn't offered.
-
-On phones, three actions don't fit on one line, so the main one gets a row above the other two. Empty states centre with auto margins, so one taller than its space scrolls instead of being cut at both ends.
-
 ## Touch
 
 On phones, icon buttons and primary actions are at least 44x44px (`size="touch"` on `Button`), labeled controls at least 30px tall, and dense list rows at least 32px.
@@ -95,14 +27,12 @@ Touch screens wider than a phone (tablets, and phones held sideways) keep the de
 
 - Zoom controls, menu items, and the buttons in empty states grow to 44px, as they do on phones.
 - Labeled controls in the top bar and filter bar grow to 30 to 32px, and the home button to 36px.
-- Text fields grow to 16px text, since iOS zooms the page into any smaller one that takes focus. The address field's "https://" grows with it. Selects don't need to, since tapping one on screen doesn't zoom.
+- Text fields grow to 16px text, since iOS zooms the page into any smaller one that takes focus. Selects don't need to, since tapping one on screen doesn't zoom.
 - Where a control stays smaller than 44px but its bar has the room, `tap-area` (in `index.css`) stretches its touch area to 44px tall without changing how it looks.
 
 ## The Page
 
 - **Height:** never use `h-screen` or `min-h-screen` (`100vh`). The app shell in `App.tsx` uses `min-h-svh`, so the canvas doesn't resize as mobile browser bars animate, and the landing page uses `min-h-dvh`.
-- **Scroll:** the app usually fits the screen without scrolling, so the page returns to the top as it opens, or its header could be stuck above the screen. `overscroll-behavior: none` on `html` blocks pull-to-refresh and swipe-back.
-- **Short screens:** at 400% zoom, the notes can fill the screen on their own. So `<main>` keeps at least 176px, enough for the details to show a page's status, and the page scrolls to reach it. From `sm` up, touch screens go without that minimum (`sm:coarse:min-h-0`), so the page doesn't scroll on most phones turned sideways. Opening the details scrolls the page down to them, but not once it's pinched, since the view would move between the two taps of a double tap and the second would count.
-- **Keyboard:** the address field blurs on submit, so a phone's keyboard closes during the landing page's fade rather than as the app opens.
+- **Scroll:** `overscroll-behavior: none` on `html` blocks pull-to-refresh and swipe-back.
 - **Zoom:** a pinch zooms the page anywhere but on the map, and there too once the page is zoomed in, so `client/index.html` never limits it with `maximum-scale`.
 - **Notches:** `client/index.html` declares `viewport-fit=cover`. The app shell and landing page pad by the left and right safe-area insets for landscape phones, and the headers, footer, details, zoom controls, and report by the top or bottom ones. On a header, the outer `<header>` carries the padding and its inner row the height, which is fixed on the landing page and a minimum in the app, where the top bar wraps if it runs out of room.

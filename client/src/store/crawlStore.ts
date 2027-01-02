@@ -2,13 +2,13 @@ import { create } from 'zustand';
 import { shallow } from 'zustand/shallow';
 
 import { DEFAULT_FILTER, EMPTY_STATS, computeStats, filterNodes, recheckProgress } from './filters';
+import { URL_PARAMS, readUrlState } from './urlState';
 
 import { crawlScope } from '../engine/scope';
-import { URL_PARAMS, readUrlState } from '../utils/urlState';
 
 import type { CrawlEdge, CrawlNode, CrawlStatus, RecheckProgress } from '../engine/types';
-import type { AppView } from '../utils/urlState';
 import type { CrawlStats, FilterState } from './filters';
+import type { AppView } from './urlState';
 
 export const DEFAULT_VIEW: AppView = 'graph';
 
