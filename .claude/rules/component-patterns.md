@@ -35,25 +35,7 @@ The URL holds the crawl's address, the view, and the filters, so a link shares a
 
 On load, the store restores the view and filters (`store/urlState.ts`), but only when the URL has a crawl address too, since they belong to that crawl. `useLandingHandoff` starts it in a layout effect, so the landing page never flashes, and only once, though Strict Mode runs effects twice in development.
 
-An address `toCrawlUrl` rejects goes in the landing page's field instead, with the error already showing. Unlike Change address, it doesn't move focus there, since the page is still loading and a phone could open its keyboard.
-
 Changing the value of a view or filter, such as `styles` for stylesheets, breaks links people already have.
-
-## Recent Crawls
-
-The last five sites crawled are kept in `localStorage` (`utils/recentCrawls.ts`), one entry per host, each with the address as it was crawled and when that crawl started. They never leave the browser, so keep them out of the URL, exports, requests, and logs.
-
-- A crawl is saved once its start page answers, even with an error like a 404. An address that never answers isn't saved.
-- Saved entries that aren't valid are dropped as they're read. Storage can also be blocked or full, which must never break a crawl or the page.
-- The list is read again each time the menu opens and just before each write, so tabs keep each other's crawls unless two save at almost the same moment. Removing a row drops whatever is saved for its host, even a newer crawl from another tab.
-
-The landing page's address field shows them in a menu (`components/Landing/RecentCrawls.tsx`, with its state and keys in `hooks/useRecentMenu.ts`). With nothing saved, it's a plain text field.
-
-- The menu opens when someone clicks, taps, or tabs into the empty field or presses Arrow Down there, never because code moved focus.
-- A tap outside closes it, but a scroll doesn't, so every row can be reached on a short screen.
-- To screen readers it's a combobox with a grid, since a menu item or a listbox option can't hold a second button. The arrow keys move by row and column, which puts Clear all above the first row's x.
-- The arrow keys leave focus in the field and point `aria-activedescendant` at the active button, so typing still lands in the field. Pressing something in the menu keeps focus there too, because the menu closes when focus is lost.
-- A screen reader can put focus on a button directly, and the next arrow key, Escape, or removal returns it.
 
 ## Copy
 
@@ -71,8 +53,6 @@ Copy text with `useCopy`. It falls back to `execCommand`, because `navigator.cli
 ## Announcements
 
 Screen readers announce changes to a `role="status"` region but not the text it mounts with, so the top bar's crawl region starts empty and fills after `ANNOUNCE_DELAY_MS`. It speaks once per change of state, for a recheck as well as a crawl, rather than on every page count.
-
-The landing page's address error remounts on each failed submit, so the same message is announced again.
 
 ## Effects and Motion
 

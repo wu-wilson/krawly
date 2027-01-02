@@ -6,7 +6,6 @@ paths:
   - "client/src/components/UI/styles.ts"
   - "client/src/hooks/useFocusFallback.ts"
   - "client/src/hooks/useLandingHandoff.ts"
-  - "client/src/hooks/useRecentMenu.ts"
   - "client/src/render/colors.ts"
   - "client/public/*.png"
   - "client/public/*.svg"
@@ -42,7 +41,7 @@ Canvas can't read CSS variables, so the map's colors are hex in `render/colors.t
 ## Type
 
 - One typeface (`font-sans`, Instrument Sans at 400, 500, or 600) and no monospace. Counts, codes, and times use `tabular-nums`.
-- Its two files in `client/src/fonts/`, Latin and Latin Extended, are copies of the ones Google Fonts serves. `index.html` preloads the Latin one, so the page doesn't flash the fallback first.
+- Its two files in `client/src/fonts/`, Latin and Latin Extended, are copies of the ones Google Fonts serves.
 - `index.css` undoes two parts of Tailwind's reset with `revert`: buttons leave it to the browser whether they inherit `tabular-nums`, and an open select's options keep the browser's padding.
 
 ## Visual Language
@@ -72,11 +71,11 @@ Every clickable element has a hover state, a keyboard focus outline, and a color
 - **Transition:** `HOVER_TRANSITION` leaves the outline out, so focus shows at once.
 - **Hover:** `hover:` applies only where a fine pointer can hover (redefined in `index.css`), so a tap doesn't leave a control looking hovered. Text fields show it only while unfocused (`hover:not-focus-within:`).
 - **Contrast:** `ink-3` text is just short of 4.5:1 on `wash-hover`, so it darkens where that wash appears, as the time on a highlighted recent crawl does. An icon needs only 3:1 and can stay `ink-3`.
-- **Focus ring:** `FOCUS_RING` is a 2px accent outline outside the element. Use `FOCUS_RING_INSET` for controls that fill their container edge to edge, like menu items and segments, where an outside ring would be clipped or covered by a neighbor. A report table row draws the same ring on itself through `has-focus-visible:`, since its button stretches over the whole row. The arrow keys in the recent crawls menu leave focus in the address field, so the menu draws the ring on its active row or button itself.
+- **Focus ring:** `FOCUS_RING` is a 2px accent outline outside the element. Use `FOCUS_RING_INSET` for controls that fill their container edge to edge, like menu items and segments, where an outside ring would be clipped or covered by a neighbor. A report table row draws the same ring on itself through `has-focus-visible:`, since its button stretches over the whole row.
 - **Scrolling areas:** Firefox makes anything that scrolls a Tab stop, so the arrow keys can scroll it. One that fills its container needs `FOCUS_RING_INSET`, or its ring is clipped. The report's sticky header and rows would cover that ring, so an element beside the report draws it instead, hidden until `peer-focus-visible:` shows it. Leave the stop in place, since `tabIndex={-1}` would let a click focus the area in every browser.
 - **Room for the ring:** an outside ring needs 4px inside a scroll container. The filter bar's tab group pads itself, and the details and report have it in their content padding. The details and the page also keep 4px of scroll padding, so Tab never scrolls a ring past the edge.
 - **Text fields:** focus is an ink border and `shadow-focus`. Neither shows in forced colors, so use `focus:outline-hidden`, which still outlines the field there.
-- **Forced colors:** a pressed control is underlined (`index.css`) and a primary button outlined, since the fills that set them apart are gone. The map in the landing demo keeps its light background, which its colors are drawn for (`forced-color-adjust-none`).
+- **Forced colors:** a pressed control is underlined (`index.css`) and a primary button outlined, since the fills that set them apart are gone.
 
 ## Moving Focus
 
@@ -98,7 +97,7 @@ Animation is a first-class concern. Hover, a text field's focus, selection, and 
 - Prefer `transform` and `opacity`, which don't trigger layout.
 - Use CSS `transition` for state changes, and `@keyframes` for continuous loops and for a menu as it opens.
 - Pause a loop while it's hidden, so it stops repainting. `.loader-sweep` is in the `components` layer so that utilities, such as the one that pauses it, can override it.
-- A timer that matches a CSS transition has to change with it: `SLIDE_MS` and the slide's `duration-*` class in `components/Detail/DetailPanel.tsx`, and `LANDING_FADE_MS` in `hooks/useLandingHandoff.ts` and the fade in `components/Landing/LandingPage.tsx`.
+- A timer that matches a CSS transition has to change with it: `SLIDE_MS` and the slide's `duration-*` class in `components/Detail/DetailPanel.tsx`.
 - The details are laid out off screen before they open, or the first slide would have nowhere to start.
 
-With reduced motion on, `index.css` turns off CSS transitions, smooth scrolling, the loading line's sweep, and a menu's opening. The landing page stays until the app takes over, since its fade would be instant and leave a blank screen.
+With reduced motion on, `index.css` turns off CSS transitions, smooth scrolling, the loading line's sweep, and a menu's opening.
